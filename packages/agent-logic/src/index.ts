@@ -1,11 +1,12 @@
 /**
  * Root entry of `codeassembly-agent-logic`: the prompt-logic schema, its file name, validation, coverage, layout, source
- * marking, and examples.
+ * marking, document naming, and examples.
  */
 export * from './convert/convert-prompt.ts';
 export * from './convert/draft-schema.ts';
 export * from './coverage-map/check-coverage.ts';
 export * from './coverage-map/coverage-map-schema.ts';
+export * from './documents/document-name.ts';
 export * from './examples/examples.ts';
 export { buildElkGraph, type ElkGraphOptions } from './layout/build-elk-graph.ts';
 export * from './layout/describe-config.ts';

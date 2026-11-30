@@ -14,7 +14,7 @@ describe(buildStoredUploadName, () => {
     ['.json', 'json.prompt-logic.json'],
     ['my  first (draft).json', 'my-first-draft-.prompt-logic.json'],
     ['.hidden.prompt-logic.json', 'hidden.prompt-logic.json'],
-    ['.prompt-logic.json', 'prompt.prompt-logic.json'],
+    ['.prompt-logic.json', 'agent.prompt-logic.json'],
     ['greeting.agent-logic.json', 'greeting.prompt-logic.json'],
   ])('stores the file %j as %j', (fileName, expected) => {
     expect(buildStoredUploadName({ kind: 'file', fileName }, CONFIG)).toBe(expected);

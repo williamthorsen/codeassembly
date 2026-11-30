@@ -4,6 +4,7 @@
  * document hooks that open an example or a stored file, the listing of the stored files, the Visualizations table's
  * rows, and the tour steps that explain a chart, with their samples.
  */
+export * from '../documents/stored-base.ts';
 export * from './canvas/canvas-key-entries.tsx';
 export * from './canvas/CanvasKey.tsx';
 export * from './canvas/list-chart-marks.ts';
@@ -18,7 +19,6 @@ export * from './hooks/label-source.ts';
 export * from './hooks/load-messages.ts';
 export * from './hooks/parse-config-text.ts';
 export * from './hooks/read-document.ts';
-export * from './hooks/stored-base.ts';
 export * from './hooks/stored-upload.ts';
 export * from './hooks/useChartLayout.ts';
 export * from './hooks/useConvertDraft.ts';
