@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.18.0 — 2026-11-30
+
+### 🎉 Features
+
+- Adds the `document-deleted` event to `DocumentJournalEvents`, whose journal entry reports a failed deletion at `danger` severity and, at `warning` severity, names each file that the store kept after a deletion. (#2337)
+
 ## 0.17.0 — 2026-11-30
 
 ### 🎉 Features

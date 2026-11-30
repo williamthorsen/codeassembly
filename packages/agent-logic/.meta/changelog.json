@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-11-30",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds the `document-deleted` event to `DocumentJournalEvents`, whose journal entry reports a failed deletion at `danger` severity and, at `warning` severity, names each file that the store kept after a deletion. (#2337)",
+            "hash": "dde2f082518f3c0bc43f4c993828765ad0e7529c",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.17.0",
     "date": "2026-11-30",
     "sections": [
