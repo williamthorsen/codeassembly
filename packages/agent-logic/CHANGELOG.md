@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.16.0 — 2026-11-30
+
+### 🎉 Features
+
+- Exports `deriveDocumentName`, `sanitizeDocumentName`, `isDocumentNameInUse`, and `buildDocumentFileNames` from the root entry, which propose a document's name from a prompt's front matter `name`, first heading, or file name, or from a prompt-logic file's name or config `id`, and limit a typed name to the characters and the `MAX_DOCUMENT_NAME_LENGTH` of 80 that the store accepts. (#2332)
+- Adds `renameDocument`, which moves a stored document's prompt and visualization to a new name in a `FileStore`, refuses a name already in use, and removes the files that it wrote when a write fails, which leaves the document under its old name. (#2332)
+- Limits the name that `buildStoredUploadName` gives an upload to 80 characters before the `.prompt-logic.json` suffix, which previously kept a long file name at its full length. (#2332)
+- Adds the `codeassembly-agent-logic/journal` entry, which exports the document journal's events, a sentence and severity for each entry, storage in `localStorage` under a key that the app supplies, and the `useDocumentJournal` hook, which records an event once its outcome is known and keeps every tab's entries. (#2333)
+
 ## 0.15.0 — 2026-11-25
 
 ### 🎉 Features
