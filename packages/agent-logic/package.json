@@ -72,6 +72,7 @@
     "score-corpus": "node src/corpus/score-corpus-command.ts"
   },
   "dependencies": {
+    "@williamthorsen/readout-journal": "0.2.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.text-file-store": "0.2.0",
     "@xyflow/react": "13.0.3",
