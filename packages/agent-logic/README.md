@@ -33,9 +33,10 @@ if (result.ok) {
 | `codeassembly-agent-logic/server`                  | `createConversionHandler`, which serves conversions on an ACP agent, and its stores.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `codeassembly-agent-logic/client`                  | `createConversionClient`, the browser client of the routes that `createConversionHandler` serves.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `codeassembly-agent-logic/job`                     | `createConversionJob`, which converts a prompt as a job of `@williamthorsen/toolbelt.llm`, in a page or a function, and `createConversionJobFromInput`, which creates the job at an endpoint.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `codeassembly-agent-logic/journal`                 | The document journal: its events (`DocumentJournalEvents`), `appendJournalEvent`, each entry's sentence and severity (`DOCUMENT_JOURNAL_SENTENCES`), its storage (`readStoredJournal`, `writeStoredJournal`), and `useDocumentJournal` with `DocumentJournalContext` and `useRecordJournalEvent`.                                                                                                                                                                                                                                                                                                                        |
 | `codeassembly-agent-logic/agent-logic.schema.json` | The config's JSON Schema.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
-React 19 is a peer of `./react`, `@williamthorsen/toolbelt.acp` and `@modelcontextprotocol/server` peers of `./agent` and `./server`, and `@williamthorsen/toolbelt.llm` a peer of `./job`.
+React 19 is a peer of `./react` and `./journal`, `@williamthorsen/toolbelt.acp` and `@modelcontextprotocol/server` peers of `./agent` and `./server`, and `@williamthorsen/toolbelt.llm` a peer of `./job`.
 
 ## Converting on an ACP agent
 
@@ -148,6 +149,30 @@ const renamed = await renameDocument(store, 'old-name', 'new-name'); // Document
 - `sanitizeDocumentName` returns a `SanitizedName` that the store accepts, at most `MAX_DOCUMENT_NAME_LENGTH` characters long; a field sets its `maxLength` from that constant.
 - `isDocumentNameInUse` reports whether a stored file belongs to a document of that name, under either visualization suffix.
 - `renameDocument` returns a `DocumentRename`: on success, the new name and any old file that the store kept; on failure, a `DocumentRenameFailure` reason, the store's problems, and any file left under the new name. A failed write leaves the document under its old name alone.
+
+## Keeping a document journal
+
+The `./journal` entry keeps a journal of the actions that change a document, such as an import, a conversion, a rename, and a download, recorded once each action's outcome is known. The app supplies the `localStorage` key and renders the entries in its own dock, such as the one of `@williamthorsen/readout-react`, in its own theme; the entry does not import any component or stylesheet.
+
+```tsx
+import { renderEntry } from '@williamthorsen/readout-journal';
+import {
+  DOCUMENT_JOURNAL_SENTENCES,
+  DocumentJournalContext,
+  useDocumentJournal,
+  useRecordJournalEvent,
+} from 'codeassembly-agent-logic/journal';
+
+const { journal, record } = useDocumentJournal({ storageKey: 'my-app:journal' });
+// Provide `record` through <DocumentJournalContext value={record}>; then, in a view below it:
+useRecordJournalEvent()({ type: 'document-exported', subjects: [name], data: { name, fileName } });
+const lines = journal.map((entry) => renderEntry(entry, DOCUMENT_JOURNAL_SENTENCES)); // { text, severity }
+```
+
+- `DocumentJournalEvents` states each event's data in its doc comments. An app records only the events of the actions that it offers.
+- `useDocumentJournal` appends each event to the journal as stored, so that two tabs that record at the same time both keep their entries, and shows what another tab stores.
+- `appendJournalEvent` records a conversion's end once. The hook calls it, and an app that keeps the journal in its own state calls it with `readStoredJournal` and `writeStoredJournal`.
+- `severity` is `undefined` for a success, which a list leaves unmarked, and `danger`, `warning`, or `information` otherwise.
 
 ## Tour slides
 

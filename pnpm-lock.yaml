@@ -323,6 +323,9 @@ importers:
 
   packages/agent-logic:
     dependencies:
+      '@williamthorsen/readout-journal':
+        specifier: 0.2.0
+        version: 0.2.0
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.11.4
@@ -1616,6 +1619,14 @@ packages:
         optional: true
       vitest:
         optional: true
+
+  '@williamthorsen/readout-journal@0.2.0':
+    resolution: {integrity: sha512-6FSm0vrjs3ekeX2p6/yQYD1P/ks/3QZes7Zt0OBziPelM6ij4ykkRmzI2bXOIHofP2mkQHV2fihAKHMgpqqiSQ==}
+    engines: {node: '>=24'}
+
+  '@williamthorsen/readout@0.2.0':
+    resolution: {integrity: sha512-PG6JlaT2Mnf+qCt3eQVojgGzjjEZQmZ4tK5rcMZovDb25wAYSGROdNnsHucgm0sNkOolF5/Mrv71RLgKijdb1Q==}
+    engines: {node: '>=24'}
 
   '@williamthorsen/release-kit@18.7.1':
     resolution: {integrity: sha512-vGwihm54uphm+nALTmyJEpWWfFjWZwa2m1TlARvuQ0KBS1qh7XaVckB2KHhYaOglbs59nuhYizBEX9sv9iAmrg==}
@@ -4800,6 +4811,12 @@ snapshots:
       typescript: 6.0.3
       vite: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest: 5.1.2(@types/node@24.19.2)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  '@williamthorsen/readout-journal@0.2.0':
+    dependencies:
+      '@williamthorsen/readout': 0.2.0
+
+  '@williamthorsen/readout@0.2.0': {}
 
   '@williamthorsen/release-kit@18.7.1':
     dependencies:

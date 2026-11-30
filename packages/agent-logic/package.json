@@ -41,6 +41,10 @@
       "types": "./dist/esm/job/index.d.ts",
       "import": "./dist/esm/job/index.js"
     },
+    "./journal": {
+      "types": "./dist/esm/journal/index.d.ts",
+      "import": "./dist/esm/journal/index.js"
+    },
     "./react": {
       "types": "./dist/esm/react/index.d.ts",
       "import": "./dist/esm/react/index.js"
@@ -72,6 +76,7 @@
     "score-corpus": "node src/corpus/score-corpus-command.ts"
   },
   "dependencies": {
+    "@williamthorsen/readout-journal": "0.2.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.text-file-store": "0.2.0",
     "@xyflow/react": "13.0.3",
