@@ -56,8 +56,9 @@ const optionalString = z.string().optional();
 
 /**
  * Reads the data of each type of entry. The mapped type requires a reader for every event type, and `readerOf` requires
- * each schema's output to equal its event's data, so a schema that falls behind `DocumentJournalEvents` fails the build.
- * At run time, such a schema would reject a stored entry, and the reader would drop it and every later one.
+ * each schema's output to equal its event's data, so a schema that falls behind `DocumentJournalEvents` fails the
+ * build. At run time, a missing event type or a mistyped field would make the reader drop the stored entry and every
+ * later one, and a missing field would be stripped from every entry of its type, after which the next write loses it.
  */
 const ENTRY_READERS: { [K in keyof DocumentJournalEvents]: EntryReader<K> } = {
   'conversion-ended': readerOf(
