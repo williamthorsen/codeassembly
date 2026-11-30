@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.17.0 — 2026-11-30
+
+### 🎉 Features
+
+- Adds `deleteDocument` to `codeassembly-agent-logic`, which removes every file of a stored document from a `FileStore`, including a visualization under the legacy `.agent-logic.json` suffix, and returns a `DocumentDeletion` that names each file that the store kept. (#2335)
+
 ## 0.16.0 — 2026-11-30
 
 ### 🎉 Features
