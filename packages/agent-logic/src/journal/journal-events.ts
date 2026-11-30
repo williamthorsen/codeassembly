@@ -26,6 +26,13 @@ export interface DocumentJournalEvents {
   };
   /** A conversion started on a connection. */
   'conversion-started': { name: string; conversionId: string; connection: JournalConnection; simulated: boolean };
+  /** A document was deleted; `filesKept` names each of its files that the store still holds. */
+  'document-deleted': {
+    name: string;
+    outcome: 'deleted' | 'failed';
+    filesKept?: string[] | undefined;
+    detail?: string | undefined;
+  };
   /** A prompt-logic file was downloaded. */
   'document-exported': { name: string; fileName: string };
   /** A prompt or a prompt-logic file was imported; `replaced` states that it replaced the stored document. */

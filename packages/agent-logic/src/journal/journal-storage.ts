@@ -92,6 +92,15 @@ const ENTRY_READERS: { [K in keyof DocumentJournalEvents]: EntryReader<K> } = {
       simulated: z.boolean(),
     }),
   ),
+  'document-deleted': readerOf(
+    'document-deleted',
+    z.object({
+      name: z.string(),
+      outcome: z.enum(['deleted', 'failed']),
+      filesKept: z.array(z.string()).optional(),
+      detail: optionalString,
+    }),
+  ),
   'document-exported': readerOf('document-exported', z.object({ name: z.string(), fileName: z.string() })),
   'document-imported': readerOf(
     'document-imported',

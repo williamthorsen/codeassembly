@@ -160,7 +160,7 @@ const deleted = await deleteDocument(store, 'new-name'); // DocumentDeletion
 
 ## Keeping a document journal
 
-The `./journal` entry keeps a journal of the actions that change a document, such as an import, a conversion, a rename, and a download, recorded once each action's outcome is known. The app supplies the `localStorage` key and renders the entries in its own dock, such as the one of `@williamthorsen/readout-react`, in its own theme; the entry does not import any component or stylesheet.
+The `./journal` entry keeps a journal of the actions that change a document, such as an import, a conversion, a rename, a deletion, and a download, recorded once each action's outcome is known. The app supplies the `localStorage` key and renders the entries in its own dock, such as the one of `@williamthorsen/readout-react`, in its own theme; the entry does not import any component or stylesheet.
 
 ```tsx
 import { renderEntry } from '@williamthorsen/readout-journal';

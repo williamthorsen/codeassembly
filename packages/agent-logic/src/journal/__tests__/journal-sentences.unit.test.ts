@@ -76,6 +76,28 @@ describe('the sentence of an entry', () => {
     ).toEqual({ text: 'Did not import review: Disk full.', severity: 'danger' });
   });
 
+  it('states a deletion, one whose files the store partly kept, and its failure, each marked by its severity', () => {
+    const deleted = (data: DocumentJournalEvents['document-deleted']): EntrySentence =>
+      renderEntry({ ...STAMP, type: 'document-deleted', data }, DOCUMENT_JOURNAL_SENTENCES);
+
+    expect(deleted({ name: 'review', outcome: 'deleted', filesKept: [] })).toEqual({
+      text: 'Deleted review',
+      severity: undefined,
+    });
+    expect(deleted({ name: 'review', outcome: 'deleted' }).text).toBe('Deleted review');
+    expect(
+      deleted({ name: 'review', outcome: 'deleted', filesKept: ['review.md', 'review.prompt-logic.json'] }),
+    ).toEqual({
+      text: 'Deleted review, but the store kept review.md and review.prompt-logic.json',
+      severity: 'warning',
+    });
+    expect(deleted({ name: 'review', outcome: 'failed', detail: 'review is not stored.' })).toEqual({
+      text: 'Did not delete review: review is not stored.',
+      severity: 'danger',
+    });
+    expect(deleted({ name: 'review', outcome: 'failed' }).text).toBe('Did not delete review');
+  });
+
   it('states a rename, its failure, and a download', () => {
     const renamed = (data: DocumentJournalEvents['document-renamed']): EntrySentence =>
       renderEntry({ ...STAMP, type: 'document-renamed', data }, DOCUMENT_JOURNAL_SENTENCES);

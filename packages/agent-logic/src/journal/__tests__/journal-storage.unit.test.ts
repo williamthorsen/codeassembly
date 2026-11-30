@@ -33,6 +33,11 @@ const EVENTS: DocumentJournalEvent[] = [
     subjects: ['review'],
     data: { name: 'review', conversionId: 'conversion-2', connection: 'own-account', simulated: true },
   },
+  {
+    type: 'document-deleted',
+    subjects: ['draft'],
+    data: { name: 'draft', outcome: 'deleted', filesKept: ['draft.prompt-logic.json'] },
+  },
   EXPORTED,
   {
     type: 'document-imported',
