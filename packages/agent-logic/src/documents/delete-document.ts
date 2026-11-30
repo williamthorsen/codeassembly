@@ -37,10 +37,9 @@ export async function deleteDocument(store: FileStore, name: string): Promise<Do
   const problems: StoreProblem[] = [];
   for (const file of files) {
     const removal = await store.remove(file);
-    if (!removal.ok && removal.reason !== 'missing') {
-      filesKept.push(file);
-      problems.push({ path: file, message: removal.message });
-    }
+    if (removal.ok || removal.reason === 'missing') continue;
+    filesKept.push(file);
+    problems.push({ path: file, message: removal.message });
   }
   return { ok: true, filesKept, problems };
 }
