@@ -99,7 +99,7 @@
     "@williamthorsen/toolbelt.llm": "0.6.0",
     "@williamthorsen/tour-react": "0.3.0",
     "eslint": "catalog:",
-    "eslint-plugin-jest-dom": "5.11.0",
+    "eslint-plugin-jest-dom": "5.12.0",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-testing-library": "7.16.3",
