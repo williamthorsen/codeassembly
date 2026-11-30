@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { MAX_NAME_LENGTH } from '../../conversion-protocol/conversion-schemas.ts';
+import { PROMPT_LOGIC_SUFFIX } from '../../schema/prompt-logic-file-name.ts';
 import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
 import {
   buildDocumentFileNames,
@@ -132,5 +134,9 @@ describe(sanitizeDocumentName, () => {
   it('cuts a long name to the maximum', () => {
     const result = sanitizeDocumentName('a'.repeat(MAX_DOCUMENT_NAME_LENGTH + 5));
     expect(result).toStrictEqual({ kind: 'valid', name: 'a'.repeat(MAX_DOCUMENT_NAME_LENGTH), isChanged: true });
+  });
+
+  it('keeps the longest file name of a document within the conversion request’s limit', () => {
+    expect(MAX_DOCUMENT_NAME_LENGTH + PROMPT_LOGIC_SUFFIX.length).toBeLessThanOrEqual(MAX_NAME_LENGTH);
   });
 });

@@ -64,6 +64,20 @@ describe(renameDocument, () => {
     });
   });
 
+  it('writes nothing under the new name when a read fails', async () => {
+    const store = createMemoryFileStore({ 'old.md': 'prompt', 'old.prompt-logic.json': '{}' });
+
+    const result = await renameDocument(failReadOf(store, 'old.prompt-logic.json'), 'old', 'new');
+
+    expect(result).toStrictEqual({
+      ok: false,
+      reason: 'unavailable',
+      problems: [{ path: 'old.prompt-logic.json', message: 'Unreachable.' }],
+      stranded: [],
+    });
+    expect(await listNames(store)).toStrictEqual(['old.md', 'old.prompt-logic.json']);
+  });
+
   it('leaves the document under its old name alone when a write fails', async () => {
     const store = createMemoryFileStore({ 'old.md': 'prompt', 'old.prompt-logic.json': '{}' });
 
@@ -100,6 +114,17 @@ describe(renameDocument, () => {
 
 // region | Helpers
 const REFUSAL = { path: '', message: 'Refused.' };
+
+/** Wraps a store so that its read of the named file fails as unavailable. */
+function failReadOf(store: FileStore, failing: string): FileStore {
+  return {
+    ...store,
+    read: (name) =>
+      name === failing
+        ? Promise.resolve({ ok: false, reason: 'unavailable', message: 'Unreachable.' })
+        : store.read(name),
+  };
+}
 
 /** Wraps a memory store as a case-insensitive one, which stores and finds every name in lowercase. */
 function foldCase(store: MemoryFileStore): FileStore {
