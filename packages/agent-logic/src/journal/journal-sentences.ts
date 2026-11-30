@@ -23,6 +23,16 @@ export const DOCUMENT_JOURNAL_SENTENCES: EntryRenderers<DocumentJournalEvents, E
     text: `Started converting ${data.name} ${CONNECTION_PHRASES[data.connection]}${simulationSuffix(data.simulated)}`,
     severity: undefined,
   }),
+  'document-deleted': ({ data }) => {
+    if (data.outcome === 'failed') {
+      return { text: withDetail(`Did not delete ${data.name}`, data.detail), severity: 'danger' };
+    }
+    if (data.filesKept === undefined || data.filesKept.length === 0) {
+      return { text: `Deleted ${data.name}`, severity: undefined };
+    }
+    const kept = new Intl.ListFormat('en', { type: 'conjunction' }).format(data.filesKept);
+    return { text: `Deleted ${data.name}, but the store kept ${kept}`, severity: 'warning' };
+  },
   'document-exported': ({ data }) => ({ text: `Downloaded ${data.fileName}`, severity: undefined }),
   'document-imported': ({ data }) => {
     if (data.outcome === 'failed') {
