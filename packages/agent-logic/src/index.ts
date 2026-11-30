@@ -1,6 +1,6 @@
 /**
- * Root entry of `codeassembly-agent-logic`: the prompt-logic schema, its file name, validation, coverage, layout, source
- * marking, document naming and rename, and examples.
+ * Root entry of `codeassembly-agent-logic`: the prompt-logic schema, its file name, validation, coverage, layout,
+ * source marking, document naming and rename, and examples.
  */
 export * from './convert/convert-prompt.ts';
 export * from './convert/draft-schema.ts';

@@ -41,7 +41,7 @@ export interface DocumentFileNames {
   visualization: string;
 }
 
-/** What a document's name is derived from: a prompt's text, or a prompt-logic file's config, each with its file name. */
+/** What a document's name is derived from: a prompt's text or a prompt-logic file's config, with its file name. */
 export type DocumentInput =
   | { kind: 'prompt'; text: string; fileName?: string | undefined }
   | { kind: 'prompt-logic'; config: AgentLogicConfig; fileName?: string | undefined };
