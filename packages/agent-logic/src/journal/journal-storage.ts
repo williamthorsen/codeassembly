@@ -27,7 +27,9 @@ export function readStoredJournal(key: string): DocumentJournalRecord[] {
   return entries;
 }
 
-/** Stores the journal in `localStorage` under the key, keeping it for this load alone when storage refuses the write. */
+/**
+ * Stores the journal in `localStorage` under the key, keeping it for this load alone when storage refuses the write.
+ */
 export function writeStoredJournal(key: string, journal: readonly DocumentJournalRecord[]): void {
   try {
     globalThis.localStorage.setItem(key, serializeJournal(journal));
