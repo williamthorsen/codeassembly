@@ -26,7 +26,7 @@ if (result.ok) {
 
 | Entry                                              | Exports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `codeassembly-agent-logic`                         | The config schema, its file-name suffix (`PROMPT_LOGIC_SUFFIX`, `isPromptLogicFileName`, `dropPromptLogicSuffix`), and its validation, the converter and coverage check, the chart description, its ELK graph (`buildElkGraph`), its layout, source marking, a stored document's naming and rename (`deriveDocumentName`, `sanitizeDocumentName`, `isDocumentNameInUse`, `renameDocument`), and the bundled examples.                                                                                                                                                                                                    |
+| `codeassembly-agent-logic`                         | The config schema, its file-name suffix (`PROMPT_LOGIC_SUFFIX`, `isPromptLogicFileName`, `dropPromptLogicSuffix`), and its validation, the converter and coverage check, the chart description, its ELK graph (`buildElkGraph`), its layout, source marking, a stored document's naming, rename, and deletion (`deriveDocumentName`, `sanitizeDocumentName`, `isDocumentNameInUse`, `renameDocument`, `deleteDocument`), and the bundled examples.                                                                                                                                                                       |
 | `codeassembly-agent-logic/agent`                   | `convertWithAgent`, which converts a prompt by directing an ACP agent through the conversion.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `codeassembly-agent-logic/react`                   | `StatechartCanvas` and its `CanvasKey`, the key's entries as data (`CANVAS_KEY_ENTRIES` and the mark glyphs), `PromptPane` and its `PromptKey`, `Inspector`, `SourceLine`, the `Workspace` that composes them, the `Messages` panel, the props of the app's button and link, the hooks of a page that presents a chart, `useDocumentState`, which opens an example or a stored file, `useStoredFiles`, which keeps the list of the stored files current, and the Visualizations table's rows (`buildVisualizationRows`, `sortVisualizationRows`), with `matchesName` and `nameStoredFile` for a list's search and names. |
 | `codeassembly-agent-logic/react/styles.css`        | The stylesheet of the canvas and its key, the prompt pane, the inspector, the source line, the workspace, and the messages panel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -132,23 +132,31 @@ The package draws the chart and its key, the prompt, the inspector of the select
 
 `useDocumentState` owns what the document region shows, the start page, the Visualizations table, or one document, and keeps it in step with the URL and the browser's history. The app supplies the `FileStore` of `@williamthorsen/toolbelt.text-file-store` (its `./proposed` entry) from which a stored file is read and into which the Upload card's text is written, and the `announce` function of its status region; it renders the region and sets the tab title from the state that the hook returns. An app that stores a document of its own kind, such as an unconverted prompt, reads it through the `otherKind` option and writes it through the returned `prepareLoad` and `storeAndOpen`. The hook's doc comment states its options and fields. The app passes the same `FileStore` to `useStoredFiles`, which lists its files, and those files and the examples to `buildVisualizationRows`, which returns the Visualizations table's rows; an app that stores a file of its own kind names it through the `readKind` option, and labels the kinds for `sortVisualizationRows` through `labelKind`. Their doc comments state the order and the sort.
 
-## Naming and renaming a document
+## Naming, renaming, and deleting a document
 
 A stored document is one name with up to two files in the app's `FileStore`: its prompt, `<name>.md`, and its visualization, `<name>.prompt-logic.json` (`buildDocumentFileNames`). The root entry supplies the logic, and the app supplies the fields and renders each result.
 
 ```ts
-import { deriveDocumentName, isDocumentNameInUse, renameDocument, sanitizeDocumentName } from 'codeassembly-agent-logic';
+import {
+  deleteDocument,
+  deriveDocumentName,
+  isDocumentNameInUse,
+  renameDocument,
+  sanitizeDocumentName,
+} from 'codeassembly-agent-logic';
 
 const proposed = deriveDocumentName({ kind: 'prompt', text, fileName }); // { name, source }
 const typed = sanitizeDocumentName(fieldValue); // { kind: 'empty' } or { kind: 'valid', name, isChanged }
 const isTaken = typed.kind === 'valid' && isDocumentNameInUse(typed.name, await store.list());
 const renamed = await renameDocument(store, 'old-name', 'new-name'); // DocumentRename
+const deleted = await deleteDocument(store, 'new-name'); // DocumentDeletion
 ```
 
 - `deriveDocumentName` returns a `DerivedName`, whose `source` states where the name came from, such as the front matter's `name` or the first heading.
 - `sanitizeDocumentName` returns a `SanitizedName` that the store accepts, at most `MAX_DOCUMENT_NAME_LENGTH` characters long; a field sets its `maxLength` from that constant.
 - `isDocumentNameInUse` reports whether a stored file belongs to a document of that name, under either visualization suffix.
 - `renameDocument` returns a `DocumentRename`: on success, the new name and any old file that the store kept; on failure, a `DocumentRenameFailure` reason, the store's problems, and any file left under the new name. A failed write leaves the document under its old name alone.
+- `deleteDocument` returns a `DocumentDeletion`: on success, any file of the document that the store kept, with the store's problem for each; on failure, a `DocumentDeletionFailure` reason and the store's problems.
 
 ## Keeping a document journal
 
