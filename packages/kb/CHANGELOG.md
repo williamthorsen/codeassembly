@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.13.0 — 2026-12-01
+
+### 🎉 Features
+
+- 🚨 **Breaking:** Requires `kb create` and the `create()` function of `@williamthorsen/kb/create` to declare the new store's `scope` and `kind`, plus `repo` for a `project` store, and writes that declaration into the store's `.kb/config.yaml`. (#2340)
+- Adds the `scope`, `kind`, and `repo` keys to `.kb/config.yaml`, which `loadKbConfig` validates and returns, so that a store can state what belongs in it and whether it serves one repository or a subject area. (#2340)
+- Adds `config.*` warnings to `kb check` for a store whose `.kb/config.yaml` omits `scope` or `kind`, omits `repo` for a `project` store, or declares `repo` for a `domain` store. (#2340)
+- Keeps the `scope`, `kind`, and `repo` that a store's `.kb/config.yaml` declares when `kb scaffold --force` replaces that file with a fresh seed. (#2340)
+
+### ⚙️ Tooling
+
+- Upgrade the lint and TypeScript config packages (#2280)
+
+  Upgrades `@williamthorsen/eslint-config-typescript` to 22.0.0, `@williamthorsen/strict-lint` to 15.0.0, and `@williamthorsen/tsconfig` to 0.13.0, and removes the TypeScript import resolver and its `eslint-import-resolver-typescript` dev dependency from the root lint setup.
+
+### 📚 Documentation
+
+- Redefines the `visibility` values of `.kb/config.yaml` in the `kb` README, the `StoreVisibility` doc comment, and the seeded config header by intent: `shared` means that every note is written to be publishable, whether or not the store has a remote yet, and `private` means that a note may contain detail that must never leave the author. (#2272)
+
 ## 0.12.0 — 2026-11-13
 
 ### 🎉 Features
