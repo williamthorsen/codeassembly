@@ -127,7 +127,7 @@ describe('kb scaffold', () => {
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
-    expect(await pathExists(join(store, CONFIG_FILE))).toBe(false);
+    expect(await pathExists(join(store, ALIASES_FILE))).toBe(false);
   });
 
   it('refuses a readonly store discovered from inside it', async () => {
@@ -138,7 +138,7 @@ describe('kb scaffold', () => {
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
-    expect(await pathExists(join(store, CONFIG_FILE))).toBe(false);
+    expect(await pathExists(join(store, ALIASES_FILE))).toBe(false);
   });
 
   it('accepts the equals form of --kb', async () => {

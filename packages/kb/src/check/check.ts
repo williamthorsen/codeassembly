@@ -4,7 +4,8 @@ import type { KbConfig, StoreVisibility } from '../config/config-schema.ts';
 import { loadKbConfig } from '../config/load-config.ts';
 import { tryLoadKbRegistry } from '../discovery/load-registry.ts';
 import { type KbGit, realGit } from '../git/git.ts';
-import { resolveKbDir, TAXONOMY_FILE } from '../layout/index.ts';
+import { CONFIG_FILE, resolveKbDir, TAXONOMY_FILE } from '../layout/index.ts';
+import { configFindings } from '../lints/config.ts';
 import { pathsFindings } from '../lints/paths.ts';
 import { tagAliasFindings } from '../lints/tag-alias.ts';
 import { taxonomyFindings } from '../lints/taxonomy.ts';
@@ -71,6 +72,7 @@ export async function check(input: { kbRoot: string; cwd?: string; home?: string
     ...registryFindings(qualified.registryError),
     ...checkVaultIntegrity(notes, { foreignStores: qualified.foreignStores, sourceVisibility: config.visibility }),
     ...taxonomyFindings({ notes, taxonomy, config, taxonomyPath: join(input.kbRoot, TAXONOMY_FILE) }),
+    ...configFindings({ config, configPath: join(input.kbRoot, CONFIG_FILE) }),
     ...notes.flatMap((note) => [...tagAliasFindings(note, aliases), ...pathsFindings(note)]),
   ];
 

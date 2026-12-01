@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { check } from '../check.ts';
@@ -29,6 +29,16 @@ describe(check, () => {
     expect(result.notes.map((entry) => entry.relativePath).toSorted()).toEqual(['content/Bad.md', 'content/Clean.md']);
     expect(result.findings.map((finding) => finding.rule)).toContain('wikilinks.unresolved');
     expect(result.config.targets).toEqual(['content/**/*.md']);
+  });
+
+  it('reports what the store config leaves undeclared against its config file', async () => {
+    const root = await makeStore({ 'content/Clean.md': VALID, '.kb/config.yaml': 'kind: project\n' });
+
+    const result = await check({ kbRoot: root });
+
+    const configFindings = result.findings.filter((finding) => finding.rule.startsWith('config.'));
+    expect(configFindings.map((finding) => finding.rule)).toEqual(['config.scope-missing', 'config.repo-missing']);
+    expect(configFindings.every((finding) => finding.path === join(root, '.kb', 'config.yaml'))).toBe(true);
   });
 
   it("doesn't validate frontmatter, even for an incomplete note", async () => {
@@ -139,7 +149,7 @@ describe(`${check.name} resolving store-qualified links`, () => {
     const target = await makeStore({ 'content/Secret.md': VALID, '.kb/config.yaml': 'visibility: private\n' });
     const source = await makeStore({
       'content/Assertion.md': linksTo('journal:Secret'),
-      '.kb/config.yaml': 'visibility: shared\n',
+      '.kb/config.yaml': `${DECLARED_CONFIG}visibility: shared\n`,
     });
     const home = await seedHome({ journal: target });
 
