@@ -10,7 +10,7 @@ import type { SelectKbPrompt } from '../select-kb-prompt.ts';
 import type { CommandOutput } from './check.ts';
 import { runSetDefault } from './set-default.ts';
 
-export const CREATE_HELP = `Usage: kb create [options]
+export const CREATE_HELP = `Usage: kb create --scope <text> --kind <project|domain> [--repo <owner/name>] [options]
 
 Scaffold a new knowledge base in the current directory and register it in the user-global kb.yaml registry.
 
