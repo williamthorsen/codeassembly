@@ -1,6 +1,6 @@
 import { stringify } from 'yaml';
 
-import { defaultKbConfig, type KbDeclaration } from '../config/config-schema.ts';
+import { defaultKbConfig, type KbDeclaredKeys } from '../config/config-schema.ts';
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
@@ -71,11 +71,12 @@ export function renderAliasesSeed(): string {
 }
 
 /**
- * Renders `.kb/config.yaml`: the `declaration`, when given, as live keys, followed by a commented stub whose example
- * values are the live `defaultKbConfig`.
+ * Renders `.kb/config.yaml`: the declared keys of `declaration`, when there are any, as live keys, followed by a
+ * commented stub whose example values are the live `defaultKbConfig`.
  */
-export function renderConfigSeed(input: { declaration?: KbDeclaration } = {}): string {
-  const declared = input.declaration === undefined ? '' : `${stringify(orderDeclaration(input.declaration))}\n`;
+export function renderConfigSeed(input: { declaration?: KbDeclaredKeys } = {}): string {
+  const ordered = orderDeclaration(input.declaration ?? {});
+  const declared = Object.keys(ordered).length === 0 ? '' : `${stringify(ordered)}\n`;
   return `${CONFIG_HEADER}${declared}${commentBlock(stringify(defaultKbConfig))}\n`;
 }
 
@@ -100,11 +101,13 @@ function commentBlock(text: string): string {
     .join('\n');
 }
 
-/** Orders a declaration's keys as a reader meets them: what the store holds, then what kind of store it is. */
-function orderDeclaration(declaration: KbDeclaration): Record<string, string> {
-  return declaration.kind === 'project'
-    ? { scope: declaration.scope, kind: declaration.kind, repo: declaration.repo }
-    : { scope: declaration.scope, kind: declaration.kind };
+/** Orders the declared keys as a reader meets them: what the store holds, then what kind of store it is. */
+function orderDeclaration(declaration: KbDeclaredKeys): KbDeclaredKeys {
+  return {
+    ...(declaration.scope !== undefined && { scope: declaration.scope }),
+    ...(declaration.kind !== undefined && { kind: declaration.kind }),
+    ...(declaration.repo !== undefined && { repo: declaration.repo }),
+  };
 }
 
 // endregion | Helpers

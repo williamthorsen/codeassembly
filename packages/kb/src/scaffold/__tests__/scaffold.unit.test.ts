@@ -76,6 +76,33 @@ describe(scaffold, () => {
     expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(renderConfigSeed());
   });
 
+  it('keeps the declared keys of an existing config under force', async () => {
+    const storePath = await makeStoreWithConfig('scope: Kb notes.\nkind: project\nrepo: a/b\ntargets: []\n');
+
+    await scaffold({ storePath, force: true });
+
+    const expected = renderConfigSeed({ declaration: { scope: 'Kb notes.', kind: 'project', repo: 'a/b' } });
+    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(expected);
+  });
+
+  it('keeps a partial declaration under force', async () => {
+    const storePath = await makeStoreWithConfig('scope: Kb notes.\n');
+
+    await scaffold({ storePath, force: true });
+
+    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(
+      renderConfigSeed({ declaration: { scope: 'Kb notes.' } }),
+    );
+  });
+
+  it('writes the undeclared seed under force when the existing config does not load', async () => {
+    const storePath = await makeStoreWithConfig('scope: Kb notes.\nkind: team\n');
+
+    await scaffold({ storePath, force: true });
+
+    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(renderConfigSeed());
+  });
+
   it('reports an existing directory as present, force or not', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
     await mkdir(join(storePath, EVENTS_DIR), { recursive: true });

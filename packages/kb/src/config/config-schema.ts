@@ -56,6 +56,9 @@ export interface KbConfig {
 /** A complete declaration of what a store is for, as `kb create` writes it into `.kb/config.yaml`. */
 export type KbDeclaration = { scope: string } & ({ kind: 'project'; repo: string } | { kind: 'domain' });
 
+/** The keys of `.kb/config.yaml` that declare what a store is for, each present only when declared. */
+export type KbDeclaredKeys = Pick<KbConfig, 'kind' | 'repo' | 'scope'>;
+
 /** Whether a store serves one repository or a subject area. */
 export type KbKind = NonNullable<z.infer<typeof configFileShape>['kind']>;
 

@@ -179,7 +179,7 @@ visibility: private
 
 A `kind` outside the two values, an empty `scope`, or a `repo` that isn't `owner/name` is a structural defect, which `loadKbConfig` throws as a `KbLoaderError`.
 
-`scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. It governs [linking into another store](#linking-into-another-store).
+`scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store).
 
 Matching uses dotfile-insensitive globbing, so dot-directories (`.kb`, `.git`, `.agents`) are skipped without naming them. The default targets the `content/`-scoped layout; a store with a different layout overrides `targets` to match. `loadKbConfig({ kbRoot })` returns the effective config and is exported from `@williamthorsen/kb/config`.
 
@@ -283,9 +283,9 @@ kb scaffold --kb coding      # back-fill the named store from the kb.yaml regist
 kb scaffold --force          # replace every canonical file with a fresh seed
 ```
 
-The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. The `.kb/config.yaml` that `kb scaffold` writes doesn't declare `scope` or `kind`, so `kb check` warns until they are added. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
+The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits, except that `.kb/config.yaml` keeps the `scope`, `kind`, and `repo` that it declares. A config that doesn't load keeps none of them. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on three grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, or the resolved path doesn't contain a `.kb/`. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 

@@ -4,6 +4,7 @@ export {
   isAtLeastAsShareable,
   type KbConfig,
   type KbDeclaration,
+  type KbDeclaredKeys,
   type KbKind,
   REPO_PATTERN,
   type StoreVisibility,
