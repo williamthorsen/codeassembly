@@ -46,5 +46,8 @@ export async function loadKbConfig(input: { kbRoot: KbRoot }): Promise<KbConfig>
     targets: result.data.targets ?? defaultKbConfig.targets,
     exclude: result.data.exclude ?? defaultKbConfig.exclude,
     visibility: result.data.visibility ?? defaultKbConfig.visibility,
+    ...(result.data.scope !== undefined && { scope: result.data.scope }),
+    ...(result.data.kind !== undefined && { kind: result.data.kind }),
+    ...(result.data.repo !== undefined && { repo: result.data.repo }),
   };
 }

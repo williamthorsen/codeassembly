@@ -50,6 +50,47 @@ describe(loadKbConfig, () => {
     await expect(loadKbConfig({ kbRoot })).rejects.toBeInstanceOf(KbLoaderError);
   });
 
+  it('loads a declared scope, kind, and repo', async () => {
+    const kbRoot = await makeKbRoot({
+      config: 'scope: Notes about the kb package.\nkind: project\nrepo: williamthorsen/codeassembly\n',
+    });
+
+    expect(await loadKbConfig({ kbRoot })).toMatchObject({
+      scope: 'Notes about the kb package.',
+      kind: 'project',
+      repo: 'williamthorsen/codeassembly',
+    });
+  });
+
+  it('omits scope, kind, and repo when the file does not declare them', async () => {
+    const kbRoot = await makeKbRoot({ config: 'visibility: shared\n' });
+
+    const config = await loadKbConfig({ kbRoot });
+
+    expect(config).not.toHaveProperty('scope');
+    expect(config).not.toHaveProperty('kind');
+    expect(config).not.toHaveProperty('repo');
+  });
+
+  it('trims a declared scope', async () => {
+    const kbRoot = await makeKbRoot({ config: 'scope: "  Coding notes.  "\n' });
+
+    expect(await loadKbConfig({ kbRoot })).toMatchObject({ scope: 'Coding notes.' });
+  });
+
+  it.each([
+    ['an unknown kind', 'kind: team\n'],
+    ['an empty scope', 'scope: "   "\n'],
+    ['a repo without an owner', 'repo: codeassembly\n'],
+    ['a repo given as a URL', 'repo: https://github.com/williamthorsen/codeassembly\n'],
+    ['a repo with a third segment', 'repo: williamthorsen/codeassembly/extra\n'],
+  ])('throws a KbLoaderError naming the file for %s', async (_label, config) => {
+    const kbRoot = await makeKbRoot({ config });
+
+    await expect(loadKbConfig({ kbRoot })).rejects.toThrow(/config\.yaml/);
+    await expect(loadKbConfig({ kbRoot })).rejects.toBeInstanceOf(KbLoaderError);
+  });
+
   it('throws a KbLoaderError naming the file when the YAML is malformed', async () => {
     const kbRoot = await makeKbRoot({ config: 'targets: [unterminated\n' });
 
