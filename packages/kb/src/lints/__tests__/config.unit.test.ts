@@ -35,7 +35,9 @@ describe(configFindings, () => {
   });
 
   it('reports every finding as a vault-scoped warning against the config file', () => {
-    for (const finding of run({})) {
+    const findings = run({});
+
+    for (const finding of findings) {
       expect(finding).toMatchObject({ path: CONFIG_PATH, scope: 'vault', severity: 'warning' });
     }
   });

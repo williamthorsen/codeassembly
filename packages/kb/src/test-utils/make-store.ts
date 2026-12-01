@@ -4,7 +4,7 @@ import { CONFIG_FILE, resolveKbDir } from '../layout/index.ts';
 import { makeTempDir } from './make-temp-dir.ts';
 import { writeFiles } from './write-files.ts';
 
-/** A `.kb/config.yaml` body that declares `scope` and `kind`, so that a check of the store reports no `config.*` rule. */
+/** A `.kb/config.yaml` body that declares `scope` and `kind`, so that checking the store reports no `config.*` rule. */
 export const DECLARED_CONFIG = 'scope: Notes for a test store.\nkind: domain\n';
 
 /**

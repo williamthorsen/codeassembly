@@ -21,11 +21,11 @@ const CONFIG_HEADER = `# Configuration for this knowledge store.
 # \`repo\` names as \`owner/name\`, or \`domain\` for a store that covers a subject area.
 #
 # Every other key is optional and falls back to the default shown commented below; uncomment and edit to override.
-# \`targets\` selects which notes \`kb check\` enumerates and \`exclude\` removes matches; patterns are slash-separated and
-# relative to the store root. \`visibility\` declares what the notes may disclose: \`shared\` means that every note is
-# written to be publishable, whether or not the store has a remote yet; \`private\` means that a note may contain detail
-# that must never leave the author. It decides what may link into the store: A \`[[store:Note title]]\` link resolves
-# only into a store as shareable as its own or more so.
+# \`targets\` selects which notes \`kb check\` enumerates and \`exclude\` removes matches; patterns are
+# slash-separated and relative to the store root. \`visibility\` declares what the notes may disclose: \`shared\`
+# means that every note is written to be publishable, whether or not the store has a remote yet; \`private\` means
+# that a note may contain detail that must never leave the author. It decides what may link into the store: A
+# \`[[store:Note title]]\` link resolves only into a store as shareable as its own or more so.
 #
 `;
 
