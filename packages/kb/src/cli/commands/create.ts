@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
+import { type KbDeclaration, REPO_PATTERN } from '../../config/config-schema.ts';
 import { create, type CreatedStore } from '../../create/create.ts';
 import { takeInlineValue, takeValue } from '../parse-flag-value.ts';
 import type { SelectKbPrompt } from '../select-kb-prompt.ts';
@@ -13,6 +14,9 @@ export const CREATE_HELP = `Usage: kb create [options]
 
 Scaffold a new knowledge base in the current directory and register it in the user-global kb.yaml registry.
 
+The store's .kb/config.yaml declares what the store is for: --scope and --kind are required, and --kind project
+also requires --repo.
+
 Registering leaves the registry's entries in alphabetical order, preserving its comments and formatting.
 
 When the registry does not have a default knowledge base, the new store becomes the default.
@@ -20,20 +24,25 @@ If other knowledge bases are already registered, the command prompts for a choic
 
 Creates:
   .editorconfig          editor and formatter settings (width, indent, line endings)
-  .kb/config.yaml        check configuration (commented; defaults apply)
+  .kb/config.yaml        the declared scope, kind, and repo, with the commented check defaults
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
 
 Options:
   --description <text>  Description for the registry entry; cannot be combined with --no-register.
+  --kind <kind>         Required. project for a store that serves one repository, domain for a subject area.
   --name <name>         Registry name for the store. Defaults to the directory name.
   --no-register         Scaffold without writing the kb.yaml registry entry.
+  --repo <owner/name>   The GitHub repository that a project store serves. Required with --kind project, and
+                        rejected with --kind domain.
+  --scope <text>        Required. One sentence stating what belongs in the store.
   -h, --help            Show this help.
 
 Exit codes:
   0  store created
-  2  usage error, an existing .kb/ in the directory, or an already-registered name
+  2  usage error (including a missing or invalid declaration), an existing .kb/ in the directory, or an
+     already-registered name
 `;
 
 /**
@@ -62,7 +71,11 @@ export async function runCreate(input: {
   }
 
   const registryPath = join(input.home ?? homedir(), '.agents', 'kb.yaml');
-  const base = { targetDir: input.cwd, ...(options.name !== null && { name: options.name }) };
+  const base = {
+    targetDir: input.cwd,
+    declaration: options.declaration,
+    ...(options.name !== null && { name: options.name }),
+  };
   const outcome = options.noRegister
     ? await create({ ...base, register: false })
     : await create({
@@ -95,22 +108,31 @@ export async function runCreate(input: {
   return { exitCode: 0, stdout: summary + selection.stdout, stderr: selection.stderr };
 }
 
-interface CreateOptions {
-  /** Description from `--description`, or `null` to write the entry without one. */
-  description: string | null;
-  /** Explicit registry name from `--name`, or `null` to default to the directory name. */
-  name: string | null;
-  noRegister: boolean;
-  help: boolean;
-}
+/** Parsed `kb create` options: a help request, or everything that creating a store needs. */
+type CreateOptions =
+  | { help: true }
+  | {
+      help: false;
+      /** What the store is for, from `--scope`, `--kind`, and `--repo`. */
+      declaration: KbDeclaration;
+      /** Description from `--description`, or `null` to write the entry without one. */
+      description: string | null;
+      /** Explicit registry name from `--name`, or `null` to default to the directory name. */
+      name: string | null;
+      noRegister: boolean;
+    };
 
 /**
  * Parses `kb create` options. Each value-taking flag accepts both the space form and the equals form. Unknown flags, a
- * missing value, or a description supplied alongside `--no-register` throw with a usage-style message.
+ * missing value, a description supplied alongside `--no-register`, or a missing or invalid declaration throw with a
+ * usage-style message. `--help` returns before the declaration is required.
  */
 export function parseCreateArgs(argv: readonly string[]): CreateOptions {
   let description: string | null = null;
+  let kind: string | null = null;
   let name: string | null = null;
+  let repo: string | null = null;
+  let scope: string | null = null;
   let noRegister = false;
   let help = false;
 
@@ -131,6 +153,15 @@ export function parseCreateArgs(argv: readonly string[]): CreateOptions {
       description = takeInlineValue(arg, '--description=');
       continue;
     }
+    if (arg === '--kind') {
+      kind = takeValue(argv, index, '--kind');
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--kind=')) {
+      kind = takeInlineValue(arg, '--kind=');
+      continue;
+    }
     if (arg === '--no-register') {
       noRegister = true;
       continue;
@@ -144,6 +175,24 @@ export function parseCreateArgs(argv: readonly string[]): CreateOptions {
       name = takeInlineValue(arg, '--name=');
       continue;
     }
+    if (arg === '--repo') {
+      repo = takeValue(argv, index, '--repo');
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--repo=')) {
+      repo = takeInlineValue(arg, '--repo=');
+      continue;
+    }
+    if (arg === '--scope') {
+      scope = takeValue(argv, index, '--scope');
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--scope=')) {
+      scope = takeInlineValue(arg, '--scope=');
+      continue;
+    }
 
     throw new Error(`unknown flag: ${arg}`);
   }
@@ -153,13 +202,45 @@ export function parseCreateArgs(argv: readonly string[]): CreateOptions {
     throw new Error('--description cannot be combined with --no-register');
   }
 
-  return { description, name, noRegister, help };
+  if (help) {
+    return { help };
+  }
+
+  return { help, declaration: buildDeclaration({ kind, repo, scope }), description, name, noRegister };
 }
 
 // region | Helpers
 
 const UNSET_DEFAULT_HINT =
   'Multiple knowledge bases are registered, but the registry does not set a default. Run `kb set-default` to choose one.\n';
+
+/** Validates the declaration flags and builds the declaration, throwing a usage-style message on a defect. */
+function buildDeclaration(input: { kind: string | null; repo: string | null; scope: string | null }): KbDeclaration {
+  const scope = input.scope?.trim() ?? '';
+  if (scope === '') {
+    throw new Error('--scope is required: one sentence stating what belongs in the store');
+  }
+  if (input.kind === 'domain') {
+    if (input.repo !== null) {
+      throw new Error('--repo cannot be combined with --kind domain');
+    }
+    return { scope, kind: 'domain' };
+  }
+  if (input.kind === 'project') {
+    if (input.repo === null) {
+      throw new Error('--kind project requires --repo <owner/name>');
+    }
+    if (!REPO_PATTERN.test(input.repo)) {
+      throw new Error(`--repo must be a GitHub repository in the form owner/name, not "${input.repo}"`);
+    }
+    return { scope, kind: 'project', repo: input.repo };
+  }
+  throw new Error(
+    input.kind === null
+      ? '--kind is required: project or domain'
+      : `--kind must be project or domain, not "${input.kind}"`,
+  );
+}
 
 /** Builds a usage-error `CommandOutput` (exit 2) from a thrown parse error. */
 function buildUsageError(error: unknown): CommandOutput {
@@ -173,6 +254,11 @@ function formatCreated(created: CreatedStore, registryPath: string): string {
     lines.push(`  ${path}`);
   }
   lines.push(created.registered ? `Registered in ${registryPath}` : 'Not registered (--no-register).');
+  const { declaration } = created;
+  lines.push(
+    declaration.kind === 'project' ? `Kind: project (${declaration.repo})` : 'Kind: domain',
+    `Scope: ${declaration.scope}`,
+  );
   if (created.description !== undefined) {
     lines.push(`Description: ${created.description}`);
   }
