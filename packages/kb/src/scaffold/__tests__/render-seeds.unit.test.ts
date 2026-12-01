@@ -29,6 +29,25 @@ describe(renderConfigSeed, () => {
     expect(config).toEqual(defaultKbConfig);
   });
 
+  it('writes a project declaration that loads back with the default config', async () => {
+    const declaration = {
+      scope: 'Notes: the kb package.',
+      kind: 'project',
+      repo: 'williamthorsen/codeassembly',
+    } as const;
+    const kbRoot = await makeKbRoot({ config: renderConfigSeed({ declaration }) });
+
+    expect(await loadKbConfig({ kbRoot })).toEqual({ ...defaultKbConfig, ...declaration });
+  });
+
+  it('writes a domain declaration without a repo', async () => {
+    const kbRoot = await makeKbRoot({
+      config: renderConfigSeed({ declaration: { scope: 'Cooking.', kind: 'domain' } }),
+    });
+
+    expect(await loadKbConfig({ kbRoot })).toEqual({ ...defaultKbConfig, scope: 'Cooking.', kind: 'domain' });
+  });
+
   it('documents the default target and exclude patterns', () => {
     const seed = renderConfigSeed();
 

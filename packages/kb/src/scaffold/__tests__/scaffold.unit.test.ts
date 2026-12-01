@@ -88,6 +88,15 @@ describe(scaffold, () => {
     ]);
   });
 
+  it('writes a declaration into the config seed', async () => {
+    const storePath = await makeTempDir('kb-scaffold-');
+
+    await scaffold({ storePath, declaration: { scope: 'Cooking.', kind: 'domain' } });
+
+    const config = await readFile(join(storePath, CONFIG_FILE), 'utf8');
+    expect(config).toBe(renderConfigSeed({ declaration: { scope: 'Cooking.', kind: 'domain' } }));
+  });
+
   it('reports every path as present on a second run', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 

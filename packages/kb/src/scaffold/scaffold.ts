@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import type { KbDeclaration } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import {
@@ -31,11 +32,18 @@ export interface ScaffoldEntry {
  * found it unless `force` is set. Directories are ensured either way, since a directory does not have any content to
  * replace.
  *
+ * A `declaration` is written into `.kb/config.yaml` alone; without one, that file is the commented stub.
+ *
  * The function asserts nothing about the store: A caller that requires one to exist, or requires one not to, checks
  * that itself.
  */
-export async function scaffold(input: { storePath: string; force?: boolean }): Promise<readonly ScaffoldEntry[]> {
+export async function scaffold(input: {
+  storePath: string;
+  force?: boolean;
+  declaration?: KbDeclaration;
+}): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
+  const seedInput = input.declaration === undefined ? {} : { declaration: input.declaration };
   const entries: ScaffoldEntry[] = [];
 
   for (const file of CANONICAL_FILES) {
@@ -47,7 +55,7 @@ export async function scaffold(input: { storePath: string; force?: boolean }): P
     }
     // A canonical file's parent is the store root or `.kb/`, and a store that is being created may have neither yet.
     await mkdir(dirname(absolutePath), { recursive: true });
-    await writeAtomic(absolutePath, file.render());
+    await writeAtomic(absolutePath, file.render(seedInput));
     entries.push({ path: file.path, action: exists ? 'replaced' : 'created' });
   }
 
@@ -71,7 +79,7 @@ export async function scaffold(input: { storePath: string; force?: boolean }): P
 
 const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
 
-const CANONICAL_FILES: readonly { path: string; render: () => string }[] = [
+const CANONICAL_FILES: readonly { path: string; render: (input: { declaration?: KbDeclaration }) => string }[] = [
   { path: EDITORCONFIG_FILE, render: renderEditorconfigSeed },
   { path: CONFIG_FILE, render: renderConfigSeed },
   { path: ALIASES_FILE, render: renderAliasesSeed },
