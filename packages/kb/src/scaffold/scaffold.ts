@@ -1,6 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import type { KbDeclaration, KbDeclaredKeys } from '../config/config-schema.ts';
+import { isKbLoaderError } from '../config/kb-loader-error.ts';
+import { loadKbConfig } from '../config/load-config.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import {
@@ -10,6 +13,7 @@ import {
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   PRETTIER_CONFIG_FILE,
+  resolveKbDir,
 } from '../layout/index.ts';
 import { renderAliasesSeed, renderConfigSeed, renderEditorconfigSeed, renderPrettierSeed } from './render-seeds.ts';
 
@@ -31,11 +35,21 @@ export interface ScaffoldEntry {
  * found it unless `force` is set. Directories are ensured either way, since a directory does not have any content to
  * replace.
  *
+ * A `declaration` is written into `.kb/config.yaml` alone. Without one, `force` keeps whatever `scope`, `kind`, and
+ * `repo` the existing `.kb/config.yaml` declares, so that refreshing the seed doesn't erase what the store is for; a
+ * config that doesn't load keeps nothing.
+ *
  * The function asserts nothing about the store: A caller that requires one to exist, or requires one not to, checks
  * that itself.
  */
-export async function scaffold(input: { storePath: string; force?: boolean }): Promise<readonly ScaffoldEntry[]> {
+export async function scaffold(input: {
+  storePath: string;
+  force?: boolean;
+  declaration?: KbDeclaration;
+}): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
+  const declaration = input.declaration ?? (force ? await readDeclaredKeys(storePath) : {});
+  const seedInput = { declaration };
   const entries: ScaffoldEntry[] = [];
 
   for (const file of CANONICAL_FILES) {
@@ -47,7 +61,7 @@ export async function scaffold(input: { storePath: string; force?: boolean }): P
     }
     // A canonical file's parent is the store root or `.kb/`, and a store that is being created may have neither yet.
     await mkdir(dirname(absolutePath), { recursive: true });
-    await writeAtomic(absolutePath, file.render());
+    await writeAtomic(absolutePath, file.render(seedInput));
     entries.push({ path: file.path, action: exists ? 'replaced' : 'created' });
   }
 
@@ -63,6 +77,21 @@ export async function scaffold(input: { storePath: string; force?: boolean }): P
 
 // region | Helpers
 
+/** Reads the declared keys from a store's existing `.kb/config.yaml`; one that is absent or doesn't load has none. */
+async function readDeclaredKeys(storePath: string): Promise<KbDeclaredKeys> {
+  try {
+    const { kind, repo, scope } = await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
+    return {
+      ...(scope !== undefined && { scope }),
+      ...(kind !== undefined && { kind }),
+      ...(repo !== undefined && { repo }),
+    };
+  } catch (error) {
+    if (isKbLoaderError(error)) return {};
+    throw error;
+  }
+}
+
 // The canonical set: what a store contains regardless of when it was created. `kb create` and `kb scaffold` both write
 // it from here, so a file added to either list is written by both commands and neither can drift from the other.
 //
@@ -71,7 +100,7 @@ export async function scaffold(input: { storePath: string; force?: boolean }): P
 
 const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
 
-const CANONICAL_FILES: readonly { path: string; render: () => string }[] = [
+const CANONICAL_FILES: readonly { path: string; render: (input: { declaration?: KbDeclaredKeys }) => string }[] = [
   { path: EDITORCONFIG_FILE, render: renderEditorconfigSeed },
   { path: CONFIG_FILE, render: renderConfigSeed },
   { path: ALIASES_FILE, render: renderAliasesSeed },

@@ -142,7 +142,7 @@ import { check } from '@williamthorsen/kb/check';
 const { notes, findings } = await check({ kbRoot });
 ```
 
-The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). Their findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
+The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). The `config.*` rules, all warnings, report what [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml) leaves undeclared or contradicts: `config.scope-missing`, `config.kind-missing`, `config.repo-missing` for a `project` store without a `repo`, and `config.repo-unexpected` for a `domain` store with one. Both families' findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
 
 A structural defect in any loaded file throws a `KbLoaderError` (see below). Any other error from enumeration or the checks propagates unchanged.
 
@@ -150,12 +150,15 @@ A structural defect in any loaded file throws a `KbLoaderError` (see below). Any
 
 `check`, `enumerateNotes`, and `enumerateNotePaths` each take an optional `git`, a `KbGit` adapter that answers the enumeration's repository queries. It defaults to one that runs git. A consumer's tests can pass an object that implements `KbGit` and returns fixed answers, so that they don't need a real repository; `@williamthorsen/kb/check` exports the `KbGit` type and its `GitAnswer` result type.
 
-### Which notes are checked: `.kb/config.yaml`
+### The store configuration: `.kb/config.yaml`
 
-`.kb/config.yaml` configures which notes a check enumerates and what the store's notes may disclose. Every key is optional; an absent file or an omitted key falls back to the default.
+`.kb/config.yaml` declares what the store is for, which notes a check enumerates, and what the store's notes may disclose. `scope`, `kind`, and `repo` don't have defaults: `kb create` writes them, and `kb check` warns about a store that leaves them undeclared. Every other key falls back to its default when the file or the key is absent.
 
 ```yaml
 # .kb/config.yaml
+scope: Decisions and lessons about the kb package.
+kind: project
+repo: williamthorsen/codeassembly
 targets:
   - 'content/**/*.md'
 exclude:
@@ -163,15 +166,20 @@ exclude:
 visibility: private
 ```
 
-| Key          | Default                  | Meaning                                                                                            |
-| ------------ | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `targets`    | `['content/**/*.md']`    | Glob patterns (store-root-relative) selecting which notes a check enumerates                       |
-| `exclude`    | `['**/node_modules/**']` | Glob patterns excluded from enumeration even when a target matches                                 |
-| `visibility` | `private`                | `shared` or `private`, by what the notes may disclose; decides which stores may link into this one |
+| Key          | Default                  | Meaning                                                                                              |
+| ------------ | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `scope`      | none                     | One sentence stating what belongs in the store; an agent that chooses a store for a note reads it    |
+| `kind`       | none                     | `project` for a store that serves one repository, or `domain` for a store that covers a subject area |
+| `repo`       | none                     | The repository that a `project` store serves, as `owner/name`; a `domain` store doesn't declare one  |
+| `targets`    | `['content/**/*.md']`    | Glob patterns (store-root-relative) selecting which notes a check enumerates                         |
+| `exclude`    | `['**/node_modules/**']` | Glob patterns excluded from enumeration even when a target matches                                   |
+| `visibility` | `private`                | `shared` or `private`, by what the notes may disclose; decides which stores may link into this one   |
 
 `shared` means that every note is written to be publishable, whether or not the store has a remote yet; `private` means that a note may contain detail that must never leave the author.
 
-`visibility` belongs here rather than in the registry entry because it is intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. It governs [linking into another store](#linking-into-another-store).
+A `kind` outside the two values, an empty `scope`, or a `repo` that isn't `owner/name` is a structural defect, which `loadKbConfig` throws as a `KbLoaderError`.
+
+`scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store).
 
 Matching uses dotfile-insensitive globbing, so dot-directories (`.kb`, `.git`, `.agents`) are skipped without naming them. The default targets the `content/`-scoped layout; a store with a different layout overrides `targets` to match. `loadKbConfig({ kbRoot })` returns the effective config and is exported from `@williamthorsen/kb/config`.
 
@@ -240,23 +248,26 @@ The package provides a `kb` bin with five subcommands: `check`, `create`, `scaff
 `kb create` scaffolds a new knowledge base in the current directory and registers it in the user-global `~/.agents/kb.yaml`.
 
 ```bash
-kb create                                 # scaffold the current directory, register under its name
-kb create --name coding                   # register under an explicit name
-kb create --description "Coding notes"    # describe the registry entry
-kb create --no-register                   # scaffold without writing the registry
+kb create --scope "Coding notes." --kind domain                 # scaffold the current directory, register under its name
+kb create --scope "Notes about kb." --kind project --repo williamthorsen/codeassembly
+kb create --scope "Coding notes." --kind domain --name coding   # register under an explicit name
+kb create --scope "Coding notes." --kind domain --description "Coding notes"   # describe the registry entry
+kb create --scope "Coding notes." --kind domain --no-register   # scaffold without writing the registry
 ```
+
+`--scope` and `--kind` are required, and `kb create` writes them, with `--repo`, into [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml). `--kind project` requires `--repo <owner/name>`, and `--kind domain` rejects it. A missing or invalid declaration is a usage error (exit 2), and the command writes nothing.
 
 It creates these files and directories:
 
 | Path                          | Contents                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `.editorconfig`               | Width, indentation, and line endings; see [Formatting a knowledge base](#formatting-a-knowledge-base)     |
-| `.kb/config.yaml`             | A fully-commented check config; the bundled defaults apply as-is                                          |
+| `.kb/config.yaml`             | The declared `scope`, `kind`, and `repo`, above the commented check defaults                              |
 | `.kb/tag-aliases.yaml`        | An empty `aliases: {}` map                                                                                |
 | `.prettierrc.yaml`            | The canonical formatting config; see [Formatting a knowledge base](#formatting-a-knowledge-base)          |
 | `content/`, `content/events/` | The note tree; `capture-event` writes events to `content/events/`, `kb-update-events` edits them in place |
 
-The check config is serialized from the in-package `defaultKbConfig` and the Prettier config from `canonicalPrettierConfig`, so a new store cannot drift from the bundled values.
+The commented check defaults are serialized from the in-package `defaultKbConfig` and the Prettier config from `canonicalPrettierConfig`, so a new store cannot drift from the bundled values.
 
 The name defaults to the directory's base name; `--name` overrides it and `--no-register` scaffolds without writing the registry. `--description` sets the new entry's description, and requires registration: Combining it with `--no-register` is a usage error. The registry write preserves any existing comments in `kb.yaml` and leaves the `kbs:` entries alphabetically ordered, which tidies a registry that has drifted out of order as stores are added. `kb create` refuses to overwrite: It exits 2 if the directory already contains a `.kb/` store, or if the chosen name is already registered. Use `kb scaffold` to add canonical files to a store that already exists.
 
@@ -272,9 +283,9 @@ kb scaffold --kb coding      # back-fill the named store from the kb.yaml regist
 kb scaffold --force          # replace every canonical file with a fresh seed
 ```
 
-The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
+The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits, except that `.kb/config.yaml` keeps the `scope`, `kind`, and `repo` that it declares. A config that doesn't load keeps none of them. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on three grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, or the resolved path doesn't contain a `.kb/`. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 

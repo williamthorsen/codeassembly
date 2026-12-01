@@ -401,6 +401,16 @@ describe('kb check vault-scoped findings', () => {
     expect(result.stdout).toContain('in 1 notes');
   });
 
+  it('reports an undeclared store config under a path-targeted run without failing it', async () => {
+    const store = await makeStore({ 'content/Clean.md': VALID, '.kb/config.yaml': 'visibility: private\n' });
+
+    const result = await run({ argv: ['check', 'content/Clean.md'], cwd: store });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('config.scope-missing');
+    expect(result.stdout).toContain('config.kind-missing');
+  });
+
   it('keeps a vault-scoped finding under a --vs run', async () => {
     const store = await makeStore({ 'content/Clean.md': VALID, 'content/Added.md': VALID });
     const git = await makeChangedFilesGit(store, ['content/Added.md']);

@@ -25,7 +25,8 @@ Writes:
 the notes that the store already contains. Use "kb create" to make a new store.
 
 Options:
-  --force       Replace an existing canonical file with a fresh seed. A
+  --force       Replace an existing canonical file with a fresh seed, keeping
+                the scope, kind, and repo that .kb/config.yaml declares. A
                 directory does not have any content to replace and is left as
                 it is.
   --kb <name>   Use the named store from the kb.yaml registry. Without it, the

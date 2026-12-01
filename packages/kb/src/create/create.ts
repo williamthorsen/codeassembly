@@ -1,6 +1,7 @@
 import { rm, rmdir } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
+import type { KbDeclaration } from '../config/config-schema.ts';
 import { loadKbRegistry } from '../discovery/load-registry.ts';
 import { registerStore } from '../discovery/register-store.ts';
 import { setDefaultKb } from '../discovery/set-default-kb.ts';
@@ -24,6 +25,8 @@ export interface CreatedStore {
   name: string;
   /** Absolute path to the store root. */
   storePath: string;
+  /** What the store is for, as written into its `.kb/config.yaml`. */
+  declaration: KbDeclaration;
   /** The description written into the registry entry; absent when none was supplied. */
   description?: string;
   registered: boolean;
@@ -38,7 +41,7 @@ export interface CreatedStore {
  * only ever written into a registry entry, so supplying one without registering is a type error rather than a value
  * that would be silently discarded.
  */
-export type CreateInput = { targetDir: string; name?: string } & (
+export type CreateInput = { targetDir: string; name?: string; declaration: KbDeclaration } & (
   { register: false } | { register: true; registryPath: string; description?: string }
 );
 
@@ -48,23 +51,24 @@ export type CreateOutcome =
 
 /**
  * Scaffolds a new knowledge-base store in `targetDir` and, unless `register` is false, registers it in the kb.yaml
- * registry. Both preconditions, an existing `.kb/` and (when registering) an already-registered name, are checked
- * before anything is written. A precondition failure leaves the filesystem untouched. A name collision that the
- * registry writer detects only at write time also returns `name-registered`, after removing the files and the empty
- * directories that this call's scaffold created, so the target directory is left as it was found. Genuine I/O failures
- * propagate.
+ * registry, writing `declaration` into the store's `.kb/config.yaml`. Both preconditions, an existing `.kb/` and
+ * (when registering) an already-registered name, are checked before anything is written. A precondition failure
+ * leaves the filesystem untouched. A name collision that the registry writer detects only at write time also returns
+ * `name-registered`, after removing the files and the empty directories that this call's scaffold created, so the
+ * target directory is left as it was found. Genuine I/O failures propagate.
  */
 export async function create(input: CreateInput): Promise<CreateOutcome> {
   const storePath = resolve(input.targetDir);
   const name = input.name ?? basename(storePath);
+  const { declaration } = input;
 
   if (await pathExists(resolveKbDir(storePath))) {
     return { ok: false, reason: 'kb-exists', message: `a ${KB_DIR}/ store already exists at ${storePath}` };
   }
 
   if (!input.register) {
-    const created = await writeCanonicalSet(storePath);
-    return { ok: true, created: { name, storePath, registered: false, created } };
+    const created = await writeCanonicalSet(storePath, declaration);
+    return { ok: true, created: { name, storePath, declaration, registered: false, created } };
   }
 
   const { registryPath } = input;
@@ -74,7 +78,7 @@ export async function create(input: CreateInput): Promise<CreateOutcome> {
     return { ok: false, reason: 'name-registered', message: nameRegisteredMessage(name, registryPath) };
   }
 
-  const created = await writeCanonicalSet(storePath);
+  const created = await writeCanonicalSet(storePath, declaration);
 
   const described = input.description !== undefined && { description: input.description };
   const result = await registerStore({ registryPath, name, storePath, ...described });
@@ -84,7 +88,7 @@ export async function create(input: CreateInput): Promise<CreateOutcome> {
   }
 
   const defaultKb = await ensureDefaultKb({ registryPath, name, before });
-  return { ok: true, created: { name, storePath, ...described, registered: true, created, defaultKb } };
+  return { ok: true, created: { name, storePath, declaration, ...described, registered: true, created, defaultKb } };
 }
 
 // region | Helpers
@@ -149,8 +153,8 @@ async function removeEmptyDirectory(path: string): Promise<void> {
  * Writes the canonical set into a store being created, returning the store-relative paths that it created. A path
  * already present in the target directory is left out, so the report names what this call put there.
  */
-async function writeCanonicalSet(storePath: string): Promise<readonly string[]> {
-  const entries = await scaffold({ storePath });
+async function writeCanonicalSet(storePath: string, declaration: KbDeclaration): Promise<readonly string[]> {
+  const entries = await scaffold({ storePath, declaration });
   return entries.filter((entry) => entry.action !== 'present').map((entry) => entry.path);
 }
 

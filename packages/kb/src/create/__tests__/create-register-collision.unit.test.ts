@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { TEST_DECLARATION } from '../../test-utils/declaration.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { makeRegistryPath } from '../../test-utils/registry.ts';
 import { create } from '../create.ts';
@@ -20,7 +21,7 @@ describe('create with a write-time registry collision', () => {
     const targetDir = await makeTempDir('kb-create-race-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(!outcome.ok);
     expect(outcome.reason).toBe('name-registered');
@@ -30,7 +31,7 @@ describe('create with a write-time registry collision', () => {
     const targetDir = await makeTempDir('kb-create-race-');
     const registryPath = await makeRegistryPath();
 
-    await create({ targetDir, register: true, registryPath });
+    await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     expect(await readdir(targetDir)).toEqual([]);
   });
@@ -41,7 +42,7 @@ describe('create with a write-time registry collision', () => {
     await mkdir(join(targetDir, 'content'));
     await writeFile(join(targetDir, 'content', 'note.md'), '# Note\n');
 
-    await create({ targetDir, register: true, registryPath });
+    await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     expect(await readdir(targetDir)).toEqual(['content']);
     expect(await readdir(join(targetDir, 'content'))).toEqual(['note.md']);

@@ -13,7 +13,7 @@ import {
   EVENTS_DIR,
   PRETTIER_CONFIG_FILE,
 } from '../../layout/index.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { run } from '../run.ts';
@@ -62,6 +62,14 @@ describe('kb scaffold', () => {
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(`replaced ${CONFIG_FILE}`);
     expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain('targets:');
+  });
+
+  it('keeps the store declaration under --force', async () => {
+    const store = await makeStore({});
+
+    await run({ argv: ['scaffold', '--force'], cwd: store });
+
+    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain(DECLARED_CONFIG);
   });
 
   it('writes nothing on a second run', async () => {
@@ -127,7 +135,7 @@ describe('kb scaffold', () => {
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
-    expect(await pathExists(join(store, CONFIG_FILE))).toBe(false);
+    expect(await pathExists(join(store, ALIASES_FILE))).toBe(false);
   });
 
   it('refuses a readonly store discovered from inside it', async () => {
@@ -138,7 +146,7 @@ describe('kb scaffold', () => {
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
-    expect(await pathExists(join(store, CONFIG_FILE))).toBe(false);
+    expect(await pathExists(join(store, ALIASES_FILE))).toBe(false);
   });
 
   it('accepts the equals form of --kb', async () => {

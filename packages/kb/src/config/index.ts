@@ -3,6 +3,10 @@ export {
   defaultKbConfig,
   isAtLeastAsShareable,
   type KbConfig,
+  type KbDeclaration,
+  type KbDeclaredKeys,
+  type KbKind,
+  REPO_PATTERN,
   type StoreVisibility,
 } from './config-schema.ts';
 export { isKbLoaderError, KbLoaderError } from './kb-loader-error.ts';

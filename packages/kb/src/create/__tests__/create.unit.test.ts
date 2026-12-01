@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadKbRegistry } from '../../discovery/load-registry.ts';
 import { pathExists } from '../../filesystem/exists.ts';
+import { TEST_DECLARATION } from '../../test-utils/declaration.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { makeRegistryPath, seedRegistry } from '../../test-utils/registry.ts';
 import { create } from '../create.ts';
@@ -15,7 +16,7 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(await pathExists(join(targetDir, '.kb', 'schema.yaml'))).toBe(false);
@@ -28,7 +29,7 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(outcome.created.registered).toBe(true);
@@ -42,7 +43,7 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    await create({ targetDir, name: 'custom', register: true, registryPath });
+    await create({ declaration: TEST_DECLARATION, targetDir, name: 'custom', register: true, registryPath });
 
     const config = await loadKbRegistry({ userConfigPath: registryPath });
     expect(config.entries[0]?.name).toBe('custom');
@@ -52,7 +53,13 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath, description: 'My store' });
+    const outcome = await create({
+      declaration: TEST_DECLARATION,
+      targetDir,
+      register: true,
+      registryPath,
+      description: 'My store',
+    });
 
     assert.ok(outcome.ok);
     expect(outcome.created.description).toBe('My store');
@@ -64,7 +71,7 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(outcome.created.description).toBeUndefined();
@@ -75,7 +82,7 @@ describe(create, () => {
   it('skips registration when register is false', async () => {
     const targetDir = await makeTempDir('kb-create-store-');
 
-    const outcome = await create({ targetDir, register: false });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: false });
 
     assert.ok(outcome.ok);
     expect(outcome.created.registered).toBe(false);
@@ -87,7 +94,7 @@ describe(create, () => {
     await mkdir(join(targetDir, '.kb'), { recursive: true });
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(!outcome.ok);
     expect(outcome.reason).toBe('kb-exists');
@@ -99,7 +106,7 @@ describe(create, () => {
     const registryPath = await makeRegistryPath();
     await seedRegistry(registryPath, `kbs:\n  ${basename(targetDir)}:\n    path: /elsewhere\n`);
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(!outcome.ok);
     expect(outcome.reason).toBe('name-registered');
@@ -111,7 +118,7 @@ describe(create, () => {
     await writeFile(join(targetDir, '.kb'), 'not a directory\n', 'utf8');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(!outcome.ok);
     expect(outcome.reason).toBe('kb-exists');
@@ -122,7 +129,7 @@ describe(create, () => {
     const targetDir = await makeTempDir('kb-create-store-');
     const registryPath = await makeRegistryPath();
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(outcome.created.defaultKb).toBe('set');
@@ -135,7 +142,7 @@ describe(create, () => {
     const registryPath = await makeRegistryPath();
     await seedRegistry(registryPath, 'default_kb: existing\nkbs:\n  existing:\n    path: /abs/existing\n');
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(outcome.created.defaultKb).toBe('unchanged');
@@ -148,7 +155,7 @@ describe(create, () => {
     const registryPath = await makeRegistryPath();
     await seedRegistry(registryPath, 'kbs:\n  existing:\n    path: /abs/existing\n');
 
-    const outcome = await create({ targetDir, register: true, registryPath });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
 
     assert.ok(outcome.ok);
     expect(outcome.created.defaultKb).toBe('needs-selection');
@@ -159,7 +166,7 @@ describe(create, () => {
   it('omits the default-KB outcome when not registering', async () => {
     const targetDir = await makeTempDir('kb-create-store-');
 
-    const outcome = await create({ targetDir, register: false });
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: false });
 
     assert.ok(outcome.ok);
     expect(outcome.created.defaultKb).toBeUndefined();
