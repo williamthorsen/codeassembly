@@ -112,6 +112,18 @@ export function renderPrettierSeed(): string {
   return `${PRETTIER_HEADER}${stringify(canonicalPrettierConfig)}`;
 }
 
+/** The repository that holds the hooks and CI that every store shares; it must stay public for stores to reach it. */
+export const SHARED_CHECKS_REPO_URL = 'https://github.com/williamthorsen/codeassembly';
+
+/** The ref of {@link SHARED_CHECKS_REPO_URL} from which every store loads the shared hooks and CI. */
+export const SHARED_CHECKS_REF = 'main';
+
+/** The reusable workflow that runs the shared checks in CI, relative to the shared repository's root. */
+export const SHARED_CI_WORKFLOW_PATH = '.github/workflows/kb-checks.yaml';
+
+/** The lefthook config that runs the shared checks as git hooks, relative to the shared repository's root. */
+export const SHARED_HOOKS_CONFIG_PATH = 'packages/kb/lefthook/kb-hooks.yml';
+
 // region | Helpers
 
 /** Prefixes every line with a YAML comment marker, emitting a bare `#` for blank lines. */
