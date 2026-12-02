@@ -3,7 +3,7 @@ name: Knowledge-base checks
 
 # The checks that every knowledge base runs before a merge. A knowledge base calls this workflow from the
 # `.github/workflows/code-quality.yaml` stub that `kb scaffold` writes. `packages/kb/lefthook/kb-hooks.yml` runs the
-# same checks as git hooks and must pin the same versions of `prettier` and `@williamthorsen/kb`.
+# same checks as git hooks and must pin the same versions of `prettier`, `readyup`, and `@williamthorsen/kb`.
 
 on:
   workflow_call: {}
@@ -28,4 +28,7 @@ jobs:
         run: npx --yes prettier@3.10.1 --check .
 
       - name: Check notes
-        run: npx --yes @williamthorsen/kb@0.13.0 check
+        run: npx --yes @williamthorsen/kb@0.14.0 check
+
+      - name: Check repository setup
+        run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.14.0/.readyup/kits/default.js
