@@ -5,7 +5,7 @@ import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-import { defaultKbConfig } from '../../config/config-schema.ts';
+import { defaultKbConfig } from '../../config/default-config.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
 import { CI_WORKFLOW_FILE, EDITORCONFIG_FILE, LEFTHOOK_FILE, PRETTIER_CONFIG_FILE } from '../../layout/index.ts';
 import { renderNote } from '../../note-io/write-note.ts';

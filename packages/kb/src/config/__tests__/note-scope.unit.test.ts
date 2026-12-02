@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultKbConfig, type KbConfig } from '../config-schema.ts';
+import type { KbConfig } from '../config-schema.ts';
+import { defaultKbConfig } from '../default-config.ts';
 import { createNoteScopeMatcher } from '../note-scope.ts';
 
 describe(createNoteScopeMatcher, () => {

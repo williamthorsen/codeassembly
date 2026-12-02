@@ -1,13 +1,11 @@
 import { z } from 'zod';
 
-import { CONTENT_DIR } from '../layout/index.ts';
-
 /** Matches a GitHub repository written as `owner/name`, the form that `gh --repo` takes. */
 export const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
 /**
  * The on-disk `.kb/config.yaml` shape. Every field is optional so that a file may override only the key that it cares
- * about; an absent field falls back to {@link defaultKbConfig}.
+ * about; an absent field falls back to the `defaultKbConfig` of `default-config.ts`.
  */
 export const configFileShape = z.object({
   targets: z.array(z.string()).optional(),
@@ -17,17 +15,6 @@ export const configFileShape = z.object({
   kind: z.enum(['domain', 'project']).optional(),
   repo: z.string().regex(REPO_PATTERN, 'repo must be a GitHub repository in the form owner/name').optional(),
 });
-
-/**
- * The configuration applied when `.kb/config.yaml` is absent or omits a field. The default exclude names `node_modules`
- * alone, because `createNoteScopeMatcher` already excludes dot-directories. Visibility defaults to the safer of the two
- * values, so a store that has not declared itself never widens what may link into it.
- */
-export const defaultKbConfig: KbConfig = {
-  targets: [`${CONTENT_DIR}/**/*.md`],
-  exclude: ['**/node_modules/**'],
-  visibility: 'private',
-};
 
 /**
  * Whether a link from a store of `source` visibility may resolve into one of `target` visibility. A link never

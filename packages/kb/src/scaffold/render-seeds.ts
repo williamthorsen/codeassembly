@@ -1,6 +1,7 @@
 import { stringify } from 'yaml';
 
-import { defaultKbConfig, type KbDeclaredKeys } from '../config/config-schema.ts';
+import type { KbDeclaredKeys } from '../config/config-schema.ts';
+import { defaultKbConfig } from '../config/default-config.ts';
 import { CLAUDE_MEMORY_FILE } from '../layout/index.ts';
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from

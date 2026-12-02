@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultKbConfig, type KbConfig } from '../../config/config-schema.ts';
+import type { KbConfig } from '../../config/config-schema.ts';
+import { defaultKbConfig } from '../../config/default-config.ts';
 import { ASSERTIONS_DIR, EVENTS_DIR } from '../../layout/index.ts';
 import type { Taxonomy } from '../../taxonomy/taxonomy-schema.ts';
 import { taxonomyFindings, type TaxonomyNote } from '../taxonomy.ts';

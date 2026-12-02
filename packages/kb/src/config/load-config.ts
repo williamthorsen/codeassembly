@@ -7,7 +7,8 @@ import { parse } from 'yaml';
 import { CONFIG_FILE } from '../layout/index.ts';
 import { isEnoent } from '../type-guards.ts';
 import type { KbRoot } from '../types.ts';
-import { configFileShape, defaultKbConfig, type KbConfig } from './config-schema.ts';
+import { configFileShape, type KbConfig } from './config-schema.ts';
+import { defaultKbConfig } from './default-config.ts';
 import { KbLoaderError } from './kb-loader-error.ts';
 
 /**
