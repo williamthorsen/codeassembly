@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { pathsFindings } from '../../lints/paths.ts';
+import { renderNote } from '../../note-io/write-note.ts';
 import { EVENT_IMPACT_LEVELS, isEventImpact, type KbEvent, parseEvent, renderEvent } from '../event.ts';
+
+const HOME = '/Users/someone';
 
 const validFields = {
   recordType: 'event',
@@ -107,6 +111,15 @@ describe(parseEvent, () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.errors.join(' ')).toContain('impact');
+  });
+
+  it('accepts a cwd in either the ~/ form or the absolute form, verbatim', () => {
+    for (const cwd of ['~/repos/x', '/Users/someone/repos/x']) {
+      const result = parseEvent({ ...validFields, cwd }, '');
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.record.cwd).toBe(cwd);
+    }
   });
 });
 
@@ -234,4 +247,42 @@ describe(renderEvent, () => {
     const { fields, body } = renderEvent(parsed.record);
     expect(parseEvent(fields, body)).toEqual(parsed);
   });
+
+  it.each([
+    ['a path under home', `${HOME}/repos/x`, '~/repos/x'],
+    ['the home directory itself', HOME, '~'],
+    ['a path outside home', '/tmp/work', '/tmp/work'],
+    ['a path already in ~/ form', '~/repos/x', '~/repos/x'],
+    ['a sibling directory that shares the home prefix', `${HOME}x/y`, `${HOME}x/y`],
+  ])('writes the cwd of %s as expected', (_label, cwd, expected) => {
+    expect(renderEvent(buildEvent(cwd), { home: HOME }).fields['cwd']).toBe(expected);
+  });
+
+  it('matches a home given with a trailing slash', () => {
+    expect(renderEvent(buildEvent(`${HOME}/repos/x`), { home: `${HOME}/` }).fields['cwd']).toBe('~/repos/x');
+  });
+
+  it('renders an event captured under home that the paths lint accepts', () => {
+    const { fields, body } = renderEvent(buildEvent(`${HOME}/repos/x`), { home: HOME });
+    expect(pathsFindings({ path: 'event.md', content: renderNote(fields, body) })).toEqual([]);
+  });
 });
+
+// region | Helpers
+
+/** Builds a minimal event whose only varying field is `cwd`. */
+function buildEvent(cwd: string): KbEvent {
+  return {
+    recordType: 'event',
+    id: '01HZCEVENTAAAAAAAAAAAAAAAA',
+    capturedAt: '2026-06-18T09:41:02Z',
+    cwd,
+    summary: 'Noticed a phantomwidget glitch',
+    tags: [],
+    addressedBy: [],
+    extra: {},
+    body: '',
+  };
+}
+
+// endregion | Helpers

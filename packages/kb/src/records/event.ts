@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+
 import { asStringList, isValidDate } from '../note-io/field-validators.ts';
 
 // The `event` record: the ULID-keyed observation captured to refine assertions. Its declared fields are the typed,
@@ -29,6 +31,7 @@ export interface KbEvent {
   capturedAt: string;
   /** Harness-dependent provenance: absent when the harness that captured the event does not expose a session id. */
   session?: string;
+  /** The capturing session's working directory; {@link renderEvent} writes one under the home directory as `~/…`. */
   cwd: string;
   summary: string;
   tags: string[];
@@ -120,15 +123,20 @@ export function parseEvent(fields: Record<string, unknown>, body: string): Parse
 /**
  * Projects an event back to a frontmatter field map (declared fields first, then preserved `extra`) plus its body. An
  * empty `session` is omitted like an absent one, mirroring {@link parseEvent}: The two forms of "no session" have one
- * representation on both parse and render, so a record cannot reacquire the empty field on a write.
+ * representation on both parse and render, so a record cannot reacquire the empty field on a write. A `cwd` under the
+ * home directory (`options.home`, defaulting to the user's) is written in `~/` form, which the `paths.user-home` lint
+ * accepts and which does not expose the username.
  */
-export function renderEvent(record: KbEvent): { fields: Record<string, unknown>; body: string } {
+export function renderEvent(
+  record: KbEvent,
+  options: { home?: string } = {},
+): { fields: Record<string, unknown>; body: string } {
   const fields: Record<string, unknown> = {
     recordType: record.recordType,
     id: record.id,
     'captured-at': record.capturedAt,
     ...(record.session !== undefined && record.session.length > 0 && { session: record.session }),
-    cwd: record.cwd,
+    cwd: contractHomePath(record.cwd, options.home ?? homedir()),
     summary: record.summary,
   };
   if (record.tags.length > 0) {
@@ -145,6 +153,21 @@ export function renderEvent(record: KbEvent): { fields: Record<string, unknown>;
 }
 
 // region | Helpers
+
+/** Returns `path` with a leading `home` replaced by `~`, matching only on a whole path segment. */
+function contractHomePath(path: string, home: string): string {
+  const trimmedHome = home.replace(/\/+$/, '');
+  if (trimmedHome.length === 0) {
+    return path;
+  }
+  if (path === trimmedHome) {
+    return '~';
+  }
+  if (path.startsWith(`${trimmedHome}/`)) {
+    return `~${path.slice(trimmedHome.length)}`;
+  }
+  return path;
+}
 
 /** Reads the optional `impact` field, recording an error for a present value that is not a declared level. */
 function readImpactField(value: unknown, errors: string[]): EventImpact | undefined {
