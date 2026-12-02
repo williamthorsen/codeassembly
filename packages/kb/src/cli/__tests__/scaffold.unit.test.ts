@@ -11,6 +11,7 @@ import {
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
+  GITIGNORE_FILE,
   PRETTIER_CONFIG_FILE,
 } from '../../layout/index.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
@@ -25,7 +26,15 @@ describe('kb scaffold', () => {
     const result = await run({ argv: ['scaffold'], cwd: store });
 
     expect(result.exitCode).toBe(0);
-    for (const path of [EDITORCONFIG_FILE, CONFIG_FILE, ALIASES_FILE, PRETTIER_CONFIG_FILE, CONTENT_DIR, EVENTS_DIR]) {
+    for (const path of [
+      EDITORCONFIG_FILE,
+      GITIGNORE_FILE,
+      CONFIG_FILE,
+      ALIASES_FILE,
+      PRETTIER_CONFIG_FILE,
+      CONTENT_DIR,
+      EVENTS_DIR,
+    ]) {
       expect(await pathExists(join(store, path))).toBe(true);
     }
   });
@@ -38,6 +47,7 @@ describe('kb scaffold', () => {
     expect(result.stdout).toBe(
       `Scaffolded knowledge base at ${store}\n` +
         `  created  ${EDITORCONFIG_FILE}\n` +
+        `  created  ${GITIGNORE_FILE}\n` +
         `  present  ${CONFIG_FILE}\n` +
         `  created  ${ALIASES_FILE}\n` +
         `  created  ${PRETTIER_CONFIG_FILE}\n` +

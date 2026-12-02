@@ -16,6 +16,7 @@ left untouched unless --force is given.
 
 Writes:
   .editorconfig          editor and formatter settings (width, indent, line endings)
+  .gitignore             untracked paths (Obsidian, OS, and local-only files)
   .kb/config.yaml        check configuration (commented; defaults apply)
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)

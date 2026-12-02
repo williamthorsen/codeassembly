@@ -4,7 +4,7 @@ import { defaultKbConfig, type KbDeclaredKeys } from '../config/config-schema.ts
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
-// `.editorconfig` body are hand-authored.
+// `.editorconfig` and `.gitignore` bodies are hand-authored.
 
 const ALIASES_HEADER = `# Tag aliases for this knowledge store.
 #
@@ -42,6 +42,23 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+`;
+
+const GITIGNORE_SEED = `# Paths that this knowledge store's repository leaves untracked.
+
+# Obsidian's per-machine workspace state.
+.obsidian/
+
+# Operating-system metadata.
+.DS_Store
+
+# Notes kept on this machine alone. \`kb check\` and Prettier skip what git ignores, so removing these entries brings
+# the notes under both.
+local/
+*.local.md
+
+# Tools installed for this store.
+node_modules/
 `;
 
 const PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
@@ -83,6 +100,11 @@ export function renderConfigSeed(input: { declaration?: KbDeclaredKeys } = {}): 
 /** Renders `.editorconfig`: the editor and formatter settings that every store shares. */
 export function renderEditorconfigSeed(): string {
   return EDITORCONFIG_SEED;
+}
+
+/** Renders `.gitignore`: the untracked paths that every store shares, each group under a comment saying why. */
+export function renderGitignoreSeed(): string {
+  return GITIGNORE_SEED;
 }
 
 /** Renders `.prettierrc.yaml`: the canonical formatting option under a header explaining why it is set. */

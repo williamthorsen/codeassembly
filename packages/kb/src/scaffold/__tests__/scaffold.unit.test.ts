@@ -10,6 +10,7 @@ import {
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
+  GITIGNORE_FILE,
   PRETTIER_CONFIG_FILE,
   resolveKbDir,
 } from '../../layout/index.ts';
@@ -25,13 +26,22 @@ describe(scaffold, () => {
 
     expect(entries).toEqual([
       { path: EDITORCONFIG_FILE, action: 'created' },
+      { path: GITIGNORE_FILE, action: 'created' },
       { path: CONFIG_FILE, action: 'created' },
       { path: ALIASES_FILE, action: 'created' },
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
     ]);
-    for (const path of [EDITORCONFIG_FILE, CONFIG_FILE, ALIASES_FILE, PRETTIER_CONFIG_FILE, CONTENT_DIR, EVENTS_DIR]) {
+    for (const path of [
+      EDITORCONFIG_FILE,
+      GITIGNORE_FILE,
+      CONFIG_FILE,
+      ALIASES_FILE,
+      PRETTIER_CONFIG_FILE,
+      CONTENT_DIR,
+      EVENTS_DIR,
+    ]) {
       expect(await pathExists(join(storePath, path))).toBe(true);
     }
   });
@@ -51,6 +61,7 @@ describe(scaffold, () => {
 
     expect(entries).toEqual([
       { path: EDITORCONFIG_FILE, action: 'created' },
+      { path: GITIGNORE_FILE, action: 'created' },
       { path: CONFIG_FILE, action: 'present' },
       { path: ALIASES_FILE, action: 'created' },
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
@@ -130,14 +141,8 @@ describe(scaffold, () => {
     await scaffold({ storePath });
     const entries = await scaffold({ storePath });
 
-    expect(entries.map((entry) => entry.action)).toEqual([
-      'present',
-      'present',
-      'present',
-      'present',
-      'present',
-      'present',
-    ]);
+    expect(entries).not.toHaveLength(0);
+    expect(entries.filter((entry) => entry.action !== 'present')).toEqual([]);
   });
 });
 

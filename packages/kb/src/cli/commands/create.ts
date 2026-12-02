@@ -24,6 +24,7 @@ If other knowledge bases are already registered, the command prompts for a choic
 
 Creates:
   .editorconfig          editor and formatter settings (width, indent, line endings)
+  .gitignore             untracked paths (Obsidian, OS, and local-only files)
   .kb/config.yaml        the declared scope, kind, and repo, with the commented check defaults
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)

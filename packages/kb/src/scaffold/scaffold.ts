@@ -12,10 +12,17 @@ import {
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
+  GITIGNORE_FILE,
   PRETTIER_CONFIG_FILE,
   resolveKbDir,
 } from '../layout/index.ts';
-import { renderAliasesSeed, renderConfigSeed, renderEditorconfigSeed, renderPrettierSeed } from './render-seeds.ts';
+import {
+  renderAliasesSeed,
+  renderConfigSeed,
+  renderEditorconfigSeed,
+  renderGitignoreSeed,
+  renderPrettierSeed,
+} from './render-seeds.ts';
 
 /**
  * What {@link scaffold} did about one canonical path: `created` when it was absent, `present` when it was left as
@@ -102,6 +109,7 @@ const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
 
 const CANONICAL_FILES: readonly { path: string; render: (input: { declaration?: KbDeclaredKeys }) => string }[] = [
   { path: EDITORCONFIG_FILE, render: renderEditorconfigSeed },
+  { path: GITIGNORE_FILE, render: renderGitignoreSeed },
   { path: CONFIG_FILE, render: renderConfigSeed },
   { path: ALIASES_FILE, render: renderAliasesSeed },
   { path: PRETTIER_CONFIG_FILE, render: renderPrettierSeed },

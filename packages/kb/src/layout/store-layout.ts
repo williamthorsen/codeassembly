@@ -30,6 +30,9 @@ export const EDITORCONFIG_FILE = '.editorconfig';
 
 export const EVENTS_DIR = `${CONTENT_DIR}/events`;
 
+/** The paths that the store's repository leaves untracked. Located at the store root, the scope of its entries. */
+export const GITIGNORE_FILE = '.gitignore';
+
 /**
  * The formatting configuration. Located at the store root rather than under `.kb/`, because Prettier discovers it
  * there.

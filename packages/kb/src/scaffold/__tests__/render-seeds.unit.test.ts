@@ -17,6 +17,7 @@ import {
   renderAliasesSeed,
   renderConfigSeed,
   renderEditorconfigSeed,
+  renderGitignoreSeed,
   renderPrettierSeed,
 } from '../render-seeds.ts';
 
@@ -76,6 +77,16 @@ describe(renderEditorconfigSeed, () => {
     // Prettier maps these from `.editorconfig` rather than from `.prettierrc.yaml`, which lets one file serve
     // the editor and the formatter alike. Without it the width would fall back to Prettier's default of 80.
     expect(resolved).toMatchObject({ endOfLine: 'lf', printWidth: 120, tabWidth: 2, useTabs: false });
+  });
+});
+
+describe(renderGitignoreSeed, () => {
+  it('ignores the Obsidian, OS, local-only, and installed-tool paths that every store shares', () => {
+    const entries = renderGitignoreSeed()
+      .split('\n')
+      .filter((line) => line !== '' && !line.startsWith('#'));
+
+    expect(entries).toEqual(['.obsidian/', '.DS_Store', 'local/', '*.local.md', 'node_modules/']);
   });
 });
 
