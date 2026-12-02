@@ -418,10 +418,11 @@ A store without a `package.json` runs steps 1, 2, 5, and 7, and skips 3, 4, and 
 
 ## Checks for a store's hooks and CI
 
-A store runs two checks before a push and in CI, and formats its staged files before a commit:
+A store runs three checks before a push and in CI, and formats its staged files before a commit:
 
 - `prettier --check .` for formatting; see [Formatting a knowledge base](#formatting-a-knowledge-base).
 - `kb check` for the store's own rules; see [kb check](#kb-check).
+- The kb readyup kit for the store's canonical files; see [Checking a store's repository setup](#checking-a-stores-repository-setup).
 
 Every store shares one definition of these checks, kept in this repository: the reusable workflow [`.github/workflows/kb-checks.yaml`](../../.github/workflows/kb-checks.yaml) and the lefthook config [`lefthook/kb-hooks.yml`](lefthook/kb-hooks.yml). Both pin the versions of Prettier and kb that they run, so a version bump is made once there and reaches every store. A store keeps only two stubs, which `kb create` and `kb scaffold` write: `.github/workflows/code-quality.yaml`, whose one job calls the shared workflow at `main` on the runner that the repository's `CI_RUNS_ON` variable names, and `lefthook.yml`, which loads the shared hooks through lefthook `remotes` and refetches them daily.
 
@@ -437,7 +438,7 @@ To move a store onto the shared definitions:
 
 The package publishes a [readyup](https://www.npmjs.com/package/readyup) kit that checks each file of the canonical set in a store's repository: A managed file must match the seed of the kb version that the kit comes from, and a seeded file must be present. Each failing check names its fix, `kb scaffold` for an absent file and `kb scaffold --force` for a stale one.
 
-A store does not have a `package.json` that depends on kb, so readyup's `npm:` source cannot reach the kit. Run it from the published package instead, naming the kb version:
+The shared checks run the kit at the kb version that they pin. A store that has not adopted them runs the kit by hand. It does not have a `package.json` that depends on kb, so readyup's `npm:` source cannot reach the kit; run it from the published package instead, naming the kb version:
 
 ```bash
 npx --yes --package readyup rdy run --url https://unpkg.com/@williamthorsen/kb@<version>/.readyup/kits/default.js
