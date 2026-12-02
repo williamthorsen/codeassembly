@@ -125,7 +125,9 @@ jobs:
 `;
 }
 
-/** Renders `.claude/CLAUDE.md`: an import of the repository-root `AGENTS.md`, resolved from the file's own directory. */
+/**
+ * Renders `.claude/CLAUDE.md`: an import of the repository-root `AGENTS.md`, resolved from the file's own directory.
+ */
 export function renderClaudeMemorySeed(): string {
   const depth = CLAUDE_MEMORY_FILE.split('/').length - 1;
   return `# CLAUDE.md\n\n@${'../'.repeat(depth)}AGENTS.md\n`;
