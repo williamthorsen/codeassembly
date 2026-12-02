@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -17,6 +17,7 @@ import {
   resolveKbDir,
 } from '../../layout/index.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
+import { CANONICAL_FILES } from '../canonical-set.ts';
 import { renderConfigSeed } from '../render-seeds.ts';
 import { scaffold } from '../scaffold.ts';
 
@@ -86,40 +87,32 @@ describe(scaffold, () => {
     expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe('targets: []\n');
   });
 
-  it('replaces an existing file under force', async () => {
-    const storePath = await makeStoreWithConfig('targets: []\n');
+  it('replaces every present managed file under force', async () => {
+    const storePath = await makeTempDir('kb-scaffold-');
+    const managed = CANONICAL_FILES.filter((file) => file.ownership === 'managed');
+    for (const file of managed) {
+      await mkdir(dirname(join(storePath, file.path)), { recursive: true });
+      await writeFile(join(storePath, file.path), 'stale\n', 'utf8');
+    }
 
     const entries = await scaffold({ storePath, force: true });
 
-    expect(entries).toContainEqual({ path: CONFIG_FILE, action: 'replaced' });
-    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(renderConfigSeed());
+    for (const file of managed) {
+      expect(entries).toContainEqual({ path: file.path, action: 'replaced' });
+      expect(await readFile(join(storePath, file.path), 'utf8')).toBe(file.render({}));
+    }
   });
 
-  it('keeps the declared keys of an existing config under force', async () => {
-    const storePath = await makeStoreWithConfig('scope: Kb notes.\nkind: project\nrepo: a/b\ntargets: []\n');
+  it('leaves every present seeded file as found under force', async () => {
+    const storePath = await makeStoreWithConfig('scope: Kb notes.\nvisibility: private\n');
+    await writeFile(join(storePath, ALIASES_FILE), 'aliases:\n  typescript: [ts]\n', 'utf8');
 
-    await scaffold({ storePath, force: true });
+    const entries = await scaffold({ storePath, force: true });
 
-    const expected = renderConfigSeed({ declaration: { scope: 'Kb notes.', kind: 'project', repo: 'a/b' } });
-    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(expected);
-  });
-
-  it('keeps a partial declaration under force', async () => {
-    const storePath = await makeStoreWithConfig('scope: Kb notes.\n');
-
-    await scaffold({ storePath, force: true });
-
-    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(
-      renderConfigSeed({ declaration: { scope: 'Kb notes.' } }),
-    );
-  });
-
-  it('writes the undeclared seed under force when the existing config does not load', async () => {
-    const storePath = await makeStoreWithConfig('scope: Kb notes.\nkind: team\n');
-
-    await scaffold({ storePath, force: true });
-
-    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe(renderConfigSeed());
+    expect(entries).toContainEqual({ path: CONFIG_FILE, action: 'present' });
+    expect(entries).toContainEqual({ path: ALIASES_FILE, action: 'present' });
+    expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe('scope: Kb notes.\nvisibility: private\n');
+    expect(await readFile(join(storePath, ALIASES_FILE), 'utf8')).toBe('aliases:\n  typescript: [ts]\n');
   });
 
   it('reports an existing directory as present, force or not', async () => {

@@ -70,22 +70,23 @@ describe('kb scaffold', () => {
     expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe('targets: []\n');
   });
 
-  it('replaces an existing canonical file under --force', async () => {
-    const store = await makeStore({ [CONFIG_FILE]: 'targets: []\n' });
+  it('replaces an existing managed file under --force', async () => {
+    const store = await makeStore({ [LEFTHOOK_FILE]: 'pre-commit: {}\n' });
 
     const result = await run({ argv: ['scaffold', '--force'], cwd: store });
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain(`replaced ${CONFIG_FILE}`);
-    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain('targets:');
+    expect(result.stdout).toContain(`replaced ${LEFTHOOK_FILE}`);
+    expect(await readFile(join(store, LEFTHOOK_FILE), 'utf8')).toContain('remotes:');
   });
 
-  it('keeps the store declaration under --force', async () => {
+  it('leaves the store config as found under --force', async () => {
     const store = await makeStore({});
 
-    await run({ argv: ['scaffold', '--force'], cwd: store });
+    const result = await run({ argv: ['scaffold', '--force'], cwd: store });
 
-    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain(DECLARED_CONFIG);
+    expect(result.stdout).toContain(`present  ${CONFIG_FILE}`);
+    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe(DECLARED_CONFIG);
   });
 
   it('writes nothing on a second run', async () => {
