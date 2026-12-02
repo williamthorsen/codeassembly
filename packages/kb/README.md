@@ -261,6 +261,8 @@ It creates these files and directories:
 
 | Path                                  | Contents                                                                                                                |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `.agents/preferences.yaml`            | The store's name as `project.slug`, and `#` as `project.ticket_ref_prefix`, which the agent skills read                 |
+| `.claude/CLAUDE.md`                   | An import of the repository-root `AGENTS.md`, which `/update-project-guidance` authors                                  |
 | `.editorconfig`                       | Width, indentation, and line endings; see [Formatting a knowledge base](#formatting-a-knowledge-base)                   |
 | `.github/workflows/code-quality.yaml` | A CI stub that calls the shared checks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci)      |
 | `.gitignore`                          | The Obsidian, OS, local-only, and installed-tool paths that every store leaves untracked                                |
@@ -269,6 +271,7 @@ It creates these files and directories:
 | `.prettierrc.yaml`                    | The canonical formatting config; see [Formatting a knowledge base](#formatting-a-knowledge-base)                        |
 | `content/`, `content/events/`         | The note tree; `capture-event` writes events to `content/events/`, `kb-update-events` edits them in place               |
 | `lefthook.yml`                        | A git-hook stub that loads the shared hooks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci) |
+| `README.md`                           | The store's name as its title, and the declared `scope`                                                                 |
 
 The commented check defaults are serialized from the in-package `defaultKbConfig` and the Prettier config from `canonicalPrettierConfig`, so a new store cannot drift from the bundled values.
 
@@ -283,12 +286,12 @@ The name defaults to the directory's base name; `--name` overrides it and `--no-
 ```bash
 kb scaffold                  # back-fill the nearest ancestor .kb/ store
 kb scaffold --kb coding      # back-fill the named store from the kb.yaml registry
-kb scaffold --force          # replace every canonical file with a fresh seed
+kb scaffold --force          # also replace every managed file with a fresh seed
 ```
 
-The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
+The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. The `.agents/preferences.yaml` seed names the store after its registry entry, or, for a store that isn't registered, after its repository's main worktree, so that a run from a linked worktree doesn't take the worktree's directory name. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits, except that `.kb/config.yaml` keeps the `scope`, `kind`, and `repo` that it declares. A config that doesn't load keeps none of them, a `.gitignore` loses any entries that the store added to it, and `lefthook.yml` and `.github/workflows/code-quality.yaml` lose any hook or job that the store added. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set.ts`](src/scaffold/canonical-set.ts) declares. kb owns a managed file whole: `.editorconfig`, `.gitignore`, `.prettierrc.yaml`, `lefthook.yml`, and `.github/workflows/code-quality.yaml`. A seeded file is the store's once written. An existing file is left untouched unless `--force` is given, which replaces each managed file with a fresh seed and discards any edits to it; a seeded file, such as `.kb/config.yaml` or `.kb/tag-aliases.yaml`, is never replaced. A store therefore keeps ignore rules of its own in `.git/info/exclude` or in a subdirectory's `.gitignore`, hooks of its own in `lefthook-local.yml`, and CI of its own in a workflow file of its own. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on three grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, or the resolved path doesn't contain a `.kb/`. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 
@@ -427,6 +430,18 @@ To move a store onto the shared definitions:
 1. Move any hook of the store's own into `lefthook-local.yml`, and any CI job into a workflow file of its own: `kb scaffold --force` replaces `lefthook.yml` and `code-quality.yaml` outright.
 2. Run `kb scaffold --force` in the store, and commit the result.
 3. Run `lefthook install` in each clone of the store. lefthook must be installed on the machine.
+
+## Checking a store's repository setup
+
+The package publishes a [readyup](https://www.npmjs.com/package/readyup) kit that checks each file of the canonical set in a store's repository: A managed file must match the seed of the kb version that the kit comes from, and a seeded file must be present. Each failing check names its fix, `kb scaffold` for an absent file and `kb scaffold --force` for a stale one.
+
+A store does not have a `package.json` that depends on kb, so readyup's `npm:` source cannot reach the kit. Run it from the published package instead, naming the kb version:
+
+```bash
+npx --yes --package readyup rdy run --url https://unpkg.com/@williamthorsen/kb@<version>/.readyup/kits/default.js
+```
+
+The kit of the `codeassembly` package checks the agent wiring that a store shares with every repository, such as `.agents/preferences.yaml` and the `AGENTS.md` import.
 
 ## Error and exception model
 

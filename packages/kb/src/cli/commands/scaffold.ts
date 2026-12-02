@@ -21,6 +21,9 @@ a store created before a given file existed can acquire it. An existing file is
 left untouched unless --force is given.
 
 Writes:
+  .agents/preferences.yaml
+                         the store's name as project.slug, for the agent skills
+  .claude/CLAUDE.md      an import of the repository-root AGENTS.md
   .editorconfig          editor and formatter settings (width, indent, line endings)
   .github/workflows/code-quality.yaml
                          CI stub that calls the shared knowledge-base checks
@@ -30,6 +33,9 @@ Writes:
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
   lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
+  README.md              the store's name as its title, and its declared scope
+
+An unregistered store takes its repository's main worktree name as its name.
 
 .kb/taxonomy.yaml is not part of this set: "kb taxonomy init" derives it from
 the notes that the store already contains. Use "kb create" to make a new store.
@@ -41,10 +47,10 @@ job into a workflow file of its own, run "kb scaffold --force", then run
 "lefthook install" in each clone.
 
 Options:
-  --force       Replace an existing canonical file with a fresh seed, keeping
-                the scope, kind, and repo that .kb/config.yaml declares. A
-                directory does not have any content to replace and is left as
-                it is.
+  --force       Also replace each existing managed file with a fresh seed:
+                .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml, and
+                code-quality.yaml. A seeded file, such as .kb/config.yaml, is
+                the store's once written and is never replaced.
   --kb <name>   Use the named store from the kb.yaml registry. Without it, the
                 nearest ancestor .kb/ directory is used.
   -h, --help    Show this help.
