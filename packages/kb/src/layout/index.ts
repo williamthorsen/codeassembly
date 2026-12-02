@@ -10,6 +10,7 @@ export {
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
+  GITIGNORE_FILE,
   KB_DIR,
   PRETTIER_CONFIG_FILE,
   resolveAssertionsDir,
