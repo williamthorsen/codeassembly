@@ -13,6 +13,17 @@ describe(renderNote, () => {
     expect(note).toBe('---\nrecordType: event\nsummary: a glitch\n---\n\nThe body.\n');
   });
 
+  it.each(['', '\n'])('ends a note whose body is %j at the closing fence', (body) => {
+    const note = renderNote({ recordType: 'event' }, body);
+    expect(note).toBe('---\nrecordType: event\n---\n');
+  });
+
+  it('round-trips an empty-body note through readNoteContent byte for byte', () => {
+    const content = '---\nrecordType: event\nsummary: a glitch\n---\n';
+    const read = readNoteContent(content);
+    expect(renderNote(read.fields, read.body)).toBe(content);
+  });
+
   it('round-trips fields and body through readNoteContent', () => {
     const fields = { title: 'A note', tags: ['git', 'rebase'] };
     const read = readNoteContent(renderNote(fields, '\nThe body.\n'));
