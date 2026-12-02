@@ -159,6 +159,10 @@ describe(renderPrettierSeed, () => {
     expect(formatted).toBe(note);
     expect(await format(formatted, options)).toBe(formatted);
   });
+
+  it('leaves an empty-body note written by the note writer byte-identical', async () => {
+    await expectUnchangedByPrettier('empty.md', renderNote({ recordType: 'event', summary: 'a glitch' }, ''));
+  });
 });
 
 // region | Helpers
