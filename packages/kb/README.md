@@ -185,7 +185,7 @@ Matching uses dotfile-insensitive globbing, so dot-directories (`.kb`, `.git`, `
 
 #### Ignored notes
 
-When the store is in a git working tree, the repository's ignore rules narrow the selection further. A note is enumerated when git tracks it, or when the repository's ignore rules don't cover it. A note that the repository ignores is therefore neither checked nor available as a wikilink target, so the check reports a link pointing at one as `wikilinks.unresolved`. That is the correct reading: Such a link is broken for every clone but the author's. This lets a store gitignore a scratch area (`local/`, `*.local.md`) and keep uncommitted notes there without the store's lints gating them.
+When the store is in a git working tree, the repository's ignore rules narrow the selection further. A note is enumerated when git tracks it, or when the repository's ignore rules don't cover it. A note that the repository ignores is therefore neither checked nor available as a wikilink target, so the check reports a link pointing at one as `wikilinks.unresolved`. That is the correct reading: Such a link is broken for every clone but the author's. This lets a store gitignore a scratch area and keep uncommitted notes there without the store's lints gating them; the `.gitignore` that `kb create` writes ignores `local/` and `*.local.md` for that purpose.
 
 A store outside a git working tree, or a machine without git installed, keeps the filesystem walk alone. So does a `git` adapter whose `listScope` returns `undefined`. When the repository ignores every note that the walk found, which happens when a parent repository ignores the store's own directory, the run says so on stderr rather than reporting an empty note set as clean.
 
@@ -262,6 +262,7 @@ It creates these files and directories:
 | Path                          | Contents                                                                                                  |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `.editorconfig`               | Width, indentation, and line endings; see [Formatting a knowledge base](#formatting-a-knowledge-base)     |
+| `.gitignore`                  | The Obsidian, OS, local-only, and installed-tool paths that every store leaves untracked                  |
 | `.kb/config.yaml`             | The declared `scope`, `kind`, and `repo`, above the commented check defaults                              |
 | `.kb/tag-aliases.yaml`        | An empty `aliases: {}` map                                                                                |
 | `.prettierrc.yaml`            | The canonical formatting config; see [Formatting a knowledge base](#formatting-a-knowledge-base)          |
@@ -285,7 +286,7 @@ kb scaffold --force          # replace every canonical file with a fresh seed
 
 The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits, except that `.kb/config.yaml` keeps the `scope`, `kind`, and `repo` that it declares. A config that doesn't load keeps none of them. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+An existing file is left untouched unless `--force` is given, which replaces it with a fresh seed and discards any edits, except that `.kb/config.yaml` keeps the `scope`, `kind`, and `repo` that it declares. A config that doesn't load keeps none of them, and a `.gitignore` loses any entries that the store added to it. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on three grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, or the resolved path doesn't contain a `.kb/`. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 
@@ -401,12 +402,21 @@ A store that keeps a `package.json` only to obtain Prettier can retire it.
 3. Delete `package.json`, the lockfile, `pnpm-workspace.yaml`, `.npmrc`, and any `eslint.config.*`, `tsconfig.json`, and dependency-upgrade config. Delete the superseded `.prettierrc.*` too; keep `.prettierignore` if it names anything still present.
 4. Check that `.editorconfig` still sets the width. Prettier reads it for every key that the Prettier config leaves unset, so a store whose `max_line_length` disagrees with the canonical 120 is formatted to its own value, and two stores that disagree are formatted differently.
 5. Repoint the pre-commit hook. A hook running `pnpm exec prettier --write {staged_files}` becomes `prettier --write {staged_files}`. Under lefthook, `stage_fixed: true` continues to apply. Note that lefthook was installed by `package.json`'s `prepare` script, so it now needs installing on the machine and enabling in the store with `lefthook install`.
-6. Repoint CI. A workflow calling `pnpm run check` needs a command that doesn't assume a `package.json`: `prettier --check .`, plus `kb check` for the store's own rules.
+6. Repoint CI. A workflow calling `pnpm run check` needs the commands that [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci) names, which don't assume a `package.json`.
 7. Format once: `prettier --write .`. Commit the result on its own, so that the reformatting does not obscure later diffs.
 
 A store with its own note checker needs one more step before it is retired: Compare its rules against what `kb check` covers, and port anything missing. `kb check` validates wikilinks, tag aliases, hardcoded home paths, and taxonomy drift, and deliberately leaves frontmatter validity to the record types that own it at write time.
 
 A store without a `package.json` runs steps 1, 2, and 7, and skips 3 through 6: It has nothing to retire, only Prettier to install, the config to adopt, and a first format to run.
+
+## Checks for a store's hooks and CI
+
+A store runs two checks before a commit or a merge:
+
+- `prettier --check .` for formatting; see [Formatting a knowledge base](#formatting-a-knowledge-base).
+- `kb check` for the store's own rules; see [kb check](#kb-check).
+
+Which hook manager runs them before a commit, and which CI platform runs them before a merge, is each store's choice.
 
 ## Error and exception model
 
