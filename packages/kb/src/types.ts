@@ -19,6 +19,8 @@ export interface KbRegistryEntry {
   /** Whether retrieval searches the KB without being asked to search every registered KB. */
   inDefaultScope?: boolean;
   readonly?: boolean;
+  /** The GitHub repository from which the KB is cloned, as `owner/name`. */
+  repo?: string;
   /** Which registry the entry came from. */
   source: 'user' | 'project';
 }
