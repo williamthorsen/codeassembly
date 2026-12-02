@@ -22,6 +22,9 @@ export const ALIASES_FILE = `${KB_DIR}/tag-aliases.yaml`;
 
 export const ASSERTIONS_DIR = `${CONTENT_DIR}/${ASSERTIONS_SEGMENT}`;
 
+/** The CI workflow, which calls the workflow that every store shares. Located where GitHub discovers workflows. */
+export const CI_WORKFLOW_FILE = '.github/workflows/code-quality.yaml';
+
 /** The check configuration. */
 export const CONFIG_FILE = `${KB_DIR}/config.yaml`;
 
@@ -32,6 +35,9 @@ export const EVENTS_DIR = `${CONTENT_DIR}/events`;
 
 /** The paths that the store's repository leaves untracked. Located at the store root, the scope of its entries. */
 export const GITIGNORE_FILE = '.gitignore';
+
+/** The git-hook configuration, which loads the hooks that every store shares. Located where lefthook discovers it. */
+export const LEFTHOOK_FILE = 'lefthook.yml';
 
 /**
  * The formatting configuration. Located at the store root rather than under `.kb/`, because Prettier discovers it

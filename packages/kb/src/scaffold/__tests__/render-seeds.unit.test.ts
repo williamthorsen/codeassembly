@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 
 import { defaultKbConfig } from '../../config/config-schema.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
-import { EDITORCONFIG_FILE, PRETTIER_CONFIG_FILE } from '../../layout/index.ts';
+import { CI_WORKFLOW_FILE, EDITORCONFIG_FILE, LEFTHOOK_FILE, PRETTIER_CONFIG_FILE } from '../../layout/index.ts';
 import { renderNote } from '../../note-io/write-note.ts';
 import { loadAliases } from '../../tags/load-aliases.ts';
 import { makeKbRoot } from '../../test-utils/kb-root.ts';
@@ -15,10 +15,17 @@ import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import {
   canonicalPrettierConfig,
   renderAliasesSeed,
+  renderCiWorkflowSeed,
   renderConfigSeed,
   renderEditorconfigSeed,
   renderGitignoreSeed,
+  renderLefthookSeed,
   renderPrettierSeed,
+  SHARED_CHECKS_REF,
+  SHARED_CHECKS_REPO,
+  SHARED_CHECKS_REPO_URL,
+  SHARED_CI_WORKFLOW_PATH,
+  SHARED_HOOKS_CONFIG_PATH,
 } from '../render-seeds.ts';
 
 describe(renderConfigSeed, () => {
@@ -68,6 +75,20 @@ describe(renderAliasesSeed, () => {
   });
 });
 
+describe(renderCiWorkflowSeed, () => {
+  it('calls the shared workflow at the shared ref as its one job', () => {
+    const parsed: unknown = parse(renderCiWorkflowSeed());
+
+    expect(parsed).toMatchObject({
+      jobs: { checks: { uses: `${SHARED_CHECKS_REPO}/${SHARED_CI_WORKFLOW_PATH}@${SHARED_CHECKS_REF}` } },
+    });
+  });
+
+  it("is left unchanged by Prettier under the store's formatting config", async () => {
+    await expectUnchangedByPrettier(CI_WORKFLOW_FILE, renderCiWorkflowSeed());
+  });
+});
+
 describe(renderEditorconfigSeed, () => {
   it('supplies the width, indent, and line endings that Prettier resolves', async () => {
     const storePath = await makeSeededStore();
@@ -87,6 +108,27 @@ describe(renderGitignoreSeed, () => {
       .filter((line) => line !== '' && !line.startsWith('#'));
 
     expect(entries).toEqual(['.obsidian/', '.DS_Store', 'local/', '*.local.md', 'node_modules/']);
+  });
+});
+
+describe(renderLefthookSeed, () => {
+  it('loads the shared hook config from the shared repository at the shared ref', () => {
+    const parsed: unknown = parse(renderLefthookSeed());
+
+    expect(parsed).toEqual({
+      remotes: [
+        {
+          git_url: SHARED_CHECKS_REPO_URL,
+          ref: SHARED_CHECKS_REF,
+          refetch_frequency: '24h',
+          configs: [SHARED_HOOKS_CONFIG_PATH],
+        },
+      ],
+    });
+  });
+
+  it("is left unchanged by Prettier under the store's formatting config", async () => {
+    await expectUnchangedByPrettier(LEFTHOOK_FILE, renderLefthookSeed());
   });
 });
 
@@ -120,6 +162,15 @@ describe(renderPrettierSeed, () => {
 });
 
 // region | Helpers
+
+/** Asserts that Prettier, resolving its options in a seeded store, leaves `content` at `path` byte-identical. */
+async function expectUnchangedByPrettier(path: string, content: string): Promise<void> {
+  const storePath = await makeSeededStore();
+  const filepath = join(storePath, path);
+  const options = { ...(await resolveConfig(filepath, { editorconfig: true })), filepath };
+
+  expect(await format(content, options)).toBe(content);
+}
 
 /**
  * Creates a temp store containing both rendered formatting seeds and one note whose `tags` list exceeds the print

@@ -4,7 +4,7 @@ import { defaultKbConfig, type KbDeclaredKeys } from '../config/config-schema.ts
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
-// `.editorconfig` and `.gitignore` bodies are hand-authored.
+// `.editorconfig`, `.gitignore`, `lefthook.yml`, and CI workflow bodies are hand-authored.
 
 const ALIASES_HEADER = `# Tag aliases for this knowledge store.
 #
@@ -88,6 +88,42 @@ export function renderAliasesSeed(): string {
 }
 
 /**
+ * Renders `.github/workflows/code-quality.yaml`: a stub whose one job calls the reusable workflow that every store
+ * shares.
+ */
+export function renderCiWorkflowSeed(): string {
+  return `# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Code quality checks
+
+# The checks that every knowledge store shares run in the workflow that the job below calls, so that a version bump
+# reaches this store without a change here. \`kb scaffold --force\` replaces this file: Put CI of this store's own in a
+# workflow file of its own.
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch: {}
+
+concurrency:
+  group: \${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ${SHARED_CHECKS_REPO}/${SHARED_CI_WORKFLOW_PATH}@${SHARED_CHECKS_REF}
+`;
+}
+
+/**
  * Renders `.kb/config.yaml`: the declared keys of `declaration`, when there are any, as live keys, followed by a
  * commented stub whose example values are the live `defaultKbConfig`.
  */
@@ -107,15 +143,38 @@ export function renderGitignoreSeed(): string {
   return GITIGNORE_SEED;
 }
 
+/** Renders `lefthook.yml`: a stub that loads the git hooks that every store shares from the shared repository. */
+export function renderLefthookSeed(): string {
+  return `# Git hooks for this knowledge store.
+#
+# The hooks that every knowledge store shares are loaded from the remote config below, so that a version bump reaches
+# this store without a change here. Run \`lefthook install\` once in each clone to enable them. \`kb scaffold --force\`
+# replaces this file: Put hooks of this store's own in \`lefthook-local.yml\`, which lefthook merges with this file.
+
+remotes:
+  - git_url: ${SHARED_CHECKS_REPO_URL}
+    ref: ${SHARED_CHECKS_REF}
+    refetch_frequency: 24h
+    configs:
+      - ${SHARED_HOOKS_CONFIG_PATH}
+`;
+}
+
 /** Renders `.prettierrc.yaml`: the canonical formatting option under a header explaining why it is set. */
 export function renderPrettierSeed(): string {
   return `${PRETTIER_HEADER}${stringify(canonicalPrettierConfig)}`;
 }
 
-/** The repository that holds the hooks and CI that every store shares; it must stay public for stores to reach it. */
-export const SHARED_CHECKS_REPO_URL = 'https://github.com/williamthorsen/codeassembly';
+/**
+ * The `owner/name` of the repository that holds the hooks and CI that every store shares. It must stay public, so that
+ * a private store can reach it.
+ */
+export const SHARED_CHECKS_REPO = 'williamthorsen/codeassembly';
 
-/** The ref of {@link SHARED_CHECKS_REPO_URL} from which every store loads the shared hooks and CI. */
+/** The clone URL of {@link SHARED_CHECKS_REPO}. */
+export const SHARED_CHECKS_REPO_URL = `https://github.com/${SHARED_CHECKS_REPO}`;
+
+/** The ref of {@link SHARED_CHECKS_REPO} from which every store loads the shared hooks and CI. */
 export const SHARED_CHECKS_REF = 'main';
 
 /** The reusable workflow that runs the shared checks in CI, relative to the shared repository's root. */
