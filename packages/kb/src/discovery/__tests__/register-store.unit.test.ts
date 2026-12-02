@@ -30,6 +30,16 @@ describe(registerStore, () => {
     expect(config.entries.map((entry) => entry.name)).toEqual(['existing', 'mystore']);
   });
 
+  it('preserves the repo of an existing entry when adding', async () => {
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(registryPath, 'kbs:\n  existing:\n    path: /abs/existing\n    repo: owner/existing\n');
+
+    await registerStore({ registryPath, name: 'mystore', storePath: '/abs/mystore' });
+
+    const config = await loadKbRegistry({ userConfigPath: registryPath });
+    expect(config.entries.find((entry) => entry.name === 'existing')?.repo).toBe('owner/existing');
+  });
+
   it('preserves existing comments when adding', async () => {
     const registryPath = await makeRegistryPath();
     await seedRegistry(registryPath, '# my registry comment\nkbs:\n  existing:\n    path: /abs/existing\n');
@@ -141,6 +151,17 @@ describe(registerStore, () => {
     await seedRegistry(registryPath, 'kbs: not-a-mapping\n');
 
     await expect(registerStore({ registryPath, name: 'mystore', storePath: '/abs/mystore' })).rejects.toThrow();
+  });
+
+  it('throws without writing when an existing entry declares a repo outside owner/name form', async () => {
+    const registryPath = await makeRegistryPath();
+    const seed = 'kbs:\n  existing:\n    path: /abs/existing\n    repo: existing\n';
+    await seedRegistry(registryPath, seed);
+
+    await expect(registerStore({ registryPath, name: 'mystore', storePath: '/abs/mystore' })).rejects.toThrow(
+      /repo must be a GitHub repository in the form owner\/name/,
+    );
+    expect(await readFile(registryPath, 'utf8')).toBe(seed);
   });
 
   it('throws when the entry that it would write is structurally invalid', async () => {

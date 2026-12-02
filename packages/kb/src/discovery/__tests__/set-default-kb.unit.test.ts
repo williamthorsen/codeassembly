@@ -45,6 +45,26 @@ describe(clearDefaultKb, () => {
     expect(text).not.toContain('default_kb');
   });
 
+  it('preserves the repo of an entry when clearing', async () => {
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(
+      registryPath,
+      'default_kb: coding\nkbs:\n  coding:\n    path: /abs/coding\n    repo: owner/coding\n',
+    );
+
+    await clearDefaultKb({ registryPath });
+
+    const config = await loadKbRegistry({ userConfigPath: registryPath });
+    expect(config.entries[0]?.repo).toBe('owner/coding');
+  });
+
+  it('throws when an entry declares a repo outside owner/name form', async () => {
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(registryPath, 'default_kb: coding\nkbs:\n  coding:\n    path: /abs/coding\n    repo: coding\n');
+
+    await expect(clearDefaultKb({ registryPath })).rejects.toThrow(/repo must be a GitHub repository/);
+  });
+
   it('is a no-op when the registry does not set a default', async () => {
     const registryPath = await makeRegistryPath();
     await seedRegistry(registryPath, 'kbs:\n  coding:\n    path: /abs/coding\n');
@@ -96,6 +116,23 @@ describe(setDefaultKb, () => {
 
     const text = await readFile(registryPath, 'utf8');
     expect(text).toContain('# my registry comment');
+  });
+
+  it('preserves the repo of an entry when setting the default', async () => {
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(registryPath, 'kbs:\n  coding:\n    path: /abs/coding\n    repo: owner/coding\n');
+
+    await setDefaultKb({ registryPath, name: 'coding' });
+
+    const config = await loadKbRegistry({ userConfigPath: registryPath });
+    expect(config.defaultKb?.repo).toBe('owner/coding');
+  });
+
+  it('throws when an entry declares a repo outside owner/name form', async () => {
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(registryPath, 'kbs:\n  coding:\n    path: /abs/coding\n    repo: coding\n');
+
+    await expect(setDefaultKb({ registryPath, name: 'coding' })).rejects.toThrow(/repo must be a GitHub repository/);
   });
 
   it('throws when the name is not a registered KB', async () => {
