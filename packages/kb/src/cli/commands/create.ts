@@ -24,11 +24,14 @@ If other knowledge bases are already registered, the command prompts for a choic
 
 Creates:
   .editorconfig          editor and formatter settings (width, indent, line endings)
+  .github/workflows/code-quality.yaml
+                         CI stub that calls the shared knowledge-base checks
   .gitignore             untracked paths (Obsidian, OS, and local-only files)
   .kb/config.yaml        the declared scope, kind, and repo, with the commented check defaults
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
+  lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
 
 Options:
   --description <text>  Description for the registry entry; cannot be combined with --no-register.
