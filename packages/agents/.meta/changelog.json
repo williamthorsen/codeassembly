@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-12-02",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds a check to the `codeassembly` readyup kit that reports a repository without `.agents/preferences.yaml`, the file from which the agent skills read the project slug and the ticket reference prefix. (#2352)",
+            "hash": "79c07a7938ad3f8ed94cd22389ec4826a13133ff",
+            "entry": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.21.0",
     "date": "2026-11-16",
     "sections": [

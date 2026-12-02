@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.14.0 — 2026-12-02
+
+### 🎉 Features
+
+- Adds a `.gitignore` to the files that `kb create` and `kb scaffold` write, which leaves Obsidian's `.obsidian/` workspace state, `.DS_Store`, machine-local notes under `local/` and `*.local.md`, and `node_modules/` untracked. (#2346)
+- Adds the reusable workflow `.github/workflows/kb-checks.yaml` and the lefthook config `packages/kb/lefthook/kb-hooks.yml`, which run `prettier --check` and `kb check` with the same pinned versions of `prettier` and `@williamthorsen/kb`, so that a knowledge base runs identical checks in its git hooks and in CI. (#2349)
+- Makes `kb create` and `kb scaffold` write a `lefthook.yml` stub and a `.github/workflows/code-quality.yaml` stub, which load the shared hooks and call the shared workflow at `main`, so that a version bump made in the shared files reaches every store without an edit to the store. (#2349)
+- Publishes a readyup kit (a set of repository-setup checks run by `rdy`) in `@williamthorsen/kb` that reports a canonical file absent from a store's repository, or a managed file that differs from its kb seed, and names `kb scaffold` or `kb scaffold --force` as the fix. (#2352)
+- Adds `.agents/preferences.yaml`, `README.md`, and `.claude/CLAUDE.md` to the files that `kb create` and `kb scaffold` write only when absent, and makes `kb scaffold` take an unregistered store's project slug from the name of its repository's main worktree rather than from a linked worktree's directory. (#2352)
+- Limits `kb scaffold --force` to replacing the files that kb manages, leaving a store's `.kb/config.yaml` and `.kb/tag-aliases.yaml` as they are. (#2352)
+- Adds an optional `repo` key to a `kb.yaml` entry, which names the KB's GitHub repository in `owner/name` form and which the loaded `KbRegistryEntry` returns as `repo`; the registry rejects a value in any other form. (#2353)
+- Adds a repository-setup check to the shared `.github/workflows/kb-checks.yaml` workflow and the pre-push hooks in `lefthook/kb-hooks.yml`, which runs the readyup kit from `@williamthorsen/kb@0.14.0` to report a store's missing or stale canonical files, and raises the `kb check` pin in both files to the same kb version. (#2355)
+
+### 🐛 Bug fixes
+
+- Fixes the issue that every event written by `kb` recorded its `cwd` field as an absolute path under the home directory, which exposed the username and which `kb check` reported as a `paths.user-home` error. (#2347)
+- Fixes the issue that `renderNote` ended a note with an empty body with a blank line after the closing fence, which Prettier under kb's canonical `.prettierrc.yaml` removed, and the note writer and the formatter then kept rewriting each other's output. (#2350)
+
+### 📚 Documentation
+
+- Adds a section to the `kb` README that names the two checks that a store's pre-commit hook and CI run, `prettier --check .` and `kb check`. (#2346)
+
 ## 0.13.0 — 2026-12-01
 
 ### 🎉 Features

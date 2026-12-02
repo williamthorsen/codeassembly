@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.22.0 — 2026-12-02
+
+### 🎉 Features
+
+- Adds a check to the `codeassembly` readyup kit that reports a repository without `.agents/preferences.yaml`, the file from which the agent skills read the project slug and the ticket reference prefix. (#2352)
+
 ## 0.21.0 — 2026-11-16
 
 ### 🎉 Features
