@@ -134,6 +134,7 @@ function formatUtcDate(epochSec) {
 // .readyup/kits/default.ts
 var GUIDANCE_PATH = "AGENTS.md";
 var CLAUDE_MEMORY_PATH = ".claude/CLAUDE.md";
+var PREFERENCES_PATH = ".agents/preferences.yaml";
 var STALE_COMMIT_THRESHOLD = 20;
 var AMBIENT_LINE_BUDGET = 200;
 var REFRESH_FIX = `Run \`/update-project-guidance\` to refresh ${GUIDANCE_PATH}`;
@@ -169,6 +170,11 @@ var default_default = defineRdyKit({
             return { ok: false, detail: describeImportTargets(outcome.resolvedPaths) };
           },
           fix: `Put \`@${relative(dirname(CLAUDE_MEMORY_PATH), GUIDANCE_PATH)}\` on a line of its own in ${CLAUDE_MEMORY_PATH}; Claude Code resolves the path against that file's own directory, not the repository root`
+        },
+        {
+          name: `${PREFERENCES_PATH} is present`,
+          check: () => fileExists(PREFERENCES_PATH),
+          fix: `Create ${PREFERENCES_PATH} declaring \`project.slug\` and \`project.ticket_ref_prefix\`, the keys that the agent skills read to place their artifacts and render ticket references; in a knowledge base, run \`kb scaffold\``
         },
         {
           name: `${GUIDANCE_PATH} is current`,
