@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -23,6 +23,16 @@ describe(create, () => {
     expect(await pathExists(join(targetDir, '.kb', 'config.yaml'))).toBe(true);
     expect(await pathExists(join(targetDir, '.kb', 'tag-aliases.yaml'))).toBe(true);
     expect(await pathExists(join(targetDir, 'content', 'events'))).toBe(true);
+  });
+
+  it('seeds the agent preferences, the README, and the Claude memory file under the store name', async () => {
+    const targetDir = await makeTempDir('kb-create-store-');
+
+    await create({ declaration: TEST_DECLARATION, targetDir, name: 'custom', register: false });
+
+    expect(await readFile(join(targetDir, '.agents', 'preferences.yaml'), 'utf8')).toContain('slug: custom');
+    expect(await readFile(join(targetDir, 'README.md'), 'utf8')).toMatch(/^# custom\n/);
+    expect(await pathExists(join(targetDir, '.claude', 'CLAUDE.md'))).toBe(true);
   });
 
   it('registers the store under its directory name by default', async () => {

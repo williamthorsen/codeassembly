@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "kits": [
+    {
+      "bundledDependencies": {
+        "yaml": "2.9.1"
+      },
+      "checklistChecks": [
+        {
+          "checklist": "repository",
+          "checks": [
+            ".editorconfig matches the kb seed",
+            ".gitignore matches the kb seed",
+            ".kb/config.yaml is present",
+            ".kb/tag-aliases.yaml is present",
+            ".prettierrc.yaml matches the kb seed",
+            "lefthook.yml matches the kb seed",
+            ".github/workflows/code-quality.yaml matches the kb seed",
+            ".agents/preferences.yaml is present",
+            ".claude/CLAUDE.md is present",
+            "README.md is present"
+          ]
+        }
+      ],
+      "checklists": [
+        "repository"
+      ],
+      "description": "Knowledge-base repository setup",
+      "esbuildVersion": "0.28.2",
+      "inputs": [
+        {
+          "hash": "afc54693",
+          "kind": "module",
+          "path": "kits/default.ts"
+        },
+        {
+          "hash": "c8cfc4c1",
+          "kind": "module",
+          "path": "lib/canonical-file-check.ts"
+        },
+        {
+          "hash": "ce85f7fe",
+          "kind": "module",
+          "path": "../src/config/default-config.ts"
+        },
+        {
+          "hash": "1688a440",
+          "kind": "module",
+          "path": "../src/layout/index.ts"
+        },
+        {
+          "hash": "13adfa2c",
+          "kind": "module",
+          "path": "../src/layout/store-layout.ts"
+        },
+        {
+          "hash": "d1a64b18",
+          "kind": "module",
+          "path": "../src/scaffold/canonical-set.ts"
+        },
+        {
+          "hash": "c8ed06d6",
+          "kind": "module",
+          "path": "../src/scaffold/render-seeds.ts"
+        }
+      ],
+      "name": "default",
+      "path": "kits/default.js",
+      "readyupVersion": "0.47.2",
+      "source": "kits/default.ts",
+      "sourceHash": "afc54693",
+      "targetHash": "f21f050a"
+    }
+  ]
+}

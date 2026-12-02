@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultKbConfig, type KbConfig } from '../../config/config-schema.ts';
+import type { KbConfig } from '../../config/config-schema.ts';
+import { defaultKbConfig } from '../../config/default-config.ts';
 import { configFindings } from '../config.ts';
 
 const CONFIG_PATH = '/store/.kb/config.yaml';

@@ -1,32 +1,10 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import type { KbDeclaration, KbDeclaredKeys } from '../config/config-schema.ts';
-import { isKbLoaderError } from '../config/kb-loader-error.ts';
-import { loadKbConfig } from '../config/load-config.ts';
+import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
-import {
-  ALIASES_FILE,
-  CI_WORKFLOW_FILE,
-  CONFIG_FILE,
-  CONTENT_DIR,
-  EDITORCONFIG_FILE,
-  EVENTS_DIR,
-  GITIGNORE_FILE,
-  LEFTHOOK_FILE,
-  PRETTIER_CONFIG_FILE,
-  resolveKbDir,
-} from '../layout/index.ts';
-import {
-  renderAliasesSeed,
-  renderCiWorkflowSeed,
-  renderConfigSeed,
-  renderEditorconfigSeed,
-  renderGitignoreSeed,
-  renderLefthookSeed,
-  renderPrettierSeed,
-} from './render-seeds.ts';
+import { CANONICAL_DIRECTORIES, CANONICAL_FILES } from './canonical-set.ts';
 
 /**
  * What {@link scaffold} did about one canonical path: `created` when it was absent, `present` when it was left as
@@ -43,30 +21,30 @@ export interface ScaffoldEntry {
 
 /**
  * Writes the canonical files and directories that every knowledge-base store contains, leaving an existing file as it
- * found it unless `force` is set. Directories are ensured either way, since a directory does not have any content to
- * replace.
+ * found it. Under `force`, a managed file is replaced with its seed; a seeded file, such as `.kb/config.yaml`, is the
+ * store's once written and is never replaced. Directories are ensured either way, since a directory does not have any
+ * content to replace.
  *
- * A `declaration` is written into `.kb/config.yaml` alone. Without one, `force` keeps whatever `scope`, `kind`, and
- * `repo` the existing `.kb/config.yaml` declares, so that refreshing the seed doesn't erase what the store is for; a
- * config that doesn't load keeps nothing.
+ * `name` is the store's name, which the `.agents/preferences.yaml` seed declares as the project slug. A `declaration`
+ * is written into a `.kb/config.yaml` that this call creates, and its `scope` into a `README.md` that it creates.
  *
  * The function asserts nothing about the store: A caller that requires one to exist, or requires one not to, checks
  * that itself.
  */
 export async function scaffold(input: {
   storePath: string;
+  name: string;
   force?: boolean;
-  declaration?: KbDeclaration;
+  declaration?: KbDeclaredKeys;
 }): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
-  const declaration = input.declaration ?? (force ? await readDeclaredKeys(storePath) : {});
-  const seedInput = { declaration };
+  const seedInput = { name: input.name, declaration: input.declaration ?? {} };
   const entries: ScaffoldEntry[] = [];
 
   for (const file of CANONICAL_FILES) {
     const absolutePath = join(storePath, file.path);
     const exists = await pathExists(absolutePath);
-    if (exists && !force) {
+    if (exists && !(force && file.ownership === 'managed')) {
       entries.push({ path: file.path, action: 'present' });
       continue;
     }
@@ -85,40 +63,3 @@ export async function scaffold(input: {
 
   return entries;
 }
-
-// region | Helpers
-
-/** Reads the declared keys from a store's existing `.kb/config.yaml`; one that is absent or doesn't load has none. */
-async function readDeclaredKeys(storePath: string): Promise<KbDeclaredKeys> {
-  try {
-    const { kind, repo, scope } = await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
-    return {
-      ...(scope !== undefined && { scope }),
-      ...(kind !== undefined && { kind }),
-      ...(repo !== undefined && { repo }),
-    };
-  } catch (error) {
-    if (isKbLoaderError(error)) return {};
-    throw error;
-  }
-}
-
-// The canonical set: what a store contains regardless of when it was created. `kb create` and `kb scaffold` both write
-// it from here, so a file added to either list is written by both commands and neither can drift from the other.
-//
-// `.kb/taxonomy.yaml` is not canonical: `kb taxonomy init` derives its content from a store's notes rather
-// than writing a fixed template. Nor is `content/assertions/`: `kb-add` creates its target folder on demand.
-
-const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
-
-const CANONICAL_FILES: readonly { path: string; render: (input: { declaration?: KbDeclaredKeys }) => string }[] = [
-  { path: EDITORCONFIG_FILE, render: renderEditorconfigSeed },
-  { path: GITIGNORE_FILE, render: renderGitignoreSeed },
-  { path: CONFIG_FILE, render: renderConfigSeed },
-  { path: ALIASES_FILE, render: renderAliasesSeed },
-  { path: PRETTIER_CONFIG_FILE, render: renderPrettierSeed },
-  { path: LEFTHOOK_FILE, render: renderLefthookSeed },
-  { path: CI_WORKFLOW_FILE, render: renderCiWorkflowSeed },
-];
-
-// endregion | Helpers

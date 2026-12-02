@@ -67,7 +67,7 @@ export async function create(input: CreateInput): Promise<CreateOutcome> {
   }
 
   if (!input.register) {
-    const created = await writeCanonicalSet(storePath, declaration);
+    const created = await writeCanonicalSet({ storePath, name, declaration });
     return { ok: true, created: { name, storePath, declaration, registered: false, created } };
   }
 
@@ -78,7 +78,7 @@ export async function create(input: CreateInput): Promise<CreateOutcome> {
     return { ok: false, reason: 'name-registered', message: nameRegisteredMessage(name, registryPath) };
   }
 
-  const created = await writeCanonicalSet(storePath, declaration);
+  const created = await writeCanonicalSet({ storePath, name, declaration });
 
   const described = input.description !== undefined && { description: input.description };
   const result = await registerStore({ registryPath, name, storePath, ...described });
@@ -156,8 +156,12 @@ async function removeEmptyDirectory(path: string): Promise<void> {
  * Writes the canonical set into a store being created, returning the store-relative paths that it created. A path
  * already present in the target directory is left out, so the report names what this call put there.
  */
-async function writeCanonicalSet(storePath: string, declaration: KbDeclaration): Promise<readonly string[]> {
-  const entries = await scaffold({ storePath, declaration });
+async function writeCanonicalSet(input: {
+  storePath: string;
+  name: string;
+  declaration: KbDeclaration;
+}): Promise<readonly string[]> {
+  const entries = await scaffold(input);
   return entries.filter((entry) => entry.action !== 'present').map((entry) => entry.path);
 }
 

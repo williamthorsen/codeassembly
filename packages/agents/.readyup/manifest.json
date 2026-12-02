@@ -8,6 +8,7 @@
           "checks": [
             "AGENTS.md is non-empty",
             ".claude/CLAUDE.md imports AGENTS.md",
+            ".agents/preferences.yaml is present",
             "AGENTS.md is current",
             "AGENTS.md is harness-neutral",
             "AGENTS.md doesn't host any rulebook region",
@@ -22,7 +23,7 @@
       "esbuildVersion": "0.28.2",
       "inputs": [
         {
-          "hash": "f2829008",
+          "hash": "45bd1e62",
           "kind": "module",
           "path": "kits/default.ts"
         },
@@ -51,8 +52,8 @@
       "path": "kits/default.js",
       "readyupVersion": "0.47.2",
       "source": "kits/default.ts",
-      "sourceHash": "f2829008",
-      "targetHash": "f0d71c56"
+      "sourceHash": "45bd1e62",
+      "targetHash": "97d8a265"
     }
   ]
 }

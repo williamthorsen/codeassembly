@@ -10,6 +10,7 @@ import { formatUtcDate, readGuidanceStaleness } from '../lib/guidance-staleness.
 
 const GUIDANCE_PATH = 'AGENTS.md';
 const CLAUDE_MEMORY_PATH = '.claude/CLAUDE.md';
+const PREFERENCES_PATH = '.agents/preferences.yaml';
 const STALE_COMMIT_THRESHOLD = 20;
 /** Lines that the guidance file may contain before it uses more launch context than it is worth. */
 const AMBIENT_LINE_BUDGET = 200;
@@ -54,6 +55,11 @@ export default defineRdyKit({
             return { ok: false, detail: describeImportTargets(outcome.resolvedPaths) };
           },
           fix: `Put \`@${relative(dirname(CLAUDE_MEMORY_PATH), GUIDANCE_PATH)}\` on a line of its own in ${CLAUDE_MEMORY_PATH}; Claude Code resolves the path against that file's own directory, not the repository root`,
+        },
+        {
+          name: `${PREFERENCES_PATH} is present`,
+          check: () => fileExists(PREFERENCES_PATH),
+          fix: `Create ${PREFERENCES_PATH} declaring \`project.slug\` and \`project.ticket_ref_prefix\`, the keys that the agent skills read to place their artifacts and render ticket references; in a knowledge base, run \`kb scaffold\``,
         },
         {
           name: `${GUIDANCE_PATH} is current`,

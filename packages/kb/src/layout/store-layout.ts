@@ -22,6 +22,9 @@ export const ALIASES_FILE = `${KB_DIR}/tag-aliases.yaml`;
 
 export const ASSERTIONS_DIR = `${CONTENT_DIR}/${ASSERTIONS_SEGMENT}`;
 
+/** The agent-harness memory file, which imports the project guidance. Located where Claude Code discovers it. */
+export const CLAUDE_MEMORY_FILE = '.claude/CLAUDE.md';
+
 /** The CI workflow, which calls the workflow that every store shares. Located where GitHub discovers workflows. */
 export const CI_WORKFLOW_FILE = '.github/workflows/code-quality.yaml';
 
@@ -39,11 +42,17 @@ export const GITIGNORE_FILE = '.gitignore';
 /** The git-hook configuration, which loads the hooks that every store shares. Located where lefthook discovers it. */
 export const LEFTHOOK_FILE = 'lefthook.yml';
 
+/** The agent-skill preferences, which name the project. Located where the agent skills look for it. */
+export const PREFERENCES_FILE = '.agents/preferences.yaml';
+
 /**
  * The formatting configuration. Located at the store root rather than under `.kb/`, because Prettier discovers it
  * there.
  */
 export const PRETTIER_CONFIG_FILE = '.prettierrc.yaml';
+
+/** The store's description for a reader of its repository. */
+export const README_FILE = 'README.md';
 
 /** The declared assertion taxonomy. */
 export const TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;

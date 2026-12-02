@@ -77,7 +77,12 @@ export async function run(input: {
   }
 
   if (command === 'scaffold') {
-    return runScaffold({ argv: rest, cwd: input.cwd, ...(input.home !== undefined && { home: input.home }) });
+    return runScaffold({
+      argv: rest,
+      cwd: input.cwd,
+      ...(input.git !== undefined && { git: input.git }),
+      ...(input.home !== undefined && { home: input.home }),
+    });
   }
 
   if (command === 'taxonomy') {

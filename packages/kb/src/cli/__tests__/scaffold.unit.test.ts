@@ -1,24 +1,30 @@
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import process from 'node:process';
 
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 import { pathExists } from '../../filesystem/exists.ts';
 import {
   ALIASES_FILE,
   CI_WORKFLOW_FILE,
+  CLAUDE_MEMORY_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
   LEFTHOOK_FILE,
+  PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
+  README_FILE,
 } from '../../layout/index.ts';
+import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
+import { isRecord } from '../../type-guards.ts';
 import { run } from '../run.ts';
 
 describe('kb scaffold', () => {
@@ -36,6 +42,9 @@ describe('kb scaffold', () => {
       PRETTIER_CONFIG_FILE,
       LEFTHOOK_FILE,
       CI_WORKFLOW_FILE,
+      PREFERENCES_FILE,
+      CLAUDE_MEMORY_FILE,
+      README_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
     ]) {
@@ -57,6 +66,9 @@ describe('kb scaffold', () => {
         `  created  ${PRETTIER_CONFIG_FILE}\n` +
         `  created  ${LEFTHOOK_FILE}\n` +
         `  created  ${CI_WORKFLOW_FILE}\n` +
+        `  created  ${PREFERENCES_FILE}\n` +
+        `  created  ${CLAUDE_MEMORY_FILE}\n` +
+        `  created  ${README_FILE}\n` +
         `  created  ${CONTENT_DIR}/\n` +
         `  created  ${EVENTS_DIR}/\n`,
     );
@@ -70,22 +82,58 @@ describe('kb scaffold', () => {
     expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe('targets: []\n');
   });
 
-  it('replaces an existing canonical file under --force', async () => {
-    const store = await makeStore({ [CONFIG_FILE]: 'targets: []\n' });
+  it('replaces an existing managed file under --force', async () => {
+    const store = await makeStore({ [LEFTHOOK_FILE]: 'pre-commit: {}\n' });
 
     const result = await run({ argv: ['scaffold', '--force'], cwd: store });
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain(`replaced ${CONFIG_FILE}`);
-    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain('targets:');
+    expect(result.stdout).toContain(`replaced ${LEFTHOOK_FILE}`);
+    expect(await readFile(join(store, LEFTHOOK_FILE), 'utf8')).toContain('remotes:');
   });
 
-  it('keeps the store declaration under --force', async () => {
+  it('leaves the store config as found under --force', async () => {
     const store = await makeStore({});
 
-    await run({ argv: ['scaffold', '--force'], cwd: store });
+    const result = await run({ argv: ['scaffold', '--force'], cwd: store });
 
-    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toContain(DECLARED_CONFIG);
+    expect(result.stdout).toContain(`present  ${CONFIG_FILE}`);
+    expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe(DECLARED_CONFIG);
+  });
+
+  it('declares a registered store name as the project slug', async () => {
+    const store = await makeStore({});
+    const home = await makeTempDir('kb-scaffold-home-');
+    await seedRegistry(getRegistryPathFor(home), `kbs:\n  mirror:\n    path: ${store}\n`);
+
+    await run({ argv: ['scaffold', '--kb', 'mirror'], cwd: store, home });
+
+    expect(await readSlug(store)).toBe('mirror');
+  });
+
+  it("declares an unregistered store's main worktree name as the project slug", async () => {
+    const store = await makeStore({});
+    const git = makeFakeGit({ findCommonDir: { ok: true, value: '/repos/notes-kb/.git' } });
+
+    await run({ argv: ['scaffold'], cwd: store, git });
+
+    expect(await readSlug(store)).toBe('notes-kb');
+  });
+
+  it("declares an unregistered store's directory name as the slug outside a repository", async () => {
+    const store = await makeStore({});
+
+    await run({ argv: ['scaffold'], cwd: store, git: makeFakeGit() });
+
+    expect(await readSlug(store)).toBe(basename(store));
+  });
+
+  it('writes the declared scope into the README', async () => {
+    const store = await makeStore({});
+
+    await run({ argv: ['scaffold'], cwd: store, git: makeFakeGit() });
+
+    expect(await readFile(join(store, README_FILE), 'utf8')).toContain('Notes for a test store.');
   });
 
   it('writes nothing on a second run', async () => {
@@ -208,6 +256,12 @@ describe('kb scaffold', () => {
 });
 
 // region | Helpers
+
+/** Reads the `project.slug` that a store's `.agents/preferences.yaml` declares. */
+async function readSlug(storePath: string): Promise<unknown> {
+  const preferences: unknown = parse(await readFile(join(storePath, PREFERENCES_FILE), 'utf8'));
+  return isRecord(preferences) && isRecord(preferences['project']) ? preferences['project']['slug'] : undefined;
+}
 
 /** Creates an isolated home registering `storePath` as a readonly KB named `mirror`; returns the home dir. */
 async function makeReadonlyHome(storePath: string): Promise<string> {

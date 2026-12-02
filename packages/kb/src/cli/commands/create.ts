@@ -23,6 +23,9 @@ When the registry does not have a default knowledge base, the new store becomes 
 If other knowledge bases are already registered, the command prompts for a choice (or "kb set-default" sets one later).
 
 Creates:
+  .agents/preferences.yaml
+                         the store's name as project.slug, for the agent skills
+  .claude/CLAUDE.md      an import of the repository-root AGENTS.md
   .editorconfig          editor and formatter settings (width, indent, line endings)
   .github/workflows/code-quality.yaml
                          CI stub that calls the shared knowledge-base checks
@@ -32,6 +35,10 @@ Creates:
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
   lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
+  README.md              the store's name as its title, and its declared scope
+
+The kb package's readyup kit reports a canonical file that is absent, or a managed file that differs from its seed,
+and names "kb scaffold" as the fix. See "Checking a store's repository setup" in the kb README.
 
 Options:
   --description <text>  Description for the registry entry; cannot be combined with --no-register.

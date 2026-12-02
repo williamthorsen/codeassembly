@@ -1,6 +1,12 @@
+import { basename, dirname } from 'node:path';
+
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
+import type { KbDeclaredKeys } from '../../config/config-schema.ts';
+import { isKbLoaderError } from '../../config/kb-loader-error.ts';
+import { loadKbConfig } from '../../config/load-config.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
+import { type KbGit, realGit } from '../../git/git.ts';
 import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
 import type { StoreRef } from '../format.ts';
@@ -15,6 +21,9 @@ a store created before a given file existed can acquire it. An existing file is
 left untouched unless --force is given.
 
 Writes:
+  .agents/preferences.yaml
+                         the store's name as project.slug, for the agent skills
+  .claude/CLAUDE.md      an import of the repository-root AGENTS.md
   .editorconfig          editor and formatter settings (width, indent, line endings)
   .github/workflows/code-quality.yaml
                          CI stub that calls the shared knowledge-base checks
@@ -24,6 +33,9 @@ Writes:
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
   lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
+  README.md              the store's name as its title, and its declared scope
+
+An unregistered store takes its repository's main worktree name as its name.
 
 .kb/taxonomy.yaml is not part of this set: "kb taxonomy init" derives it from
 the notes that the store already contains. Use "kb create" to make a new store.
@@ -34,11 +46,15 @@ adopt them, move any hook of the store's own into lefthook-local.yml and any CI
 job into a workflow file of its own, run "kb scaffold --force", then run
 "lefthook install" in each clone.
 
+The kb package's readyup kit reports a canonical file that is absent, or a
+managed file that differs from its seed, and names this command as the fix.
+See "Checking a store's repository setup" in the kb README.
+
 Options:
-  --force       Replace an existing canonical file with a fresh seed, keeping
-                the scope, kind, and repo that .kb/config.yaml declares. A
-                directory does not have any content to replace and is left as
-                it is.
+  --force       Also replace each existing managed file with a fresh seed:
+                .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml, and
+                code-quality.yaml. A seeded file, such as .kb/config.yaml, is
+                the store's once written and is never replaced.
   --kb <name>   Use the named store from the kb.yaml registry. Without it, the
                 nearest ancestor .kb/ directory is used.
   -h, --help    Show this help.
@@ -59,6 +75,7 @@ Exit codes:
 export async function runScaffold(input: {
   argv: readonly string[];
   cwd: string;
+  git?: KbGit;
   home?: string;
 }): Promise<CommandOutput> {
   let options: ScaffoldOptions;
@@ -90,7 +107,12 @@ export async function runScaffold(input: {
     return buildRefusal(`no ${KB_DIR}/ directory at ${store.path}; run "kb create" to make a store there`);
   }
 
-  const entries = await scaffold({ storePath: store.path, force: options.force });
+  const entries = await scaffold({
+    storePath: store.path,
+    name: store.name ?? resolveRepositoryName({ storePath: store.path, git: input.git ?? realGit }),
+    force: options.force,
+    declaration: await readDeclaredScope(store.path),
+  });
   return { exitCode: 0, stdout: formatScaffolded(store, entries), stderr: '' };
 }
 
@@ -149,6 +171,29 @@ const ACTION_WIDTH = 8;
 /** Builds a refusal `CommandOutput` (exit 2) from a message naming the ground for it. */
 function buildRefusal(message: string): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb scaffold: ${message}\n` };
+}
+
+/** Reads the `scope` that a store's `.kb/config.yaml` declares; a config that is absent or doesn't load has none. */
+async function readDeclaredScope(storePath: string): Promise<KbDeclaredKeys> {
+  try {
+    const { scope } = await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
+    return scope === undefined ? {} : { scope };
+  } catch (error) {
+    if (isKbLoaderError(error)) return {};
+    throw error;
+  }
+}
+
+/**
+ * Names an unregistered store after its repository's main worktree, so that a run from a linked worktree doesn't take
+ * the worktree's directory name. Outside a non-bare repository, the store's own directory name serves.
+ */
+function resolveRepositoryName(input: { storePath: string; git: KbGit }): string {
+  const commonDir = input.git.findCommonDir({ cwd: input.storePath });
+  if (commonDir.ok && basename(commonDir.value) === '.git') {
+    return basename(dirname(commonDir.value));
+  }
+  return basename(input.storePath);
 }
 
 /** Builds a human summary naming the store and what the scaffold did about each canonical path. */
