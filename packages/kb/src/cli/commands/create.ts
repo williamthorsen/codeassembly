@@ -37,6 +37,9 @@ Creates:
   lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
   README.md              the store's name as its title, and its declared scope
 
+The kb package's readyup kit reports a canonical file that is absent, or a managed file that differs from its seed,
+and names "kb scaffold" as the fix. See "Checking a store's repository setup" in the kb README.
+
 Options:
   --description <text>  Description for the registry entry; cannot be combined with --no-register.
   --kind <kind>         Required. project for a store that serves one repository, domain for a subject area.

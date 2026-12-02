@@ -46,6 +46,10 @@ adopt them, move any hook of the store's own into lefthook-local.yml and any CI
 job into a workflow file of its own, run "kb scaffold --force", then run
 "lefthook install" in each clone.
 
+The kb package's readyup kit reports a canonical file that is absent, or a
+managed file that differs from its seed, and names this command as the fix.
+See "Checking a store's repository setup" in the kb README.
+
 Options:
   --force       Also replace each existing managed file with a fresh seed:
                 .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml, and
