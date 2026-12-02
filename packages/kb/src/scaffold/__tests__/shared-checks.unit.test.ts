@@ -7,7 +7,7 @@ import { SHARED_CI_WORKFLOW_PATH, SHARED_HOOKS_CONFIG_PATH } from '../render-see
 
 const REPO_ROOT = join(import.meta.dirname, '../../../../..');
 
-const PINNED_TOOLS = ['prettier', '@williamthorsen/kb'] as const;
+const PINNED_TOOLS = ['prettier', 'readyup', '@williamthorsen/kb'] as const;
 
 describe('shared checks', () => {
   it.each(PINNED_TOOLS)('pins one version of %s across the shared CI workflow and hooks', async (tool) => {
@@ -26,10 +26,10 @@ describe('shared checks', () => {
 
 // region | Helpers
 
-/** Finds every version that `content` pins for `tool` in an `npx` invocation. */
+/** Finds every version that `content` pins for `tool` in an `npx` invocation or an unpkg URL. */
 function findPinnedVersions(content: string, tool: string): string[] {
   const escaped = tool.replaceAll(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`);
-  const pattern = new RegExp(String.raw`npx --yes ${escaped}@(\S+)`, 'g');
+  const pattern = new RegExp(String.raw`(?:npx --yes (?:--package )?|unpkg\.com/)${escaped}@([^\s/]+)`, 'g');
   return content
     .matchAll(pattern)
     .map((match) => match[1] ?? '')
