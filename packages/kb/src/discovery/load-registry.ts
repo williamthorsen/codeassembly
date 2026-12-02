@@ -146,6 +146,7 @@ async function loadRegistryFile(
       ...(fileEntry.description !== undefined && { description: fileEntry.description }),
       ...(fileEntry.in_default_scope !== undefined && { inDefaultScope: fileEntry.in_default_scope }),
       ...(fileEntry.readonly !== undefined && { readonly: fileEntry.readonly }),
+      ...(fileEntry.repo !== undefined && { repo: fileEntry.repo }),
     });
   }
 

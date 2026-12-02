@@ -73,6 +73,19 @@ describe(loadKbRegistry, () => {
     expect(config.entries[0]).not.toHaveProperty('inDefaultScope');
   });
 
+  it('loads repo onto the entry', async () => {
+    const config = await loadKbRegistry({ home: HOME, projectDir: PROJECT });
+    const userOnly = config.entries.find((entry) => entry.name === 'user-only');
+
+    expect(userOnly?.repo).toBe('example-owner/user-only-kb');
+  });
+
+  it('omits repo from an entry that does not declare it', async () => {
+    const config = await loadKbRegistry({ home: join(MERGE_DIR, 'only-user-home') });
+
+    expect(config.entries[0]).not.toHaveProperty('repo');
+  });
+
   it('drops the user in_default_scope when a project entry of the same name omits it', async () => {
     const config = await loadKbRegistry({ home: HOME, projectDir: PROJECT });
     const shared = config.entries.find((entry) => entry.name === 'shared');
@@ -167,6 +180,14 @@ describe(loadKbRegistry, () => {
     await expect(
       loadKbRegistry({ home: '/no/such/home', projectDir: join(MERGE_DIR, 'non-boolean-scope') }),
     ).rejects.toThrow(/non-boolean-scope.*kb\.yaml: invalid kb\.yaml:/s);
+  });
+
+  it('throws naming the source file and the form when repo is not in owner/name form', async () => {
+    await expect(
+      loadKbRegistry({ home: '/no/such/home', projectDir: join(MERGE_DIR, 'invalid-repo') }),
+    ).rejects.toThrow(
+      /invalid-repo.*kb\.yaml: invalid kb\.yaml: repo must be a GitHub repository in the form owner\/name/s,
+    );
   });
 
   it('throws naming the source file when a registry entry omits its required path', async () => {

@@ -55,6 +55,7 @@ kbs:
     path: ~/vaults/coding
     description: Personal coding knowledge base
     readonly: false
+    repo: example-owner/coding-kb
   team:
     path: ../shared/team-kb
     description: Shared team knowledge base
@@ -73,6 +74,7 @@ Configuration keys, per KB entry under `kbs.<name>`:
 | `description`      | no       | Human-readable description                                                                                                                                                                                              |
 | `in_default_scope` | no       | When `true`, places the KB in the default scope of retrieval tools, which then search it without being asked to search every registered KB; `false` doesn't remove a KB that `default_kb` names or that discovery finds |
 | `readonly`         | no       | Marks the KB as read-only                                                                                                                                                                                               |
+| `repo`             | no       | The GitHub repository from which the KB is cloned, as `owner/name` (the form that `gh repo clone` takes); the kb tooling records it for consumers and doesn't clone anything                                            |
 
 An entry's name is also what a [store-qualified wikilink](#linking-into-another-store) names: `[[coding:Note title]]` resolves against the KB registered as `coding`.
 

@@ -9,3 +9,4 @@ kbs:
     path: ~/user-only-kb
     description: A KB declared only by the user
     in_default_scope: true
+    repo: example-owner/user-only-kb
