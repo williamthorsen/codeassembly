@@ -2,6 +2,7 @@ import type { GitAnswer, KbGit } from '../git/git.ts';
 
 /** The fixed answers of a fake git adapter, keyed by the method that returns each. */
 export interface FakeGitAnswers {
+  findCommonDir?: GitAnswer<string>;
   findMergeBase?: GitAnswer<string>;
   findTopLevel?: GitAnswer<string>;
   listChangedFiles?: GitAnswer<string[]>;
@@ -15,6 +16,7 @@ export interface FakeGitAnswers {
  */
 export function makeFakeGit(answers: FakeGitAnswers = {}): KbGit {
   return {
+    findCommonDir: () => answers.findCommonDir ?? NOT_A_REPOSITORY,
     findMergeBase: () => answers.findMergeBase ?? NOT_A_REPOSITORY,
     findTopLevel: () => answers.findTopLevel ?? NOT_A_REPOSITORY,
     listChangedFiles: () => answers.listChangedFiles ?? { ok: true, value: [] },

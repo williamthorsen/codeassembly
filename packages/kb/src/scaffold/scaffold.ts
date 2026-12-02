@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import type { KbDeclaration } from '../config/config-schema.ts';
+import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import { CANONICAL_DIRECTORIES, CANONICAL_FILES } from './canonical-set.ts';
@@ -25,18 +25,20 @@ export interface ScaffoldEntry {
  * store's once written and is never replaced. Directories are ensured either way, since a directory does not have any
  * content to replace.
  *
- * A `declaration` is written into a `.kb/config.yaml` that this call creates.
+ * `name` is the store's name, which the `.agents/preferences.yaml` seed declares as the project slug. A `declaration`
+ * is written into a `.kb/config.yaml` that this call creates, and its `scope` into a `README.md` that it creates.
  *
  * The function asserts nothing about the store: A caller that requires one to exist, or requires one not to, checks
  * that itself.
  */
 export async function scaffold(input: {
   storePath: string;
+  name: string;
   force?: boolean;
-  declaration?: KbDeclaration;
+  declaration?: KbDeclaredKeys;
 }): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
-  const seedInput = { declaration: input.declaration ?? {} };
+  const seedInput = { name: input.name, declaration: input.declaration ?? {} };
   const entries: ScaffoldEntry[] = [];
 
   for (const file of CANONICAL_FILES) {

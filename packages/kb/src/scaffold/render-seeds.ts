@@ -1,6 +1,7 @@
 import { stringify } from 'yaml';
 
 import { defaultKbConfig, type KbDeclaredKeys } from '../config/config-schema.ts';
+import { CLAUDE_MEMORY_FILE } from '../layout/index.ts';
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
@@ -123,6 +124,12 @@ jobs:
 `;
 }
 
+/** Renders `.claude/CLAUDE.md`: an import of the repository-root `AGENTS.md`, resolved from the file's own directory. */
+export function renderClaudeMemorySeed(): string {
+  const depth = CLAUDE_MEMORY_FILE.split('/').length - 1;
+  return `# CLAUDE.md\n\n@${'../'.repeat(depth)}AGENTS.md\n`;
+}
+
 /**
  * Renders `.kb/config.yaml`: the declared keys of `declaration`, when there are any, as live keys, followed by a
  * commented stub whose example values are the live `defaultKbConfig`.
@@ -160,10 +167,29 @@ remotes:
 `;
 }
 
+/**
+ * Renders `.agents/preferences.yaml`: the project slug, which the agent skills use to place their artifacts, and the
+ * `#` with which they render a GitHub issue reference.
+ */
+export function renderPreferencesSeed(input: { name: string }): string {
+  const preferences = { project: { slug: input.name, ticket_ref_prefix: '#' } };
+  return `# yaml-language-server: $schema=${PREFERENCES_SCHEMA_URL}\n${stringify(preferences)}`;
+}
+
 /** Renders `.prettierrc.yaml`: the canonical formatting option under a header explaining why it is set. */
 export function renderPrettierSeed(): string {
   return `${PRETTIER_HEADER}${stringify(canonicalPrettierConfig)}`;
 }
+
+/** Renders `README.md`: a title from the store's name and the scope that it declares, if any. */
+export function renderReadmeSeed(input: { name: string; declaration?: KbDeclaredKeys }): string {
+  const scope = input.declaration?.scope === undefined ? '' : `${input.declaration.scope}\n\n`;
+  return `# ${input.name}\n\n${scope}A knowledge base managed with [kb](${KB_PACKAGE_URL}).\n`;
+}
+
+/** The JSON schema of `.agents/preferences.yaml`, published by the guidance library that reads the file. */
+export const PREFERENCES_SCHEMA_URL =
+  'https://github.com/williamthorsen/codeassembly-guidance/raw/main/packages/guidance/src/schemas/preferences.v1.json';
 
 /**
  * The `owner/name` of the repository that holds the hooks and CI that every store shares. It must stay public, so that
@@ -173,6 +199,9 @@ export const SHARED_CHECKS_REPO = 'williamthorsen/codeassembly';
 
 /** The clone URL of {@link SHARED_CHECKS_REPO}. */
 export const SHARED_CHECKS_REPO_URL = `https://github.com/${SHARED_CHECKS_REPO}`;
+
+/** The kb package's page in {@link SHARED_CHECKS_REPO}, which a store's README links. */
+export const KB_PACKAGE_URL = `${SHARED_CHECKS_REPO_URL}/tree/main/packages/kb`;
 
 /** The ref of {@link SHARED_CHECKS_REPO} from which every store loads the shared hooks and CI. */
 export const SHARED_CHECKS_REF = 'main';

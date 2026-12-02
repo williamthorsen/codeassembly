@@ -2,22 +2,28 @@ import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import {
   ALIASES_FILE,
   CI_WORKFLOW_FILE,
+  CLAUDE_MEMORY_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
   LEFTHOOK_FILE,
+  PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
+  README_FILE,
 } from '../layout/index.ts';
 import {
   renderAliasesSeed,
   renderCiWorkflowSeed,
+  renderClaudeMemorySeed,
   renderConfigSeed,
   renderEditorconfigSeed,
   renderGitignoreSeed,
   renderLefthookSeed,
+  renderPreferencesSeed,
   renderPrettierSeed,
+  renderReadmeSeed,
 } from './render-seeds.ts';
 
 // The canonical set: what a store contains regardless of when it was created. `kb create`, `kb scaffold`, and the kb
@@ -33,8 +39,9 @@ import {
  */
 export type CanonicalFileOwnership = 'managed' | 'seeded';
 
-/** What a seed renderer may draw on: the keys that the store's `.kb/config.yaml` declares. */
+/** What a seed renderer may draw on: the store's name and the keys that its `.kb/config.yaml` declares. */
 export interface SeedInput {
+  name: string;
   declaration?: KbDeclaredKeys;
 }
 
@@ -55,4 +62,7 @@ export const CANONICAL_FILES: readonly CanonicalFile[] = [
   { path: PRETTIER_CONFIG_FILE, ownership: 'managed', render: renderPrettierSeed },
   { path: LEFTHOOK_FILE, ownership: 'managed', render: renderLefthookSeed },
   { path: CI_WORKFLOW_FILE, ownership: 'managed', render: renderCiWorkflowSeed },
+  { path: PREFERENCES_FILE, ownership: 'seeded', render: renderPreferencesSeed },
+  { path: CLAUDE_MEMORY_FILE, ownership: 'seeded', render: renderClaudeMemorySeed },
+  { path: README_FILE, ownership: 'seeded', render: renderReadmeSeed },
 ];

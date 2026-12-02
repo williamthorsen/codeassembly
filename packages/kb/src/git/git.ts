@@ -10,6 +10,11 @@ export type GitAnswer<T> = { ok: true; value: T } | { ok: false; message: string
 
 /** The git queries that kb makes, each returning parsed values. */
 export interface KbGit {
+  /**
+   * Returns the absolute path of the git directory shared by every worktree of the repository containing `cwd`: the
+   * main worktree's `.git` for a non-bare repository.
+   */
+  findCommonDir(input: { cwd: string }): GitAnswer<string>;
   /** Returns the merge base of `ref` and `HEAD` in the repository containing `cwd`. */
   findMergeBase(input: { cwd: string; ref: string }): GitAnswer<string>;
   /** Returns the root of the working tree containing `cwd`, symlinks resolved. */
@@ -36,6 +41,7 @@ export interface KbGit {
 
 /** The adapter that runs git. */
 export const realGit: KbGit = {
+  findCommonDir,
   findMergeBase,
   findTopLevel,
   listChangedFiles,
@@ -53,6 +59,12 @@ function extractGitErrorMessage(error: unknown): string {
     return error['stderr'].trim();
   }
   return describeError(error);
+}
+
+/** Runs `git rev-parse --git-common-dir`, asking for an absolute path. */
+function findCommonDir(input: { cwd: string }): GitAnswer<string> {
+  const answer = runGit({ cwd: input.cwd, args: ['rev-parse', '--path-format=absolute', '--git-common-dir'] });
+  return mapAnswer(answer, (stdout) => stdout.trim());
 }
 
 /** Runs `git merge-base <ref> HEAD`. */

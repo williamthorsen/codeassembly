@@ -16,17 +16,52 @@ import {
   canonicalPrettierConfig,
   renderAliasesSeed,
   renderCiWorkflowSeed,
+  renderClaudeMemorySeed,
   renderConfigSeed,
   renderEditorconfigSeed,
   renderGitignoreSeed,
   renderLefthookSeed,
+  renderPreferencesSeed,
   renderPrettierSeed,
+  renderReadmeSeed,
   SHARED_CHECKS_REF,
   SHARED_CHECKS_REPO,
   SHARED_CHECKS_REPO_URL,
   SHARED_CI_WORKFLOW_PATH,
   SHARED_HOOKS_CONFIG_PATH,
 } from '../render-seeds.ts';
+
+describe(renderClaudeMemorySeed, () => {
+  it('imports the repository-root AGENTS.md from the .claude/ directory', () => {
+    expect(renderClaudeMemorySeed()).toContain('\n@../AGENTS.md\n');
+  });
+});
+
+describe(renderPreferencesSeed, () => {
+  it('declares the store name as the project slug with a # ticket prefix', () => {
+    expect(parse(renderPreferencesSeed({ name: 'notes-kb' }))).toEqual({
+      project: { slug: 'notes-kb', ticket_ref_prefix: '#' },
+    });
+  });
+
+  it('quotes a name that YAML would otherwise misread', () => {
+    expect(parse(renderPreferencesSeed({ name: 'yes: #1' }))).toEqual({
+      project: { slug: 'yes: #1', ticket_ref_prefix: '#' },
+    });
+  });
+});
+
+describe(renderReadmeSeed, () => {
+  it('titles the README with the store name and states the declared scope', () => {
+    const readme = renderReadmeSeed({ name: 'notes-kb', declaration: { scope: 'Notes on cooking.' } });
+
+    expect(readme).toMatch(/^# notes-kb\n\nNotes on cooking\.\n\n/);
+  });
+
+  it('omits the scope paragraph when the store declares none', () => {
+    expect(renderReadmeSeed({ name: 'notes-kb' })).toMatch(/^# notes-kb\n\nA knowledge base managed with \[kb\]/);
+  });
+});
 
 describe(renderConfigSeed, () => {
   it('produces a fully-commented config that loads back to the default config', async () => {

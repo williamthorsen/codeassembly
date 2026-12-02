@@ -1,6 +1,12 @@
+import { basename, dirname } from 'node:path';
+
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
+import type { KbDeclaredKeys } from '../../config/config-schema.ts';
+import { isKbLoaderError } from '../../config/kb-loader-error.ts';
+import { loadKbConfig } from '../../config/load-config.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
+import { type KbGit, realGit } from '../../git/git.ts';
 import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
 import type { StoreRef } from '../format.ts';
@@ -59,6 +65,7 @@ Exit codes:
 export async function runScaffold(input: {
   argv: readonly string[];
   cwd: string;
+  git?: KbGit;
   home?: string;
 }): Promise<CommandOutput> {
   let options: ScaffoldOptions;
@@ -90,7 +97,12 @@ export async function runScaffold(input: {
     return buildRefusal(`no ${KB_DIR}/ directory at ${store.path}; run "kb create" to make a store there`);
   }
 
-  const entries = await scaffold({ storePath: store.path, force: options.force });
+  const entries = await scaffold({
+    storePath: store.path,
+    name: store.name ?? resolveRepositoryName({ storePath: store.path, git: input.git ?? realGit }),
+    force: options.force,
+    declaration: await readDeclaredScope(store.path),
+  });
   return { exitCode: 0, stdout: formatScaffolded(store, entries), stderr: '' };
 }
 
@@ -149,6 +161,29 @@ const ACTION_WIDTH = 8;
 /** Builds a refusal `CommandOutput` (exit 2) from a message naming the ground for it. */
 function buildRefusal(message: string): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb scaffold: ${message}\n` };
+}
+
+/** Reads the `scope` that a store's `.kb/config.yaml` declares; a config that is absent or doesn't load has none. */
+async function readDeclaredScope(storePath: string): Promise<KbDeclaredKeys> {
+  try {
+    const { scope } = await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
+    return scope === undefined ? {} : { scope };
+  } catch (error) {
+    if (isKbLoaderError(error)) return {};
+    throw error;
+  }
+}
+
+/**
+ * Names an unregistered store after its repository's main worktree, so that a run from a linked worktree doesn't take
+ * the worktree's directory name. Outside a non-bare repository, the store's own directory name serves.
+ */
+function resolveRepositoryName(input: { storePath: string; git: KbGit }): string {
+  const commonDir = input.git.findCommonDir({ cwd: input.storePath });
+  if (commonDir.ok && basename(commonDir.value) === '.git') {
+    return basename(dirname(commonDir.value));
+  }
+  return basename(input.storePath);
 }
 
 /** Builds a human summary naming the store and what the scaffold did about each canonical path. */

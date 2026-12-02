@@ -7,13 +7,16 @@ import { pathExists } from '../../filesystem/exists.ts';
 import {
   ALIASES_FILE,
   CI_WORKFLOW_FILE,
+  CLAUDE_MEMORY_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
   LEFTHOOK_FILE,
+  PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
+  README_FILE,
   resolveKbDir,
 } from '../../layout/index.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
@@ -21,11 +24,13 @@ import { CANONICAL_FILES } from '../canonical-set.ts';
 import { renderConfigSeed } from '../render-seeds.ts';
 import { scaffold } from '../scaffold.ts';
 
+const STORE_NAME = 'notes';
+
 describe(scaffold, () => {
   it('writes every canonical path into an empty directory', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 
-    const entries = await scaffold({ storePath });
+    const entries = await scaffold({ storePath, name: STORE_NAME });
 
     expect(entries).toEqual([
       { path: EDITORCONFIG_FILE, action: 'created' },
@@ -35,6 +40,9 @@ describe(scaffold, () => {
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
       { path: LEFTHOOK_FILE, action: 'created' },
       { path: CI_WORKFLOW_FILE, action: 'created' },
+      { path: PREFERENCES_FILE, action: 'created' },
+      { path: CLAUDE_MEMORY_FILE, action: 'created' },
+      { path: README_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
     ]);
@@ -46,6 +54,9 @@ describe(scaffold, () => {
       PRETTIER_CONFIG_FILE,
       LEFTHOOK_FILE,
       CI_WORKFLOW_FILE,
+      PREFERENCES_FILE,
+      CLAUDE_MEMORY_FILE,
+      README_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
     ]) {
@@ -56,7 +67,7 @@ describe(scaffold, () => {
   it('creates the .kb/ directory that contains the seed files', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 
-    await scaffold({ storePath });
+    await scaffold({ storePath, name: STORE_NAME });
 
     expect(await pathExists(resolveKbDir(storePath))).toBe(true);
   });
@@ -64,7 +75,7 @@ describe(scaffold, () => {
   it('writes only what a partially-populated store lacks', async () => {
     const storePath = await makeStoreWithConfig('targets: []\n');
 
-    const entries = await scaffold({ storePath });
+    const entries = await scaffold({ storePath, name: STORE_NAME });
 
     expect(entries).toEqual([
       { path: EDITORCONFIG_FILE, action: 'created' },
@@ -74,6 +85,9 @@ describe(scaffold, () => {
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
       { path: LEFTHOOK_FILE, action: 'created' },
       { path: CI_WORKFLOW_FILE, action: 'created' },
+      { path: PREFERENCES_FILE, action: 'created' },
+      { path: CLAUDE_MEMORY_FILE, action: 'created' },
+      { path: README_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
     ]);
@@ -82,7 +96,7 @@ describe(scaffold, () => {
   it('leaves the content of an existing file untouched', async () => {
     const storePath = await makeStoreWithConfig('targets: []\n');
 
-    await scaffold({ storePath });
+    await scaffold({ storePath, name: STORE_NAME });
 
     expect(await readFile(join(storePath, CONFIG_FILE), 'utf8')).toBe('targets: []\n');
   });
@@ -95,11 +109,11 @@ describe(scaffold, () => {
       await writeFile(join(storePath, file.path), 'stale\n', 'utf8');
     }
 
-    const entries = await scaffold({ storePath, force: true });
+    const entries = await scaffold({ storePath, name: STORE_NAME, force: true });
 
     for (const file of managed) {
       expect(entries).toContainEqual({ path: file.path, action: 'replaced' });
-      expect(await readFile(join(storePath, file.path), 'utf8')).toBe(file.render({}));
+      expect(await readFile(join(storePath, file.path), 'utf8')).toBe(file.render({ name: STORE_NAME }));
     }
   });
 
@@ -107,7 +121,7 @@ describe(scaffold, () => {
     const storePath = await makeStoreWithConfig('scope: Kb notes.\nvisibility: private\n');
     await writeFile(join(storePath, ALIASES_FILE), 'aliases:\n  typescript: [ts]\n', 'utf8');
 
-    const entries = await scaffold({ storePath, force: true });
+    const entries = await scaffold({ storePath, name: STORE_NAME, force: true });
 
     expect(entries).toContainEqual({ path: CONFIG_FILE, action: 'present' });
     expect(entries).toContainEqual({ path: ALIASES_FILE, action: 'present' });
@@ -119,7 +133,7 @@ describe(scaffold, () => {
     const storePath = await makeTempDir('kb-scaffold-');
     await mkdir(join(storePath, EVENTS_DIR), { recursive: true });
 
-    const entries = await scaffold({ storePath, force: true });
+    const entries = await scaffold({ storePath, name: STORE_NAME, force: true });
 
     expect(entries.filter((entry) => entry.path.endsWith('/'))).toEqual([
       { path: `${CONTENT_DIR}/`, action: 'present' },
@@ -130,7 +144,7 @@ describe(scaffold, () => {
   it('writes a declaration into the config seed', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 
-    await scaffold({ storePath, declaration: { scope: 'Cooking.', kind: 'domain' } });
+    await scaffold({ storePath, name: STORE_NAME, declaration: { scope: 'Cooking.', kind: 'domain' } });
 
     const config = await readFile(join(storePath, CONFIG_FILE), 'utf8');
     expect(config).toBe(renderConfigSeed({ declaration: { scope: 'Cooking.', kind: 'domain' } }));
@@ -139,8 +153,8 @@ describe(scaffold, () => {
   it('reports every path as present on a second run', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 
-    await scaffold({ storePath });
-    const entries = await scaffold({ storePath });
+    await scaffold({ storePath, name: STORE_NAME });
+    const entries = await scaffold({ storePath, name: STORE_NAME });
 
     expect(entries).not.toHaveLength(0);
     expect(entries.filter((entry) => entry.action !== 'present')).toEqual([]);
