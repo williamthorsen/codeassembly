@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Knowledge-base checks
+
+# The checks that every knowledge base runs before a merge. A knowledge base calls this workflow from the
+# `.github/workflows/code-quality.yaml` stub that `kb scaffold` writes. `packages/kb/lefthook/kb-hooks.yml` runs the
+# same checks as git hooks and must pin the same versions of `prettier` and `@williamthorsen/kb`.
+
+on:
+  workflow_call: {}
+
+jobs:
+  checks:
+    # A value that opens with [, {, or " is JSON, as workflows that read CI_RUNS_ON with fromJSON expect; any other
+    # value is a single runner label.
+    runs-on: ${{ fromJSON((startsWith(vars.CI_RUNS_ON || 'ubuntu-latest', '[') || startsWith(vars.CI_RUNS_ON || 'ubuntu-latest', '{') || startsWith(vars.CI_RUNS_ON || 'ubuntu-latest', '"')) && (vars.CI_RUNS_ON || 'ubuntu-latest') || toJSON(vars.CI_RUNS_ON || 'ubuntu-latest')) }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check formatting
+        run: npx --yes prettier@3.10.1 --check .
+
+      - name: Check notes
+        run: npx --yes @williamthorsen/kb@0.13.0 check

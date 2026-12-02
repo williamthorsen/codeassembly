@@ -7,11 +7,13 @@ import { describe, expect, it } from 'vitest';
 import { pathExists } from '../../filesystem/exists.ts';
 import {
   ALIASES_FILE,
+  CI_WORKFLOW_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
+  LEFTHOOK_FILE,
   PRETTIER_CONFIG_FILE,
 } from '../../layout/index.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
@@ -32,6 +34,8 @@ describe('kb scaffold', () => {
       CONFIG_FILE,
       ALIASES_FILE,
       PRETTIER_CONFIG_FILE,
+      LEFTHOOK_FILE,
+      CI_WORKFLOW_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
     ]) {
@@ -51,6 +55,8 @@ describe('kb scaffold', () => {
         `  present  ${CONFIG_FILE}\n` +
         `  created  ${ALIASES_FILE}\n` +
         `  created  ${PRETTIER_CONFIG_FILE}\n` +
+        `  created  ${LEFTHOOK_FILE}\n` +
+        `  created  ${CI_WORKFLOW_FILE}\n` +
         `  created  ${CONTENT_DIR}/\n` +
         `  created  ${EVENTS_DIR}/\n`,
     );

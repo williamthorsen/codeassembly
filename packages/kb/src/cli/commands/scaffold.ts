@@ -16,14 +16,23 @@ left untouched unless --force is given.
 
 Writes:
   .editorconfig          editor and formatter settings (width, indent, line endings)
+  .github/workflows/code-quality.yaml
+                         CI stub that calls the shared knowledge-base checks
   .gitignore             untracked paths (Obsidian, OS, and local-only files)
   .kb/config.yaml        check configuration (commented; defaults apply)
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)
   content/, content/events/
+  lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
 
 .kb/taxonomy.yaml is not part of this set: "kb taxonomy init" derives it from
 the notes that the store already contains. Use "kb create" to make a new store.
+
+lefthook.yml and code-quality.yaml run the checks that every store shares from
+williamthorsen/codeassembly, so a version bump there reaches every store. To
+adopt them, move any hook of the store's own into lefthook-local.yml and any CI
+job into a workflow file of its own, run "kb scaffold --force", then run
+"lefthook install" in each clone.
 
 Options:
   --force       Replace an existing canonical file with a fresh seed, keeping

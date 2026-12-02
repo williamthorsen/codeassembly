@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { pathExists } from '../../filesystem/exists.ts';
 import {
   ALIASES_FILE,
+  CI_WORKFLOW_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
+  LEFTHOOK_FILE,
   PRETTIER_CONFIG_FILE,
   resolveKbDir,
 } from '../../layout/index.ts';
@@ -30,6 +32,8 @@ describe(scaffold, () => {
       { path: CONFIG_FILE, action: 'created' },
       { path: ALIASES_FILE, action: 'created' },
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
+      { path: LEFTHOOK_FILE, action: 'created' },
+      { path: CI_WORKFLOW_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
     ]);
@@ -39,6 +43,8 @@ describe(scaffold, () => {
       CONFIG_FILE,
       ALIASES_FILE,
       PRETTIER_CONFIG_FILE,
+      LEFTHOOK_FILE,
+      CI_WORKFLOW_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
     ]) {
@@ -65,6 +71,8 @@ describe(scaffold, () => {
       { path: CONFIG_FILE, action: 'present' },
       { path: ALIASES_FILE, action: 'created' },
       { path: PRETTIER_CONFIG_FILE, action: 'created' },
+      { path: LEFTHOOK_FILE, action: 'created' },
+      { path: CI_WORKFLOW_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
     ]);

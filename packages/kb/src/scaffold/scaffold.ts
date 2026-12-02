@@ -8,19 +8,23 @@ import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import {
   ALIASES_FILE,
+  CI_WORKFLOW_FILE,
   CONFIG_FILE,
   CONTENT_DIR,
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
+  LEFTHOOK_FILE,
   PRETTIER_CONFIG_FILE,
   resolveKbDir,
 } from '../layout/index.ts';
 import {
   renderAliasesSeed,
+  renderCiWorkflowSeed,
   renderConfigSeed,
   renderEditorconfigSeed,
   renderGitignoreSeed,
+  renderLefthookSeed,
   renderPrettierSeed,
 } from './render-seeds.ts';
 
@@ -66,7 +70,7 @@ export async function scaffold(input: {
       entries.push({ path: file.path, action: 'present' });
       continue;
     }
-    // A canonical file's parent is the store root or `.kb/`, and a store that is being created may have neither yet.
+    // A store that is being created, or one that predates a canonical file, may lack the file's parent directory.
     await mkdir(dirname(absolutePath), { recursive: true });
     await writeAtomic(absolutePath, file.render(seedInput));
     entries.push({ path: file.path, action: exists ? 'replaced' : 'created' });
@@ -113,6 +117,8 @@ const CANONICAL_FILES: readonly { path: string; render: (input: { declaration?: 
   { path: CONFIG_FILE, render: renderConfigSeed },
   { path: ALIASES_FILE, render: renderAliasesSeed },
   { path: PRETTIER_CONFIG_FILE, render: renderPrettierSeed },
+  { path: LEFTHOOK_FILE, render: renderLefthookSeed },
+  { path: CI_WORKFLOW_FILE, render: renderCiWorkflowSeed },
 ];
 
 // endregion | Helpers

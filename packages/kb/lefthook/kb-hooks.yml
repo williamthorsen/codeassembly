@@ -1,0 +1,17 @@
+# The git hooks that every knowledge base runs. A knowledge base loads this file through the `remotes` entry of the
+# `lefthook.yml` stub that `kb scaffold` writes. `.github/workflows/kb-checks.yaml` runs the same checks in CI and must
+# pin the same versions of `prettier` and `@williamthorsen/kb`.
+
+pre-commit:
+  commands:
+    format:
+      run: npx --yes prettier@3.10.1 --write --log-level warn --ignore-unknown {staged_files}
+      stage_fixed: true
+
+pre-push:
+  parallel: true
+  commands:
+    format:
+      run: npx --yes prettier@3.10.1 --check .
+    notes:
+      run: npx --yes @williamthorsen/kb@0.13.0 check

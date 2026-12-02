@@ -1,5 +1,5 @@
 import { rm, rmdir } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, posix, resolve } from 'node:path';
 
 import type { KbDeclaration } from '../config/config-schema.ts';
 import { loadKbRegistry } from '../discovery/load-registry.ts';
@@ -118,20 +118,23 @@ function nameRegisteredMessage(name: string, registryPath: string): string {
 }
 
 /**
- * Removes the store-relative paths that {@link writeCanonicalSet} reported as created, then `.kb/`, which the
- * `kb-exists` precondition proved absent. Directories go deepest first and only when empty, so content that another
- * writer put there survives.
+ * Removes the store-relative paths that {@link writeCanonicalSet} reported as created, then the parent directories of
+ * the removed files, among them `.kb/`, which the `kb-exists` precondition proved absent. Directories go deepest first
+ * and only when empty, so content that another writer put there survives.
  */
 async function removeCreatedSet(storePath: string, created: readonly string[]): Promise<void> {
-  const directories = [`${KB_DIR}/`];
+  const directories = new Set([`${KB_DIR}/`]);
   for (const path of created) {
     if (path.endsWith('/')) {
-      directories.push(path);
-    } else {
-      await rm(join(storePath, path), { force: true });
+      directories.add(path);
+      continue;
+    }
+    await rm(join(storePath, path), { force: true });
+    for (let parent = posix.dirname(path); parent !== '.'; parent = posix.dirname(parent)) {
+      directories.add(`${parent}/`);
     }
   }
-  const deepestFirst = directories.toSorted((left, right) => right.length - left.length);
+  const deepestFirst = [...directories].toSorted((left, right) => right.length - left.length);
   for (const path of deepestFirst) {
     await removeEmptyDirectory(join(storePath, path));
   }
