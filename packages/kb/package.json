@@ -84,12 +84,16 @@
     "kb": "bin/kb.js"
   },
   "files": [
+    ".readyup/kits/*.js",
+    ".readyup/manifest.json",
     "bin",
     "dist",
     "CHANGELOG.md",
     ".meta/changelog.json"
   ],
   "scripts": {
+    "build:post": "rdy compile",
+    "build:pre": "rdy verify",
     "prepublishOnly": "nmr build"
   },
   "dependencies": {
@@ -103,8 +107,10 @@
     "@types/node": "catalog:",
     "@types/picomatch": "4.0.3",
     "@williamthorsen/toolbelt.testing": "catalog:",
+    "esbuild": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
+    "readyup": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {
