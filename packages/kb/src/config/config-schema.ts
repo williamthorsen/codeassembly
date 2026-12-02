@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** Matches a GitHub repository written as `owner/name`, the form that `gh --repo` takes. */
 export const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
+/** Schema for a GitHub repository written as `owner/name`. */
+export const repoSchema = z.string().regex(REPO_PATTERN, 'repo must be a GitHub repository in the form owner/name');
+
 /**
  * The on-disk `.kb/config.yaml` shape. Every field is optional so that a file may override only the key that it cares
  * about; an absent field falls back to the `defaultKbConfig` of `default-config.ts`.
@@ -13,7 +16,7 @@ export const configFileShape = z.object({
   visibility: z.enum(['private', 'shared']).optional(),
   scope: z.string().trim().min(1, 'scope must not be empty').optional(),
   kind: z.enum(['domain', 'project']).optional(),
-  repo: z.string().regex(REPO_PATTERN, 'repo must be a GitHub repository in the form owner/name').optional(),
+  repo: repoSchema.optional(),
 });
 
 /**

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { REPO_PATTERN } from '../config/config-schema.ts';
+import { repoSchema } from '../config/config-schema.ts';
 
 /** Schema for a single KB entry as written in `kb.yaml`. */
 export const kbRegistryFileEntrySchema = z.object({
@@ -8,7 +8,7 @@ export const kbRegistryFileEntrySchema = z.object({
   description: z.string().optional(),
   in_default_scope: z.boolean().optional(),
   readonly: z.boolean().optional(),
-  repo: z.string().regex(REPO_PATTERN, 'repo must be a GitHub repository in the form owner/name').optional(),
+  repo: repoSchema.optional(),
 });
 
 /** Schema for the full `kb.yaml` file. */
