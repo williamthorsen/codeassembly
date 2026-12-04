@@ -338,6 +338,9 @@ importers:
       elkjs:
         specifier: 0.12.2
         version: 0.12.2
+      srvx:
+        specifier: 1.0.8
+        version: 1.0.8
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -3437,6 +3440,11 @@ packages:
 
   split@1.0.1:
     resolution: {integrity: sha512-mTyOoPbrivtXnwnIxZRFYRrPNtEFKlpB2fvjSnCQUiAA6qAZzqwna5envK4uk6OIeP17CsdF3rSBGYVBsU0Tkg==}
+
+  srvx@1.0.8:
+    resolution: {integrity: sha512-ngFS/J6St4PJfHRHGjr78xkPPtbyXtdMOLNE4x/XZunEK3OhV7aGUWMHf9WTUEy6wm1U0W4okkd82ZFFWRVQTw==}
+    engines: {node: '>=20.16.0'}
+    hasBin: true
 
   stable-hash-x@0.2.0:
     resolution: {integrity: sha512-o3yWv49B/o4QZk5ZcsALc6t0+eCelPc44zZsLtCQnZPDwFpDYSWcDnrv2TtMmMbQ7uKo3J0HTURCqckw23czNQ==}
@@ -6848,6 +6856,8 @@ snapshots:
   split@1.0.1:
     dependencies:
       through: 2.3.8
+
+  srvx@1.0.8: {}
 
   stable-hash-x@0.2.0: {}
 
