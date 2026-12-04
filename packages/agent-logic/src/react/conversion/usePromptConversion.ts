@@ -1,3 +1,4 @@
+import { describeError } from '@williamthorsen/toolbelt.errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ConversionClient, ConversionOutcome } from '../../client/create-conversion-client.ts';
@@ -197,18 +198,22 @@ export function usePromptConversion(
       const current: Session = { id, base, controller: new AbortController() };
       session.current = current;
       const outcomes = client.watch(id, { signal: current.controller.signal });
-      for await (const outcome of outcomes) {
-        if (session.current !== current) return;
-        const settled = findSettled(outcome);
-        if (settled !== undefined) {
-          end(current, settled);
-          return;
-        }
-        if (!outcome.ok || outcome.conversion.status !== 'running') continue;
+      try {
+        for await (const outcome of outcomes) {
+          if (session.current !== current) return;
+          const settled = findSettled(outcome);
+          if (settled !== undefined) {
+            end(current, settled);
+            return;
+          }
+          if (!outcome.ok || outcome.conversion.status !== 'running') continue;
 
-        memory.reportStatus(fileName, 'running');
-        current.base = dropLastExtension(outcome.conversion.name);
-        setState({ status: 'running', base: current.base, startedAt: outcome.conversion.startedAt });
+          memory.reportStatus(fileName, 'running');
+          current.base = dropLastExtension(outcome.conversion.name);
+          setState({ status: 'running', base: current.base, startedAt: outcome.conversion.startedAt });
+        }
+      } catch (error) {
+        end(current, buildFailedOutcome(error));
       }
     },
     [client, end, fileName, memory],
@@ -240,8 +245,7 @@ export function usePromptConversion(
       try {
         outcome = await client.start({ prompt: promptText, name: `${base}.md` });
       } catch (error) {
-        memory.clearStarting(fileName);
-        throw error;
+        outcome = buildFailedOutcome(error);
       }
       if (!outcome.ok) {
         memory.clearStarting(fileName);
@@ -276,7 +280,12 @@ export function usePromptConversion(
     const current = session.current;
     if (current === undefined) return;
     void (async () => {
-      const outcome = await client.cancel(current.id);
+      let outcome: ConversionOutcome;
+      try {
+        outcome = await client.cancel(current.id);
+      } catch (error) {
+        outcome = buildFailedOutcome(error);
+      }
       if (!outcome.ok && outcome.reason === 'failed') {
         // Keep following: the conversion still runs.
         const messages = outcome.problems.map(({ message }) => message).join(' ');
@@ -318,6 +327,11 @@ interface Session {
 
 /** An outcome that ends the watch: a conversion that ended, or a failure to read it. */
 type SettledOutcome = Exclude<ConversionOutcome, { ok: true }> | { ok: true; conversion: EndedConversionState };
+
+/** Returns the outcome of a client call that threw, as a failure that names the error. */
+function buildFailedOutcome(error: unknown): Extract<ConversionOutcome, { ok: false }> {
+  return { ok: false, reason: 'failed', problems: [{ path: '', message: describeError(error) }] };
+}
 
 /** Returns the outcome when it ends the watch, or `undefined` while the conversion runs. */
 function findSettled(outcome: ConversionOutcome): SettledOutcome | undefined {

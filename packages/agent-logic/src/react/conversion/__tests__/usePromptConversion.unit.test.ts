@@ -82,6 +82,46 @@ describe(usePromptConversion, () => {
     expect(memory.read('review.md')).toBeUndefined();
   });
 
+  it('reports a start request that rejects as a failed start', async () => {
+    const { client, memory, result, announce, record } = renderConversion();
+    vi.spyOn(client, 'start').mockRejectedValue(new Error('The network is down.'));
+
+    act(() => result.current.convert());
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport('The network is down.')));
+    expect(announce).toHaveBeenCalledWith('The conversion of review failed.');
+    expect(memory.isActive('review.md')).toBe(false);
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'conversion-ended', data: expect.objectContaining({ outcome: 'not-started' }) }),
+    );
+  });
+
+  it('reports a watch that rejects as a failed read, and keeps the conversion for a reload', async () => {
+    const { client, memory, result } = renderConversion();
+    // eslint-disable-next-line require-yield -- the watch rejects before it yields.
+    vi.spyOn(client, 'watch').mockImplementation(async function* () {
+      await Promise.resolve();
+      throw new Error('The network is down.');
+    });
+
+    act(() => result.current.convert());
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport('The network is down.')));
+    expect(memory.read('review.md')).toBe('conversion-1');
+  });
+
+  it('keeps following a conversion whose cancel request rejects, and announces why', async () => {
+    const { client, result, announce } = await renderRunning();
+    vi.spyOn(client, 'cancel').mockRejectedValue(new Error('The network is down.'));
+
+    act(() => result.current.cancel());
+
+    await waitFor(() =>
+      expect(announce).toHaveBeenLastCalledWith('The conversion of review was not cancelled. The network is down.'),
+    );
+    expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT });
+  });
+
   it('writes a loaded conversion as the chart and forgets it', async () => {
     const { client, memory, result, onLoaded } = await renderRunning();
 
