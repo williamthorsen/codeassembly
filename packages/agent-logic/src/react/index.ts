@@ -33,6 +33,7 @@ export * from './hooks/useStoredFiles.ts';
 export * from './hooks/useUnknownExample.ts';
 export * from './inspector/Inspector.tsx';
 export * from './messages/Messages.tsx';
+export * from './prompt-kind/prompt-kind.ts';
 export * from './slots.ts';
 export * from './source/PromptKey.tsx';
 export * from './source/PromptPane.tsx';
