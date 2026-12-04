@@ -1,4 +1,12 @@
-/** `./client` entry: the browser client of the conversion routes that `./server`'s handler serves. */
+/**
+ * `./client` entry: the browser client of the conversion routes that `./server`'s handler serves, the reader of the
+ * agent that the dev server names, and the defaults of the dev server's conversions.
+ */
+export {
+  CONVERSION_AGENT_META_NAME,
+  DEFAULT_CONVERSION_TIMEOUT_MS,
+  DEFAULT_CONVERSIONS_PATH,
+} from '../conversion-protocol/conversion-agent.ts';
 export type {
   ConversionResult,
   ConversionState,
@@ -11,3 +19,4 @@ export {
   type ConversionOutcome,
   createConversionClient,
 } from './create-conversion-client.ts';
+export { readConversionAgent } from './read-conversion-agent.ts';
