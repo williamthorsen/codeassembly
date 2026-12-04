@@ -8,6 +8,6 @@ import { CONVERSION_AGENT_META_NAME } from '../conversion-protocol/conversion-ag
  * @experimental
  */
 export function readConversionAgent(root: ParentNode = globalThis.document): string | undefined {
-  const content = root.querySelector(`meta[name="${CONVERSION_AGENT_META_NAME}"]`)?.getAttribute('content');
+  const content = root.querySelector(`meta[name="${CSS.escape(CONVERSION_AGENT_META_NAME)}"]`)?.getAttribute('content');
   return content === null || content === undefined || content === '' ? undefined : content;
 }
