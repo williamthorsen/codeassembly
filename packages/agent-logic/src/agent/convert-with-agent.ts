@@ -3,7 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { McpServer } from '@modelcontextprotocol/server';
-import { type AgentProfile, AgentRunError, type RunEvent, runPrompt } from '@williamthorsen/toolbelt.acp/proposed';
+import {
+  type AgentProfile,
+  AgentRunError,
+  type PermissionPolicy,
+  type PermissionVerdict,
+  type RunEvent,
+  runPrompt,
+} from '@williamthorsen/toolbelt.acp/proposed';
 import { z } from 'zod';
 
 import { CHECK_COVERAGE_DESCRIPTION, SUBMIT_DRAFT_DESCRIPTION } from '../conversion-session/conversion-tools.ts';
@@ -16,6 +23,9 @@ import { CONVERSION_INSTRUCTIONS } from '../instructions/conversion-instructions
 /** The name of the MCP server through which the agent reaches the conversion's tools. */
 export const CONVERSION_SERVER_NAME = 'agent_logic';
 
+/** The names under which the conversion's server registers its tools. */
+const CONVERSION_TOOL_NAMES = { checkCoverage: 'check_coverage', submitDraft: 'submit_draft' } as const;
+
 /** The JSON-RPC error code with which ACP reports that the agent requires authentication. */
 const AUTH_REQUIRED_CODE = -32_000;
 
@@ -25,7 +35,7 @@ export interface ConvertWithAgentOptions {
   readonly prompt: string;
   /** The prompt's file name, from which the config's root id derives. */
   readonly name: string;
-  /** The agent profile, which must define `isToolServerCall`. */
+  /** The agent profile. */
   readonly agent: AgentProfile;
   /** Ends the run, which then rejects with the signal's reason. */
   readonly signal?: AbortSignal;
@@ -48,13 +58,14 @@ export type ConversionEvent =
  * Converts a prompt by directing an ACP agent through the conversion: The agent receives the conversion's instructions
  * and the extraction rules, checks its coverage map through a `check_coverage` tool, and submits each draft through a
  * `submit_draft` tool, which converts it. The agent runs in an empty temporary directory, which is removed when the run
- * ends, and every request other than a call of those tools is refused. Yields the agent's message text and each check
- * and submission, then a `result` event that contains the outcome of the last submission.
+ * ends, and every request other than a call of those tools is refused. A call of the tools is identified through the
+ * profile's `isToolServerCall` when it defines one, and otherwise by a permission request whose title is a tool's bare
+ * name, as `rovoDevProfile` titles one. Yields the agent's message text and each check and submission, then a `result`
+ * event that contains the outcome of the last submission.
  *
- * Rejects before the agent starts when the profile cannot identify calls of the conversion's tools, which
- * `codexProfile` cannot, or when the name contains a newline; when the agent ends its turn without submitting a draft;
- * with the signal's reason when the signal aborts; and, when the agent fails, with an error that names the cause, such
- * as a harness that is not signed in.
+ * Rejects before the agent starts when the name contains a newline; when the agent ends its turn without submitting a
+ * draft; with the signal's reason when the signal aborts; and, when the agent fails, with an error that names the
+ * cause, such as a harness that is not signed in.
  *
  * @stage proposed
  * @experimental
@@ -67,11 +78,6 @@ export function createConvertWithAgent(
   runPromptImpl: typeof runPrompt,
 ): (options: ConvertWithAgentOptions) => AsyncGenerator<ConversionEvent> {
   return async function* ({ prompt, name, agent, signal }) {
-    if (agent.isToolServerCall === undefined) {
-      throw new Error(
-        `The agent \`${agent.command}\` cannot convert a prompt: Its profile cannot identify calls of the conversion's tools, so they would be refused.`,
-      );
-    }
     const input = formatConversionInput(prompt, name);
     signal?.throwIfAborted();
 
@@ -97,6 +103,7 @@ export function createConvertWithAgent(
             createServer: () => createConversionServer(session),
             isPreapproved: true,
           },
+          ...(agent.isToolServerCall === undefined && { permissionPolicy: allowConversionToolsByTitle }),
           ...(signal !== undefined && { signal }),
         });
         for await (const event of run) {
@@ -137,11 +144,17 @@ export function createConvertWithAgent(
 }
 
 // region | Helpers
+/** Allows a request titled with the bare name of one of the conversion's tools, and refuses every other one. */
+function allowConversionToolsByTitle({ toolCall }: Parameters<PermissionPolicy>[0]): PermissionVerdict {
+  const names: readonly (string | null | undefined)[] = Object.values(CONVERSION_TOOL_NAMES);
+  return names.includes(toolCall.title) ? 'allow' : 'reject';
+}
+
 /** Builds an MCP server that exposes the session's two tools. */
 function createConversionServer(session: ReturnType<typeof createConversionSession>): McpServer {
   const server = new McpServer({ name: CONVERSION_SERVER_NAME, version: '1.0.0' });
   server.registerTool(
-    'check_coverage',
+    CONVERSION_TOOL_NAMES.checkCoverage,
     {
       description: CHECK_COVERAGE_DESCRIPTION,
       inputSchema: z.object({ map: coverageMapSchema }),
@@ -149,7 +162,7 @@ function createConversionServer(session: ReturnType<typeof createConversionSessi
     ({ map }) => ({ content: [{ type: 'text', text: session.checkCoverage(map) }] }),
   );
   server.registerTool(
-    'submit_draft',
+    CONVERSION_TOOL_NAMES.submitDraft,
     {
       description: SUBMIT_DRAFT_DESCRIPTION,
       inputSchema: z.object({ draft: z.string().describe("The draft's JSON text.") }),

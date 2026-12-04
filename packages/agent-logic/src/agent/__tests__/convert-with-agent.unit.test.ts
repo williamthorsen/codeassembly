@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import {
   AgentRunError,
   claudeCodeProfile,
-  codexProfile,
+  type PermissionPolicy,
+  rovoDevProfile,
   type RunPromptOptions,
 } from '@williamthorsen/toolbelt.acp/proposed';
 import { describe, expect, it } from 'vitest';
@@ -59,13 +60,28 @@ describe('convertWithAgent', () => {
     );
   });
 
-  it('rejects a profile that cannot identify calls of its tools before the agent starts', async () => {
-    const { runPrompt, runs } = createFakeRunPrompt(() => Promise.resolve(undefined));
+  it("converts on a profile that cannot identify its tools' calls, allowing only requests titled with a tool's name", async () => {
+    const { runPrompt, runs } = createFakeRunPrompt(async ({ callTool }) => {
+      await callTool('submit_draft', { draft: JSON.stringify(GREETER_DRAFT) });
+      return undefined;
+    });
 
-    await expect(collect(createConvertWithAgent(runPrompt)({ ...INPUT, agent: codexProfile() }))).rejects.toThrow(
-      /cannot identify calls of the conversion's tools/,
+    const events = await collect(
+      createConvertWithAgent(runPrompt)({
+        ...INPUT,
+        agent: rovoDevProfile({ siteUrl: 'https://example.atlassian.net' }),
+      }),
     );
-    expect(runs).toHaveLength(0);
+
+    expect(events.at(-1)).toMatchObject({ type: 'result', result: { ok: true } });
+    const policy = runs[0]?.permissionPolicy;
+    if (policy === undefined) throw new Error('Expected a permission policy.');
+    const verdicts = await Promise.all(
+      ['check_coverage', 'submit_draft', 'agent_logic_submit_draft', 'read_file', undefined].map((title) =>
+        decide(policy, title),
+      ),
+    );
+    expect(verdicts).toStrictEqual(['allow', 'allow', 'reject', 'reject', 'reject']);
   });
 
   it('rejects a name that contains a newline before the agent starts', async () => {
@@ -131,6 +147,16 @@ const INPUT = { prompt: GREETER_PROMPT, name: 'greeter.md' };
 /** Collects every event of a conversion. */
 async function collect(conversion: AsyncIterable<ConversionEvent>): Promise<ConversionEvent[]> {
   return Array.fromAsync(conversion);
+}
+
+/** Returns the verdict of `policy` on a permission request for a tool call titled `title`. */
+async function decide(policy: PermissionPolicy, title: string | undefined): Promise<string | undefined> {
+  const request = {
+    sessionId: 'session',
+    toolCall: { toolCallId: 'call', ...(title !== undefined && { title }) },
+    options: [],
+  };
+  return policy(request, { signal: new AbortController().signal });
 }
 
 /** Runs a conversion of the greeter prompt on a fake Claude agent that plays `script`. */
