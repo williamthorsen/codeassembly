@@ -41,16 +41,21 @@ describe(runConvertWithAgentCommand, () => {
 
     expect(output.exitCode).toBe(0);
     expect(output.stdout).toMatch(
-      /^Converts an agent prompt[\s\S]*--agent <name>[\s\S]*antigravity, claude-code, codex/,
+      /^Converts an agent prompt[\s\S]*--agent <name>[\s\S]*antigravity, claude-code, codex, rovo-dev[\s\S]*--site-url <url>/,
     );
   });
 
   it.each([
     [[], /expected 1 or 2 arguments, received 0/],
     [['--agent', 'claude-code', 'a.md', 'b.json', 'c'], /expected 1 or 2 arguments, received 3/],
-    [['prompt.md'], /--agent must be one of antigravity, claude-code, codex, received none/],
+    [['prompt.md'], /--agent must be one of antigravity, claude-code, codex, rovo-dev, received none/],
     [['--agent', 'gpt', 'prompt.md'], /--agent must be one of .*, received "gpt"/],
     [['--agnt', 'x'], /Unknown option '--agnt'/],
+    [['--agent', 'rovo-dev', 'prompt.md'], /--agent rovo-dev requires --site-url/],
+    [
+      ['--agent', 'claude-code', '--site-url', 'https://example.atlassian.net', 'prompt.md'],
+      /--site-url applies only to --agent rovo-dev, received --agent claude-code/,
+    ],
   ])('exits 2 for the arguments %j', async (args, message) => {
     const output = await runConvertWithAgentCommand(args, { convert: failIfCalled });
 
@@ -93,6 +98,33 @@ describe(runConvertWithAgentCommand, () => {
       'agent-logic convert-with-agent: draft 1: config',
       'agent-logic convert-with-agent: used 15 tokens, 0.01 USD',
     ]);
+  });
+
+  it('converts on Rovo Dev, billed to the site that --site-url names', async () => {
+    const runs: ConvertWithAgentOptions[] = [];
+    const output = await runConvertWithAgentCommand(
+      ['--agent', 'rovo-dev', '--site-url', 'https://example.atlassian.net', promptFile],
+      {
+        convert: (options) => {
+          runs.push(options);
+          return emit(convertPrompt(PROMPT, JSON.stringify(DRAFT), 'greeter.md'));
+        },
+        writeProgress: ignoreProgress,
+      },
+    );
+
+    expect(output.exitCode).toBe(0);
+    expect(runs).toMatchObject([{ agent: { command: 'rovo' } }]);
+  });
+
+  it('exits 2 for a --site-url that is not an https: URL', async () => {
+    const output = await runConvertWithAgentCommand(
+      ['--agent', 'rovo-dev', '--site-url', 'example.atlassian.net', promptFile],
+      { convert: failIfCalled },
+    );
+
+    expect(output.exitCode).toBe(2);
+    expect(output.stderr).toMatch(/siteUrl must be an absolute https: URL/);
   });
 
   it('writes the config to the named output file', async () => {
