@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.19.0 — 2026-12-04
+
+### 🎉 Features
+
+- Lets `convertWithAgent` convert on an agent profile that does not define `isToolServerCall`, such as `rovoDevProfile`, by allowing only a permission request titled `check_coverage` or `submit_draft` and refusing every other request. (#2359)
+- Adds `--agent rovo-dev` to `agent-logic convert-with-agent`, together with a `--site-url` option that names the Atlassian site billing the session's Rovo Dev credits and that the command requires with `rovo-dev` and rejects with any other agent. (#2359)
+- Adds the `./vite` entry of `codeassembly-agent-logic`, whose `createConversionPlugin` serves conversions on the Vite dev server only to requests from the same machine and names the agent in the page, and adds `readConversionAgent` to `./client` to read that name. (#2360)
+- Adds a page's conversion flow to the `./react` entry: `usePromptConversion` starts, follows, and cancels a prompt's conversion, `createConversionMemory` remembers running conversions in `localStorage` so that they continue after a page reload, and `buildConversionReport` returns a conversion that ended without a chart as data for the app to word. (#2360)
+- Adds the prompt kind to the `./react` entry, which an app passes as `PROMPT_KIND` to `useDocumentState` to open a stored prompt and as `readPromptKind` to `buildVisualizationRows` to list stored prompts. (#2360)
+
+### 📦 Dependencies
+
+- Upgrades `@williamthorsen/toolbelt.acp` to 0.4.0 and widens its peer range from `^0.3.0` to `>=0.3.0 <0.5.0`, which accepts 0.4.0, the first version that exports `rovoDevProfile`. (#2359)
+
 ## 0.18.0 — 2026-11-30
 
 ### 🎉 Features
