@@ -17,7 +17,7 @@ catalog:
   '@williamthorsen/toolbelt.vitest': '0.14.0'
   esbuild: '0.28.2'
   eslint: '10.16.0'
-  prettier: '3.10.1'
+  prettier: '3.10.2'
   readyup: '0.47.2'
   vite: '8.4.1'
   vitest: '5.1.2'
