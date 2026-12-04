@@ -11,6 +11,7 @@ export * from './canvas/list-chart-marks.ts';
 export * from './canvas/marks.tsx';
 export * from './canvas/StatechartCanvas.tsx';
 export * from './conversion/conversion-report.ts';
+export * from './conversion/create-conversion-memory.ts';
 export * from './hooks/describe-load-outcome.ts';
 export * from './hooks/document-types.ts';
 export * from './hooks/download-config.ts';
