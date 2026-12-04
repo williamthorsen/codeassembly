@@ -17,40 +17,40 @@ export type ConversionStatus = 'ended' | 'running' | 'unreadable';
  */
 export interface ConversionMemory {
   /** Clears the mark that `markStarting` set, and notifies the subscribers. */
-  clearStarting(promptFileName: string): void;
+  clearStarting: (promptFileName: string) => void;
   /** Forgets the prompt's remembered conversion, as when its document is deleted. */
-  forget(promptFileName: string): void;
+  forget: (promptFileName: string) => void;
   /**
    * Reports whether the prompt's conversion is active: starting, or remembered and running or not yet checked. A
    * remembered conversion that ended, or that the client cannot report, does not hold its document.
    */
-  isActive(promptFileName: string): boolean;
+  isActive: (promptFileName: string) => boolean;
   /** Reports whether a prompt view watches the prompt's conversion, which then reports its status itself. */
-  isWatched(promptFileName: string): boolean;
+  isWatched: (promptFileName: string) => boolean;
   /** Returns the remembered conversions. */
-  list(): RememberedConversion[];
+  list: () => RememberedConversion[];
   /** Marks the prompt's conversion as starting, before its start request returns an id to remember. */
-  markStarting(promptFileName: string): void;
+  markStarting: (promptFileName: string) => void;
   /** Marks whether a prompt view watches the prompt's conversion. */
-  markWatched(promptFileName: string, isWatched: boolean): void;
+  markWatched: (promptFileName: string, isWatched: boolean) => void;
   /**
    * Moves the prompt's remembered conversion and its status to another prompt's name, as when its document is renamed,
    * so that the renamed document's view resumes it and writes its chart under the new name.
    */
-  move(fromFileName: string, toFileName: string): void;
+  move: (fromFileName: string, toFileName: string) => void;
   /** Returns the id of the prompt's remembered conversion, or `undefined` when none is remembered. */
-  read(promptFileName: string): string | undefined;
+  read: (promptFileName: string) => string | undefined;
   /** Returns a count that changes whenever the subscribers are notified, for `useSyncExternalStore`. */
-  readVersion(): number;
+  readVersion: () => number;
   /** Remembers the id of the prompt's running conversion; storage that refuses the write leaves nothing remembered. */
-  remember(promptFileName: string, id: string): void;
-  /** Records what the client reported of the prompt's remembered conversion, and notifies the subscribers of a change. */
-  reportStatus(promptFileName: string, status: ConversionStatus): void;
+  remember: (promptFileName: string, id: string) => void;
+  /** Records what the client reported of the prompt's remembered conversion, and notifies subscribers of a change. */
+  reportStatus: (promptFileName: string, status: ConversionStatus) => void;
   /**
    * Calls the listener whenever the active conversions may have changed, in this page or, through the `storage` event,
    * in another tab; returns the function that unsubscribes it.
    */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /** What `createConversionMemory` stores its conversions under. */

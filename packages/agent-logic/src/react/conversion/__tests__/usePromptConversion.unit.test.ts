@@ -1,0 +1,369 @@
+// @vitest-environment happy-dom
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { ConversionOutcome } from '../../../client/create-conversion-client.ts';
+import type { EndedConversionState } from '../../../conversion-protocol/conversion-schemas.ts';
+import { DocumentJournalContext, type RecordJournalEvent } from '../../../journal/DocumentJournalContext.ts';
+import type { ConversionRecord } from '../../../schema/agent-logic-schema.ts';
+import type { LoadFailure } from '../../hooks/document-types.ts';
+import type { PromptDocument } from '../../prompt-kind/prompt-kind.ts';
+import type { ConversionReport } from '../conversion-report.ts';
+import { type ConversionMemory, createConversionMemory } from '../create-conversion-memory.ts';
+import {
+  createFakeConversionClient,
+  FAKE_ENDED_AT,
+  FAKE_STARTED_AT,
+  type FakeConversionClient,
+} from '../test-utils/create-fake-conversion-client.ts';
+import { type ChartWriter, usePromptConversion } from '../usePromptConversion.ts';
+
+const PROMPT: PromptDocument = {
+  kind: 'prompt',
+  key: 1,
+  name: 'review',
+  fileName: 'review.md',
+  text: '# Review\n\nRead the diff.\n',
+};
+const CHART_TEXT = '{"id":"review"}';
+const EARLIER_STARTED_AT = '2025-12-31T23:58:00.000Z';
+const STAMP: ConversionRecord = { startedAt: FAKE_STARTED_AT, endedAt: FAKE_ENDED_AT };
+const STORE_FAILURE: LoadFailure = {
+  kind: 'store',
+  problems: [{ path: '', message: 'The store could not be reached.' }],
+};
+const STORAGE_KEY = 'test-app:conversion:';
+
+describe(usePromptConversion, () => {
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it("starts the conversion under the document's name, remembers it, and announces it", async () => {
+    const { client, memory, result, announce } = renderConversion();
+
+    act(() => result.current.convert());
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT }),
+    );
+    expect(client.starts).toEqual([{ prompt: PROMPT.text, name: 'review.md' }]);
+    expect(memory.read('review.md')).toBe('conversion-1');
+    expect(announce).toHaveBeenCalledWith('Converting review.');
+  });
+
+  it('reads the conversion as active while its start request runs, and inactive once the start fails', async () => {
+    const { client, memory, result } = renderConversion();
+    client.startFailure = failedOutcome('The prompt is too long.');
+    const start = client.start.bind(client);
+    const { promise: gate, resolve: release } = Promise.withResolvers<undefined>();
+    vi.spyOn(client, 'start').mockImplementation(async (request) => {
+      await gate;
+      return start(request);
+    });
+
+    act(() => result.current.convert());
+    expect(memory.isActive('review.md')).toBe(true);
+
+    act(() => release(undefined));
+    await waitFor(() => expect(result.current.state).toEqual(failedReport('The prompt is too long.')));
+    expect(memory.isActive('review.md')).toBe(false);
+  });
+
+  it('reports a start that fails', async () => {
+    const { client, memory, result, announce } = renderConversion();
+    client.startFailure = failedOutcome('The prompt is too long.');
+
+    act(() => result.current.convert());
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport('The prompt is too long.')));
+    expect(announce).toHaveBeenCalledWith('The conversion of review failed.');
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it('writes a loaded conversion as the chart and forgets it', async () => {
+    const { client, memory, result, onLoaded } = await renderRunning();
+
+    act(() => client.settle('conversion-1', doneOutcome('review')));
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(onLoaded).toHaveBeenCalledWith(CHART_TEXT, undefined);
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it('records the start and the end of a conversion in the journal', async () => {
+    const { client, result, record } = await renderRunning();
+
+    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(record.mock.calls.map(([event]) => event)).toEqual([
+      {
+        type: 'conversion-started',
+        subjects: ['review'],
+        data: { name: 'review', conversionId: 'conversion-1', connection: 'dev-server', simulated: false },
+      },
+      {
+        type: 'conversion-ended',
+        subjects: ['review'],
+        data: {
+          name: 'review',
+          conversionId: 'conversion-1',
+          outcome: 'converted',
+          durationMs: 83_000,
+          simulated: false,
+        },
+      },
+    ]);
+  });
+
+  it("passes the conversion's record with a loaded chart, and keeps it for Save again", async () => {
+    const { client, result, onLoaded, record } = await renderRunning({ failures: [STORE_FAILURE] });
+
+    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+    await waitFor(() => expect(result.current.state.status).toBe('unsaved'));
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledTimes(2));
+    expect(onLoaded.mock.calls).toEqual([
+      [CHART_TEXT, STAMP],
+      [CHART_TEXT, STAMP],
+    ]);
+    await waitFor(() =>
+      expect(record).toHaveBeenLastCalledWith({
+        type: 'visualization-saved',
+        subjects: ['review'],
+        data: { name: 'review', outcome: 'stored' },
+      }),
+    );
+  });
+
+  it('saves again after the store failed, and stays unsaved while it fails', async () => {
+    const { client, result, onLoaded } = await renderRunning({ failures: [STORE_FAILURE, STORE_FAILURE] });
+    act(() => client.settle('conversion-1', doneOutcome('review')));
+    await waitFor(() => expect(result.current.state.status).toBe('unsaved'));
+
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledTimes(2));
+    expect(onLoaded).toHaveBeenLastCalledWith(CHART_TEXT, undefined);
+    expect(result.current.state).toMatchObject({ status: 'unsaved', failure: STORE_FAILURE });
+  });
+
+  it('reports a converted text that does not load, with the charge and duration of its run, and forgets it', async () => {
+    const invalid: LoadFailure = { kind: 'invalid', problems: [{ path: 'states', message: 'Required.' }] };
+    const { client, memory, result, announce } = await renderRunning({ failures: [invalid] });
+    client.setCharge('conversion-1', { payer: 'free-service', basis: 'usage' });
+
+    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        status: 'idle',
+        report: {
+          kind: 'not-loaded',
+          problems: invalid.problems,
+          charge: { payer: 'free-service', basis: 'usage' },
+          durationMs: 83_000,
+        },
+      }),
+    );
+    expect(announce).toHaveBeenLastCalledWith('review: not-loaded');
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it.each([
+    [
+      'its problems',
+      {
+        status: 'done',
+        id: 'conversion-1',
+        name: 'review.md',
+        result: { ok: false, problems: [{ path: '', message: 'No states.' }] },
+      },
+      { kind: 'not-loaded', problems: [{ path: '', message: 'No states.' }] },
+    ],
+    [
+      'its failed reason',
+      { status: 'failed', id: 'conversion-1', name: 'review.md', reason: 'The agent timed out.' },
+      { kind: 'failed', problems: [{ path: '', message: 'The agent timed out.' }] },
+    ],
+    [
+      'its out-of-scope reason',
+      {
+        status: 'done',
+        id: 'conversion-1',
+        name: 'review.md',
+        result: { ok: false, outOfScope: { reason: 'Not a flow.' } },
+      },
+      { kind: 'out-of-scope', reason: 'Not a flow.' },
+    ],
+    ['its cancellation', { status: 'cancelled', id: 'conversion-1', name: 'review.md' }, { kind: 'cancelled' }],
+  ] satisfies [string, EndedConversionState, ConversionReport][])(
+    'reports a conversion that ended without a chart by %s, and forgets it',
+    async (_, conversion, report) => {
+      const { client, memory, result, announce, onLoaded } = await renderRunning();
+
+      act(() => client.settle('conversion-1', { ok: true, conversion }));
+
+      await waitFor(() => expect(result.current.state).toEqual({ status: 'idle', report }));
+      expect(announce).toHaveBeenCalledWith(`review: ${report.kind}`);
+      expect(onLoaded).not.toHaveBeenCalled();
+      expect(memory.read('review.md')).toBeUndefined();
+    },
+  );
+
+  it('returns to the form without a report when the server no longer holds the conversion', async () => {
+    const { client, memory, result } = await renderRunning();
+
+    act(() => client.settle('conversion-1', notFoundOutcome()));
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it('reports a watch that fails, and keeps the conversion for a reload', async () => {
+    const { client, memory, result } = await renderRunning();
+
+    act(() => client.settle('conversion-1', failedOutcome('The server answered 500.')));
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport('The server answered 500.')));
+    expect(memory.read('review.md')).toBe('conversion-1');
+  });
+
+  it('resumes a remembered conversion that still runs', async () => {
+    const client = createFakeConversionClient();
+    const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+    client.add('conversion-7', 'draft.md', EARLIER_STARTED_AT);
+    memory.remember('review.md', 'conversion-7');
+
+    const { result } = renderConversion({ client, memory });
+
+    expect(result.current.state).toEqual({ status: 'checking' });
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'running', base: 'draft', startedAt: EARLIER_STARTED_AT }),
+    );
+  });
+
+  it("writes a remembered conversion that loaded while no page watched it as the document's visualization", async () => {
+    const client = createFakeConversionClient();
+    const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+    client.settle('conversion-7', doneOutcome('draft', 'conversion-7'));
+    memory.remember('review.md', 'conversion-7');
+
+    const { result, onLoaded } = renderConversion({ client, memory });
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(onLoaded).toHaveBeenCalledWith(CHART_TEXT, undefined);
+  });
+
+  it('forgets a remembered conversion that the server no longer holds', async () => {
+    const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+    memory.remember('review.md', 'conversion-7');
+
+    const { result } = renderConversion({ memory });
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it('cancels the running conversion', async () => {
+    const { memory, result, announce } = await renderRunning();
+
+    act(() => result.current.cancel());
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({ status: 'idle', report: { kind: 'cancelled', durationMs: 83_000 } }),
+    );
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(announce).toHaveBeenLastCalledWith('review: cancelled');
+    expect(memory.read('review.md')).toBeUndefined();
+  });
+
+  it('keeps following a conversion that was not cancelled, and announces why', async () => {
+    const { client, result, announce, onLoaded } = await renderRunning();
+    client.cancelFailure = failedOutcome('The server answered 500.');
+
+    act(() => result.current.cancel());
+
+    await waitFor(() =>
+      expect(announce).toHaveBeenLastCalledWith('The conversion of review was not cancelled. The server answered 500.'),
+    );
+    expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT });
+    act(() => client.settle('conversion-1', doneOutcome('review')));
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledOnce());
+  });
+
+  it('stops following on unmount and leaves the conversion remembered', async () => {
+    const { client, memory, unmount } = await renderRunning();
+    expect(client.watching).toBe(1);
+
+    unmount();
+
+    await waitFor(() => expect(client.watching).toBe(0));
+    expect(memory.read('review.md')).toBe('conversion-1');
+  });
+});
+
+// region | Helpers
+/**
+ * Renders the hook on `PROMPT` with a fake client, a journal recorder, an `onLoaded` that returns each failure given,
+ * then succeeds, and a `describeReport` that names the base and the report's kind.
+ */
+function renderConversion({
+  client = createFakeConversionClient(),
+  memory = createConversionMemory({ storageKey: STORAGE_KEY }),
+  failures = [],
+}: { client?: FakeConversionClient; memory?: ConversionMemory; failures?: LoadFailure[] } = {}) {
+  const pending = [...failures];
+  const onLoaded = vi.fn<ChartWriter>(() => Promise.resolve(pending.shift()));
+  const announce = vi.fn<(text: string) => void>();
+  const record = vi.fn<RecordJournalEvent>();
+  function wrapper({ children }: { children: ReactNode }) {
+    return createElement(DocumentJournalContext, { value: record }, children);
+  }
+  const view = renderHook(
+    () =>
+      usePromptConversion(PROMPT, client, {
+        memory,
+        onLoaded,
+        announce,
+        describeReport: (base, report) => `${base}: ${report.kind}`,
+      }),
+    { wrapper },
+  );
+  return { ...view, client, memory, onLoaded, announce, record };
+}
+
+/** Renders the hook and starts a conversion of `PROMPT` under its own name. */
+async function renderRunning(options: { failures?: LoadFailure[] } = {}) {
+  const view = renderConversion(options);
+  act(() => view.result.current.convert());
+  await waitFor(() => expect(view.client.watching).toBe(1));
+  return view;
+}
+
+/** Returns the outcome of a conversion that loaded the chart's text, with the record of its start and end if given. */
+function doneOutcome(base: string, id = 'conversion-1', record: Partial<ConversionRecord> = {}): ConversionOutcome {
+  return {
+    ok: true,
+    conversion: { status: 'done', id, name: `${base}.md`, result: { ok: true, text: CHART_TEXT }, ...record },
+  };
+}
+
+/** Returns an outcome that failed for the reason given. */
+function failedOutcome(message: string): ConversionOutcome {
+  return { ok: false, reason: 'failed', problems: [{ path: '', message }] };
+}
+
+/** Returns the idle state that reports the message as a failure. */
+function failedReport(message: string) {
+  return { status: 'idle', report: { kind: 'failed', problems: [{ path: '', message }] } };
+}
+
+/** Returns the outcome of a conversion that the server does not hold. */
+function notFoundOutcome(): ConversionOutcome {
+  return { ok: false, reason: 'not-found', problems: [{ path: '', message: 'Not found.' }] };
+}
+// endregion | Helpers
