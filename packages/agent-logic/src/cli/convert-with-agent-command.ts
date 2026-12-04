@@ -13,9 +13,13 @@ import type { CommandOutput } from './run.ts';
 const PROGRAM = 'agent-logic convert-with-agent';
 
 /** The profile names that `--agent` accepts, in the order that the help lists them. */
-const AGENT_NAMES = ['antigravity', 'claude-code', 'codex'] as const;
+const AGENT_NAMES = ['antigravity', 'claude-code', 'codex', 'rovo-dev'] as const;
 
 type AgentName = (typeof AGENT_NAMES)[number];
+
+/** The profile that `--agent` names, with the site that `--site-url` names for `rovo-dev`. */
+type AgentChoice =
+  { readonly name: Exclude<AgentName, 'rovo-dev'> } | { readonly name: 'rovo-dev'; readonly siteUrl: string };
 
 /** The exit code of a run that `SIGINT` interrupted: 128 plus the signal's number, as shells report it. */
 const INTERRUPTED_EXIT_CODE = 130;
@@ -30,12 +34,17 @@ Arguments:
                 Default: <base>.prompt-logic.json beside the prompt
 
 Options:
-  --agent <name>  the agent profile: ${AGENT_NAMES.join(', ')} (required)
-  -h, --help      print this help
-  -V, --version   print the version
+  --agent <name>     the agent profile: ${AGENT_NAMES.join(', ')} (required)
+  --site-url <url>   the Atlassian site that bills the session's Rovo Dev
+                     credits, such as https://example.atlassian.net.
+                     Required with rovo-dev, and accepted with no other agent
+  -h, --help         print this help
+  -V, --version      print the version
 
 The command needs the optional peers @williamthorsen/toolbelt.acp and
 @modelcontextprotocol/server, and the agent's harness installed and signed in.
+A Rovo Dev harness that is not signed in waits for an interactive login, so the
+run waits until it is interrupted.
 It reports each coverage check and draft submission on stderr as it happens.
 
 Exit codes:
@@ -103,16 +112,18 @@ function isAgentName(value: unknown): value is AgentName {
  * them.
  */
 async function loadAgent(
-  agentName: AgentName,
+  agentChoice: AgentChoice,
   convert: ConvertWithAgentCommandDependencies['convert'],
 ): Promise<Required<Pick<ConvertWithAgentCommandDependencies, 'convert'>> & Pick<ConvertWithAgentOptions, 'agent'>> {
   const acp = await import('@williamthorsen/toolbelt.acp/proposed');
   const agent =
-    agentName === 'antigravity'
-      ? acp.antigravityProfile()
-      : agentName === 'claude-code'
-        ? acp.claudeCodeProfile()
-        : acp.codexProfile();
+    agentChoice.name === 'rovo-dev'
+      ? acp.rovoDevProfile({ siteUrl: agentChoice.siteUrl })
+      : agentChoice.name === 'antigravity'
+        ? acp.antigravityProfile()
+        : agentChoice.name === 'claude-code'
+          ? acp.claudeCodeProfile()
+          : acp.codexProfile();
   return { agent, convert: convert ?? (await import('../agent/convert-with-agent.ts')).convertWithAgent };
 }
 
@@ -156,6 +167,7 @@ async function runCli(
       allowPositionals: true,
       options: {
         agent: { type: 'string' },
+        'site-url': { type: 'string' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'V' },
       },
@@ -187,6 +199,21 @@ async function runCli(
     stderr.push(`${PROGRAM}: --agent must be one of ${AGENT_NAMES.join(', ')}, received ${received}\n`);
     return 2;
   }
+  const siteUrl = parsed.values['site-url'];
+  let agentChoice: AgentChoice;
+  if (agentName === 'rovo-dev') {
+    if (siteUrl === undefined) {
+      stderr.push(`${PROGRAM}: --agent rovo-dev requires --site-url; run ${PROGRAM} --help for usage\n`);
+      return 2;
+    }
+    agentChoice = { name: agentName, siteUrl };
+  } else {
+    if (siteUrl !== undefined) {
+      stderr.push(`${PROGRAM}: --site-url applies only to --agent rovo-dev, received --agent ${agentName}\n`);
+      return 2;
+    }
+    agentChoice = { name: agentName };
+  }
   const outputFile = outputArgument ?? deriveOutputPath(promptFile);
 
   let prompt: string;
@@ -197,7 +224,7 @@ async function runCli(
     return 2;
   }
 
-  const result = await runConversion({ agentName, prompt, name: path.basename(promptFile) }, dependencies, stderr);
+  const result = await runConversion({ agentChoice, prompt, name: path.basename(promptFile) }, dependencies, stderr);
   return typeof result === 'number' ? result : reportResult(result, outputFile, stdout, stderr);
 }
 
@@ -206,7 +233,7 @@ async function runCli(
  * `SIGINT` aborts the run, so that the conversion removes its temporary directory before the process exits.
  */
 async function runConversion(
-  { agentName, prompt, name }: { agentName: AgentName; prompt: string; name: string },
+  { agentChoice, prompt, name }: { agentChoice: AgentChoice; prompt: string; name: string },
   dependencies: ConvertWithAgentCommandDependencies,
   stderr: string[],
 ): Promise<ConvertResult | number> {
@@ -222,7 +249,7 @@ async function runConversion(
   process.once('SIGINT', interrupt);
   let result: ConvertResult | undefined;
   try {
-    const { agent, convert } = await loadAgent(agentName, dependencies.convert);
+    const { agent, convert } = await loadAgent(agentChoice, dependencies.convert);
     const events = convert({ prompt, name, agent, signal: controller.signal });
     for await (const event of events) {
       const line = describeEvent(event);

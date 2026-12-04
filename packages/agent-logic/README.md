@@ -53,11 +53,14 @@ for await (const event of convertWithAgent({ prompt, name: 'refund-request.md', 
 
 The agent's harness must be installed and signed in. Each profile signs in as follows:
 
-| Profile              | Signs in with                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `claudeCodeProfile`  | The `claude` CLI's login, or `ANTHROPIC_API_KEY` in the environment                                           |
-| `antigravityProfile` | The CLI's personal Google login                                                                               |
-| `codexProfile`       | Not supported: The profile cannot identify calls of the conversion's tools, so `convertWithAgent` rejects it. |
+| Profile              | Signs in with                                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `claudeCodeProfile`  | The `claude` CLI's login, or `ANTHROPIC_API_KEY` in the environment                                                                       |
+| `antigravityProfile` | The CLI's personal Google login                                                                                                           |
+| `codexProfile`       | A ChatGPT login or API key; a conversion on it has not been run                                                                           |
+| `rovoDevProfile`     | The Rovo CLI's login, from running `rovo` once; the required `siteUrl` names the Atlassian site that bills the session's Rovo Dev credits |
+
+`convertWithAgent` identifies a call of its tools through the profile's `isToolServerCall` when the profile defines one, as `claudeCodeProfile` and `antigravityProfile` do. On a profile without it, such as `rovoDevProfile`, it allows a permission request whose title is `check_coverage` or `submit_draft`, which is how Rovo Dev titles a call of either tool. Installing each harness, and what its session loads despite the profile, are in [`@williamthorsen/toolbelt.acp`'s README](https://github.com/williamthorsen/toolbelt/tree/main/packages/acp#readme).
 
 ## Converting in a page or a function
 
