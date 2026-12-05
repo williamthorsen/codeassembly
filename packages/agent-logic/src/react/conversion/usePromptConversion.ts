@@ -63,6 +63,11 @@ export interface PromptConversionOptions {
   describeReport: (base: string, report: ConversionReport) => string;
   /** Returns the connection on which a conversion that starts now runs, which its journal entry names; `dev-server`. */
   connection?: (() => JournalConnection) | undefined;
+  /**
+   * Returns whether a conversion that ended without a chart stopped because the page was updated, which the journal
+   * then records as `page-updated` without a duration.
+   */
+  isPageUpdate?: ((report: ConversionReport) => boolean) | undefined;
   /** Whether the client simulates conversions, which the journal entries record. */
   simulated?: boolean | undefined;
 }
@@ -99,6 +104,7 @@ export function usePromptConversion(
     announce,
     describeReport,
     connection = readDevServerConnection,
+    isPageUpdate,
     simulated = false,
   }: PromptConversionOptions,
 ): PromptConversion {
@@ -107,9 +113,9 @@ export function usePromptConversion(
     memory.read(fileName) === undefined ? { status: 'idle' } : { status: 'checking' },
   );
   const record = useRecordJournalEvent();
-  const callbacks = useRef({ onLoaded, announce, describeReport, connection, record });
+  const callbacks = useRef({ onLoaded, announce, describeReport, connection, isPageUpdate, record });
   useEffect(() => {
-    callbacks.current = { onLoaded, announce, describeReport, connection, record };
+    callbacks.current = { onLoaded, announce, describeReport, connection, isPageUpdate, record };
   });
   const session = useRef<Session | undefined>(undefined);
   const isMounted = useRef(false);
@@ -121,6 +127,17 @@ export function usePromptConversion(
       callbacks.current.record({ type: 'conversion-ended', subjects: [name], data });
     },
     [simulated],
+  );
+
+  const recordReport = useCallback(
+    (name: string, conversionId: string | undefined, ended: ConversionReport, outcome: ConversionEndOutcome) => {
+      if (callbacks.current.isPageUpdate?.(ended) === true) {
+        recordEnd(name, conversionId, 'page-updated', { charge: ended.charge });
+        return;
+      }
+      recordEnd(name, conversionId, outcome, ended);
+    },
+    [recordEnd],
   );
 
   const report = useCallback((base: string, ended: ConversionReport) => {
@@ -173,9 +190,10 @@ export function usePromptConversion(
         }
         // Keep the id: the server may still hold the conversion.
         memory.reportStatus(fileName, 'unreadable');
+        const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
         callbacks.current.announce(`The conversion of ${base} failed.`);
-        setState({ status: 'idle', report: { kind: 'failed', problems: outcome.problems } });
-        recordEnd(base, current.id, 'failed');
+        setState({ status: 'idle', report: failed });
+        recordReport(base, current.id, failed, 'failed');
         return;
       }
       const { conversion } = outcome;
@@ -187,9 +205,9 @@ export function usePromptConversion(
       memory.forget(fileName);
       const ended = buildConversionReport(conversion, charge);
       report(base, ended);
-      recordEnd(base, current.id, ended.kind, ended);
+      recordReport(base, current.id, ended, ended.kind);
     },
-    [client, fileName, memory, promptName, recordEnd, report, write],
+    [client, fileName, memory, promptName, recordReport, report, write],
   );
 
   const follow = useCallback(
@@ -249,10 +267,11 @@ export function usePromptConversion(
       }
       if (!outcome.ok) {
         memory.clearStarting(fileName);
-        recordEnd(base, undefined, 'not-started');
+        const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
+        recordReport(base, undefined, failed, 'not-started');
         if (!isMounted.current) return;
         callbacks.current.announce(`The conversion of ${base} failed.`);
-        setState({ status: 'idle', report: { kind: 'failed', problems: outcome.problems } });
+        setState({ status: 'idle', report: failed });
         return;
       }
       memory.remember(fileName, outcome.conversion.id);
@@ -274,7 +293,7 @@ export function usePromptConversion(
       if (conversion.status === 'running') setState({ status: 'running', base, startedAt: conversion.startedAt });
       await follow(conversion.id, base);
     })();
-  }, [client, fileName, follow, memory, promptName, promptText, recordEnd, simulated]);
+  }, [client, fileName, follow, memory, promptName, promptText, recordReport, simulated]);
 
   const cancel = useCallback(() => {
     const current = session.current;

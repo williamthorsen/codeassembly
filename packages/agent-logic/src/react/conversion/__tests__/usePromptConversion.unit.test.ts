@@ -34,6 +34,7 @@ const STORE_FAILURE: LoadFailure = {
   problems: [{ path: '', message: 'The store could not be reached.' }],
 };
 const STORAGE_KEY = 'test-app:conversion:';
+const PAGE_UPDATED_REASON = 'The page was updated.';
 
 describe(usePromptConversion, () => {
   afterEach(() => {
@@ -272,6 +273,65 @@ describe(usePromptConversion, () => {
     expect(memory.read('review.md')).toBe('conversion-1');
   });
 
+  it('journals a failed conversion that the app reads as a page update as page-updated, without its duration', async () => {
+    const { client, result, record } = await renderRunning({ isPageUpdate: isPageUpdateReport });
+    client.setCharge('conversion-1', { payer: 'free-service', basis: 'usage' });
+
+    act(() => client.settle('conversion-1', failedEndedOutcome(PAGE_UPDATED_REASON)));
+
+    await waitFor(() => expect(result.current.state).toMatchObject(failedReport(PAGE_UPDATED_REASON)));
+    expect(record).toHaveBeenLastCalledWith({
+      type: 'conversion-ended',
+      subjects: ['review'],
+      data: {
+        name: 'review',
+        conversionId: 'conversion-1',
+        outcome: 'page-updated',
+        charge: { payer: 'free-service', basis: 'usage' },
+        simulated: false,
+      },
+    });
+  });
+
+  it.each([
+    ['without isPageUpdate', undefined],
+    ['when isPageUpdate does not match', isPageUpdateReport],
+  ])('journals a failed conversion as failed, with its duration, %s', async (_, isPageUpdate) => {
+    const { client, result, record } = await renderRunning({ isPageUpdate });
+
+    act(() => client.settle('conversion-1', failedEndedOutcome('The agent timed out.')));
+
+    await waitFor(() => expect(result.current.state).toMatchObject(failedReport('The agent timed out.')));
+    expect(record).toHaveBeenLastCalledWith({
+      type: 'conversion-ended',
+      subjects: ['review'],
+      data: { name: 'review', conversionId: 'conversion-1', outcome: 'failed', durationMs: 83_000, simulated: false },
+    });
+  });
+
+  it('journals a start that the app reads as a page update as page-updated', async () => {
+    const { client, result, record } = renderConversion({ isPageUpdate: isPageUpdateReport });
+    client.startFailure = failedOutcome(PAGE_UPDATED_REASON);
+
+    act(() => result.current.convert());
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport(PAGE_UPDATED_REASON)));
+    expect(record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ outcome: 'page-updated' }) }),
+    );
+  });
+
+  it('journals a watch failure that the app reads as a page update as page-updated', async () => {
+    const { client, result, record } = await renderRunning({ isPageUpdate: isPageUpdateReport });
+
+    act(() => client.settle('conversion-1', failedOutcome(PAGE_UPDATED_REASON)));
+
+    await waitFor(() => expect(result.current.state).toEqual(failedReport(PAGE_UPDATED_REASON)));
+    expect(record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ outcome: 'page-updated' }) }),
+    );
+  });
+
   it('resumes a remembered conversion that still runs', async () => {
     const client = createFakeConversionClient();
     const memory = createConversionMemory({ storageKey: STORAGE_KEY });
@@ -347,15 +407,24 @@ describe(usePromptConversion, () => {
 });
 
 // region | Helpers
+/** What `renderConversion` takes in place of its defaults. */
+interface RenderOptions {
+  client?: FakeConversionClient;
+  memory?: ConversionMemory;
+  failures?: LoadFailure[];
+  isPageUpdate?: ((report: ConversionReport) => boolean) | undefined;
+}
+
 /**
  * Renders the hook on `PROMPT` with a fake client, a journal recorder, an `onLoaded` that returns each failure given,
- * then succeeds, and a `describeReport` that names the base and the report's kind.
+ * then succeeds, a `describeReport` that names the base and the report's kind, and `isPageUpdate` if given.
  */
 function renderConversion({
   client = createFakeConversionClient(),
   memory = createConversionMemory({ storageKey: STORAGE_KEY }),
   failures = [],
-}: { client?: FakeConversionClient; memory?: ConversionMemory; failures?: LoadFailure[] } = {}) {
+  isPageUpdate,
+}: RenderOptions = {}) {
   const pending = [...failures];
   const onLoaded = vi.fn<ChartWriter>(() => Promise.resolve(pending.shift()));
   const announce = vi.fn<(text: string) => void>();
@@ -370,6 +439,7 @@ function renderConversion({
         onLoaded,
         announce,
         describeReport: (base, report) => `${base}: ${report.kind}`,
+        isPageUpdate,
       }),
     { wrapper },
   );
@@ -377,7 +447,7 @@ function renderConversion({
 }
 
 /** Renders the hook and starts a conversion of `PROMPT` under its own name. */
-async function renderRunning(options: { failures?: LoadFailure[] } = {}) {
+async function renderRunning(options: Omit<RenderOptions, 'client' | 'memory'> = {}) {
   const view = renderConversion(options);
   act(() => view.result.current.convert());
   await waitFor(() => expect(view.client.watching).toBe(1));
@@ -392,6 +462,11 @@ function doneOutcome(base: string, id = 'conversion-1', record: Partial<Conversi
   };
 }
 
+/** Returns the outcome of a conversion that failed for the reason given, with the record of its start and end. */
+function failedEndedOutcome(reason: string): ConversionOutcome {
+  return { ok: true, conversion: { status: 'failed', id: 'conversion-1', name: 'review.md', reason, ...STAMP } };
+}
+
 /** Returns an outcome that failed for the reason given. */
 function failedOutcome(message: string): ConversionOutcome {
   return { ok: false, reason: 'failed', problems: [{ path: '', message }] };
@@ -400,6 +475,11 @@ function failedOutcome(message: string): ConversionOutcome {
 /** Returns the idle state that reports the message as a failure. */
 function failedReport(message: string) {
   return { status: 'idle', report: { kind: 'failed', problems: [{ path: '', message }] } };
+}
+
+/** Reports whether a report is a failure whose single problem states that the page was updated. */
+function isPageUpdateReport(report: ConversionReport): boolean {
+  return report.kind === 'failed' && report.problems[0]?.message === PAGE_UPDATED_REASON;
 }
 
 /** Returns the outcome of a conversion that the server does not hold. */
