@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.19.1 — 2026-12-05
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `usePromptConversion` journaled a conversion stopped by a page update as a failure with a duration, by adding an `isPageUpdate` option whose true return makes the hook record the report as `page-updated` without a duration. (#2362)
+
 ## 0.19.0 — 2026-12-04
 
 ### 🎉 Features

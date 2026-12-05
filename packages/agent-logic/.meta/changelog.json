@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.19.1",
+    "date": "2026-12-05",
+    "sections": [
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that `usePromptConversion` journaled a conversion stopped by a page update as a failure with a duration, by adding an `isPageUpdate` option whose true return makes the hook record the report as `page-updated` without a duration. (#2362)",
+            "hash": "7f5bd5378559071e06df5c92f5131e573d895ee4",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-04",
     "sections": [
