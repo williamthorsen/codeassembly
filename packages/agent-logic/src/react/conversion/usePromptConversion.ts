@@ -10,6 +10,7 @@ import type { JournalConnection } from '../../journal/journal-events.ts';
 import type { ConversionRecord } from '../../schema/agent-logic-schema.ts';
 import type { LoadFailure } from '../hooks/document-types.ts';
 import type { PromptDocument } from '../prompt-kind/prompt-kind.ts';
+import { readStateRecord } from './conversion-record.ts';
 import type { ConversionReport } from './conversion-report.ts';
 import type { ConversionMemory } from './create-conversion-memory.ts';
 import { type ConversionFinish, finishConversion, type FinishedRun, recordEndReport } from './finish-conversion.ts';
@@ -164,8 +165,19 @@ export function usePromptConversion(
         recordEndReport(readJournalOptions(), base, current.id, failed, 'failed');
         return;
       }
+      const { conversion } = outcome;
+      if (conversion.status === 'done' && conversion.result.ok && memory.readStatus(fileName) === 'ended') {
+        // A hook finished it in this page and the store refused its chart: write it again, as Save again.
+        const run: FinishedRun = {
+          kind: 'save-again',
+          text: conversion.result.text,
+          record: readStateRecord(conversion),
+        };
+        void finish(run, base);
+        return;
+      }
       const charge = client.readCharge?.(current.id);
-      void finish({ kind: 'ended', id: current.id, conversion: outcome.conversion, charge }, base);
+      void finish({ kind: 'ended', id: current.id, conversion, charge }, base);
     },
     [client, fileName, finish, memory, promptName, readJournalOptions],
   );
@@ -200,11 +212,27 @@ export function usePromptConversion(
   // Resume the conversion that an earlier page started, and stop following on unmount; the conversion keeps running.
   useEffect(() => {
     isMounted.current = true;
-    // Report this prompt's conversion from here, so that `useConversionStatusCheck` does not read it as well.
+    // Report this prompt's conversion from here, so that `useUnwatchedConversions` does not read or finish it.
     memory.markWatched(fileName, true);
-    const id = memory.read(fileName);
-    if (id !== undefined) void follow(id, undefined);
+    function resume(): void {
+      const id = memory.read(fileName);
+      if (id === undefined) setState((current) => (current.status === 'checking' ? { status: 'idle' } : current));
+      else void follow(id, undefined);
+    }
+    // Wait for a finish that another hook started, then follow what it left remembered.
+    let unsubscribe = (): void => {};
+    if (memory.isFinishing(fileName)) {
+      unsubscribe = memory.subscribe(() => {
+        if (memory.isFinishing(fileName)) return;
+        unsubscribe();
+        unsubscribe = () => {};
+        resume();
+      });
+    } else {
+      resume();
+    }
     return () => {
+      unsubscribe();
       isMounted.current = false;
       memory.markWatched(fileName, false);
       session.current?.controller.abort();
