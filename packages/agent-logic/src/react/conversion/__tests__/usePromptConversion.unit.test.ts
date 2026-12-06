@@ -18,6 +18,7 @@ import {
   type FakeConversionClient,
 } from '../test-utils/create-fake-conversion-client.ts';
 import { type ChartWriter, usePromptConversion } from '../usePromptConversion.ts';
+import { type NamedChartWriter, useUnwatchedConversions } from '../useUnwatchedConversions.ts';
 
 const PROMPT: PromptDocument = {
   kind: 'prompt',
@@ -393,6 +394,74 @@ describe(usePromptConversion, () => {
     expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT });
     act(() => client.settle('conversion-1', doneOutcome('review')));
     await waitFor(() => expect(onLoaded).toHaveBeenCalledOnce());
+  });
+
+  it('waits for a finish that another hook started, and returns to the form once it forgot the conversion', async () => {
+    const client = createFakeConversionClient();
+    client.add('conversion-1', 'review.md');
+    client.settle('conversion-1', doneOutcome('review'));
+    const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+    memory.remember('review.md', 'conversion-1');
+    memory.markFinishing('review.md', true);
+
+    const { result, onLoaded, record } = renderConversion({ client, memory });
+    expect(result.current.state).toEqual({ status: 'checking' });
+    expect(client.watching).toBe(0);
+
+    act(() => {
+      memory.forget('review.md');
+      memory.markFinishing('review.md', false);
+    });
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(onLoaded).not.toHaveBeenCalled();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('saves again a chart that the store refused before the view opened, without recording its end again', async () => {
+    const client = createFakeConversionClient();
+    client.add('conversion-1', 'review.md');
+    client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP));
+    const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+    memory.remember('review.md', 'conversion-1');
+    memory.reportStatus('review.md', 'ended');
+
+    const { result, record, announce } = renderConversion({ client, memory, failures: [STORE_FAILURE] });
+    await waitFor(() => expect(result.current.state.status).toBe('unsaved'));
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
+    expect(record.mock.calls.map(([event]) => event.data)).toEqual([
+      { name: 'review', outcome: 'failed' },
+      { name: 'review', outcome: 'stored' },
+    ]);
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('completes its own finish after it closes, so that the app-level hook does not finish the conversion again', async () => {
+    const { client, memory, onLoaded, unmount } = await renderRunning();
+    const write = Promise.withResolvers<LoadFailure | undefined>();
+    onLoaded.mockReturnValueOnce(write.promise);
+    client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP));
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledOnce());
+    unmount();
+    const writeChart = vi.fn<NamedChartWriter>().mockResolvedValue(undefined);
+    renderHook(() =>
+      useUnwatchedConversions(client, {
+        memory,
+        writeChart,
+        announce: vi.fn(),
+        describeReport: (base, report) => `${base}: ${report.kind}`,
+      }),
+    );
+
+    await act(async () => {
+      write.resolve(undefined);
+      await write.promise;
+    });
+
+    expect(memory.read('review.md')).toBeUndefined();
+    expect(writeChart).not.toHaveBeenCalled();
   });
 
   it('stops following on unmount and leaves the conversion remembered', async () => {

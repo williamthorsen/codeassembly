@@ -126,6 +126,36 @@ describe(createConversionMemory, () => {
       expect(memory.isActive('ledger.md')).toBe(false);
     });
 
+    it('reads a conversion as active and finishing while a hook finishes it, and notifies each change of the mark', () => {
+      const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+      memory.remember('review.md', 'conversion-1');
+      memory.reportStatus('review.md', 'ended');
+      const listener = vi.fn();
+      memory.subscribe(listener);
+
+      memory.markFinishing('review.md', true);
+      memory.markFinishing('review.md', true);
+      expect(memory.isFinishing('review.md')).toBe(true);
+      expect(memory.isActive('review.md')).toBe(true);
+
+      memory.markFinishing('review.md', false);
+      expect(memory.isFinishing('review.md')).toBe(false);
+      expect(memory.isActive('review.md')).toBe(false);
+      expect(listener).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads back the last status reported for a remembered conversion, and none once forgotten', () => {
+      const memory = createConversionMemory({ storageKey: STORAGE_KEY });
+      memory.remember('review.md', 'conversion-1');
+      expect(memory.readStatus('review.md')).toBeUndefined();
+
+      memory.reportStatus('review.md', 'ended');
+      expect(memory.readStatus('review.md')).toBe('ended');
+
+      memory.forget('review.md');
+      expect(memory.readStatus('review.md')).toBeUndefined();
+    });
+
     it('notifies a subscriber of each change until it unsubscribes', () => {
       const memory = createConversionMemory({ storageKey: STORAGE_KEY });
       const listener = vi.fn();
