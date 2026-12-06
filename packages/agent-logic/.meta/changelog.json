@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-06",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Replaces `useConversionStatusCheck`, which only reported a conversion's status, with `useUnwatchedConversions`, which finishes each conversion that ends while a prompt view isn't watching it by writing its chart, recording `conversion-ended` in the document journal, and announcing the result. (#2364)",
+            "breaking": true,
+            "migration": "Replace `useConversionStatusCheck(client, memory)` with `useUnwatchedConversions(client, { memory, writeChart, announce, describeReport })`, mount it once below the `DocumentJournalContext` provider, and pass a `writeChart` that takes the document's name as its first argument, unlike the writer that `usePromptConversion` takes.",
+            "hash": "c0f69bda6c2194736e28f7d666bf4d7eb3a1081b",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.19.1",
     "date": "2026-12-05",
     "sections": [

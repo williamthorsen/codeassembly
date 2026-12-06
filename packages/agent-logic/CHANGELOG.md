@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.20.0 — 2026-12-06
+
+### 🎉 Features
+
+- 🚨 **Breaking:** Replaces `useConversionStatusCheck`, which only reported a conversion's status, with `useUnwatchedConversions`, which finishes each conversion that ends while a prompt view isn't watching it by writing its chart, recording `conversion-ended` in the document journal, and announcing the result. (#2364)
+
 ## 0.19.1 — 2026-12-05
 
 ### 🐛 Bug fixes
