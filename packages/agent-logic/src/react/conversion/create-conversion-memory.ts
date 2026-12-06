@@ -9,8 +9,8 @@ export type ConversionStatus = 'ended' | 'running' | 'unreadable';
 
 /**
  * The running conversions that a page remembers, by the file name of the prompt that each converts, so that a reload
- * resumes following them. The ids persist in `localStorage`; the statuses and the starting and watched marks last as
- * long as the page.
+ * resumes following them. The ids persist in `localStorage`; the statuses and the starting, finishing, and watched
+ * marks last as long as the page.
  *
  * @stage proposed
  * @experimental
@@ -21,14 +21,18 @@ export interface ConversionMemory {
   /** Forgets the prompt's remembered conversion, as when its document is deleted. */
   forget: (promptFileName: string) => void;
   /**
-   * Reports whether the prompt's conversion is active: starting, or remembered and running or not yet checked. A
-   * remembered conversion that ended, or that the client cannot report, does not hold its document.
+   * Reports whether the prompt's conversion is active: starting, finishing, or remembered and running or not yet
+   * checked. A remembered conversion that ended, or that the client cannot report, does not hold its document.
    */
   isActive: (promptFileName: string) => boolean;
+  /** Reports whether a hook is finishing the prompt's conversion: writing its chart and recording its end. */
+  isFinishing: (promptFileName: string) => boolean;
   /** Reports whether a prompt view watches the prompt's conversion, which then reports its status itself. */
   isWatched: (promptFileName: string) => boolean;
   /** Returns the remembered conversions. */
   list: () => RememberedConversion[];
+  /** Marks whether a hook is finishing the prompt's conversion, and notifies the subscribers of a change. */
+  markFinishing: (promptFileName: string, isFinishing: boolean) => void;
   /** Marks the prompt's conversion as starting, before its start request returns an id to remember. */
   markStarting: (promptFileName: string) => void;
   /** Marks whether a prompt view watches the prompt's conversion. */
@@ -40,6 +44,11 @@ export interface ConversionMemory {
   move: (fromFileName: string, toFileName: string) => void;
   /** Returns the id of the prompt's remembered conversion, or `undefined` when none is remembered. */
   read: (promptFileName: string) => string | undefined;
+  /**
+   * Returns what the client last reported of the prompt's remembered conversion, or `undefined` before a report. A
+   * conversion is `ended` only once a hook finished it and the store refused its chart.
+   */
+  readStatus: (promptFileName: string) => ConversionStatus | undefined;
   /** Returns a count that changes whenever the subscribers are notified, for `useSyncExternalStore`. */
   readVersion: () => number;
   /** Remembers the id of the prompt's running conversion; storage that refuses the write leaves nothing remembered. */
@@ -82,6 +91,7 @@ export interface RememberedConversion {
  */
 export function createConversionMemory({ storageKey }: ConversionMemoryOptions): ConversionMemory {
   const changes = { count: 0 };
+  const finishingFiles = new Set<string>();
   const listeners = new Set<() => void>();
   const startingFiles = new Set<string>();
   const statuses = new Map<string, ConversionStatus>();
@@ -132,10 +142,13 @@ export function createConversionMemory({ storageKey }: ConversionMemoryOptions):
     },
     forget,
     isActive(promptFileName) {
-      if (startingFiles.has(promptFileName)) return true;
+      if (startingFiles.has(promptFileName) || finishingFiles.has(promptFileName)) return true;
       if (read(promptFileName) === undefined) return false;
       const status = statuses.get(promptFileName);
       return status === undefined || status === 'running';
+    },
+    isFinishing(promptFileName) {
+      return finishingFiles.has(promptFileName);
     },
     isWatched(promptFileName) {
       return watchedFiles.has(promptFileName);
@@ -155,6 +168,13 @@ export function createConversionMemory({ storageKey }: ConversionMemoryOptions):
       }
       return conversions;
     },
+    markFinishing(promptFileName, isFinishing) {
+      const isChanged = isFinishing ? !finishingFiles.has(promptFileName) : finishingFiles.has(promptFileName);
+      if (!isChanged) return;
+      if (isFinishing) finishingFiles.add(promptFileName);
+      else finishingFiles.delete(promptFileName);
+      notify();
+    },
     markStarting(promptFileName) {
       startingFiles.add(promptFileName);
       notify();
@@ -172,6 +192,9 @@ export function createConversionMemory({ storageKey }: ConversionMemoryOptions):
       if (status !== undefined) reportStatus(toFileName, status);
     },
     read,
+    readStatus(promptFileName) {
+      return statuses.get(promptFileName);
+    },
     readVersion() {
       return changes.count;
     },
