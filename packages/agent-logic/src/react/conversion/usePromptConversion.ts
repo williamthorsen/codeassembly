@@ -220,19 +220,19 @@ export function usePromptConversion(
       else void follow(id, undefined);
     }
     // Wait for a finish that another hook started, then follow what it left remembered.
-    let unsubscribe = (): void => {};
+    let unsubscribe: (() => void) | undefined;
     if (memory.isFinishing(fileName)) {
       unsubscribe = memory.subscribe(() => {
         if (memory.isFinishing(fileName)) return;
-        unsubscribe();
-        unsubscribe = () => {};
+        unsubscribe?.();
+        unsubscribe = undefined;
         resume();
       });
     } else {
       resume();
     }
     return () => {
-      unsubscribe();
+      unsubscribe?.();
       isMounted.current = false;
       memory.markWatched(fileName, false);
       session.current?.controller.abort();
