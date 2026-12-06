@@ -5,14 +5,14 @@ import type { ConversionClient, ConversionOutcome } from '../../client/create-co
 import type { EndedConversionState } from '../../conversion-protocol/conversion-schemas.ts';
 import { dropLastExtension } from '../../documents/stored-base.ts';
 import type { Charge } from '../../journal/charge.ts';
-import { type RecordJournalEvent, useRecordJournalEvent } from '../../journal/DocumentJournalContext.ts';
-import type { ConversionEndOutcome, JournalConnection } from '../../journal/journal-events.ts';
+import { useRecordJournalEvent } from '../../journal/DocumentJournalContext.ts';
+import type { JournalConnection } from '../../journal/journal-events.ts';
 import type { ConversionRecord } from '../../schema/agent-logic-schema.ts';
 import type { LoadFailure } from '../hooks/document-types.ts';
 import type { PromptDocument } from '../prompt-kind/prompt-kind.ts';
-import { measureRecord, readStateRecord } from './conversion-record.ts';
-import { buildConversionReport, type ConversionReport } from './conversion-report.ts';
+import type { ConversionReport } from './conversion-report.ts';
 import type { ConversionMemory } from './create-conversion-memory.ts';
+import { type ConversionFinish, finishConversion, type FinishedRun, recordEndReport } from './finish-conversion.ts';
 
 /**
  * Writes a converted chart as the document's visualization, keeping the record of its conversion, and opens it, or
@@ -120,60 +120,28 @@ export function usePromptConversion(
   const session = useRef<Session | undefined>(undefined);
   const isMounted = useRef(false);
 
-  const recordEnd = useCallback(
-    (name: string, conversionId: string | undefined, outcome: ConversionEndOutcome, measures: RunMeasures = {}) => {
-      const { durationMs, charge } = measures;
-      const data = { name, conversionId, outcome, durationMs, charge, simulated };
-      callbacks.current.record({ type: 'conversion-ended', subjects: [name], data });
-    },
-    [simulated],
-  );
+  /** Returns what the journal records of a conversion's end needs from the page. */
+  const readJournalOptions = useCallback(() => {
+    const { isPageUpdate, record } = callbacks.current;
+    return { isPageUpdate, record, simulated };
+  }, [simulated]);
 
-  const recordReport = useCallback(
-    (name: string, conversionId: string | undefined, ended: ConversionReport, outcome: ConversionEndOutcome) => {
-      if (callbacks.current.isPageUpdate?.(ended) === true) {
-        recordEnd(name, conversionId, 'page-updated', { charge: ended.charge });
-        return;
-      }
-      recordEnd(name, conversionId, outcome, ended);
+  const finish = useCallback(
+    async (run: FinishedRun, base: string | undefined) => {
+      const { onLoaded, announce, describeReport } = callbacks.current;
+      const finished = await finishConversion(run, {
+        ...readJournalOptions(),
+        memory,
+        promptFileName: fileName,
+        name: promptName,
+        base,
+        writeChart: onLoaded,
+        announce,
+        describeReport,
+      });
+      setState(buildFinishedState(finished));
     },
-    [recordEnd],
-  );
-
-  const report = useCallback((base: string, ended: ConversionReport) => {
-    callbacks.current.announce(callbacks.current.describeReport(base, ended));
-    setState({ status: 'idle', report: ended });
-  }, []);
-
-  const write = useCallback(
-    async (text: string, ended: EndedRun | undefined, conversionRecord?: ConversionRecord) => {
-      const failure = await callbacks.current.onLoaded(text, conversionRecord);
-      const durationMs = conversionRecord === undefined ? undefined : measureRecord(conversionRecord);
-      if (failure?.kind === 'store') {
-        // Keep the id, so that a reload reads the result again and retries the write.
-        memory.reportStatus(fileName, 'ended');
-        setState({ status: 'unsaved', text, failure, record: conversionRecord });
-        if (ended === undefined) recordSave(callbacks.current.record, promptName, 'failed');
-        else recordEnd(promptName, ended.id, 'not-saved', { charge: ended.charge, durationMs });
-        return;
-      }
-      memory.forget(fileName);
-      if (failure === undefined) {
-        setState({ status: 'idle' });
-        if (ended === undefined) recordSave(callbacks.current.record, promptName, 'stored');
-        else recordEnd(promptName, ended.id, 'converted', { charge: ended.charge, durationMs });
-        return;
-      }
-      const notLoaded: ConversionReport = {
-        kind: 'not-loaded',
-        problems: failure.problems,
-        charge: ended?.charge,
-        durationMs,
-      };
-      report(promptName, notLoaded);
-      recordEnd(promptName, ended?.id, 'not-loaded', notLoaded);
-    },
-    [fileName, memory, promptName, recordEnd, report],
+    [fileName, memory, promptName, readJournalOptions],
   );
 
   const end = useCallback(
@@ -193,21 +161,13 @@ export function usePromptConversion(
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
         callbacks.current.announce(`The conversion of ${base} failed.`);
         setState({ status: 'idle', report: failed });
-        recordReport(base, current.id, failed, 'failed');
+        recordEndReport(readJournalOptions(), base, current.id, failed, 'failed');
         return;
       }
-      const { conversion } = outcome;
       const charge = client.readCharge?.(current.id);
-      if (conversion.status === 'done' && conversion.result.ok) {
-        void write(conversion.result.text, { id: current.id, charge }, readStateRecord(conversion));
-        return;
-      }
-      memory.forget(fileName);
-      const ended = buildConversionReport(conversion, charge);
-      report(base, ended);
-      recordReport(base, current.id, ended, ended.kind);
+      void finish({ kind: 'ended', id: current.id, conversion: outcome.conversion, charge }, base);
     },
-    [client, fileName, memory, promptName, recordReport, report, write],
+    [client, fileName, finish, memory, promptName, readJournalOptions],
   );
 
   const follow = useCallback(
@@ -268,7 +228,7 @@ export function usePromptConversion(
       if (!outcome.ok) {
         memory.clearStarting(fileName);
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
-        recordReport(base, undefined, failed, 'not-started');
+        recordEndReport(readJournalOptions(), base, undefined, failed, 'not-started');
         if (!isMounted.current) return;
         callbacks.current.announce(`The conversion of ${base} failed.`);
         setState({ status: 'idle', report: failed });
@@ -293,7 +253,7 @@ export function usePromptConversion(
       if (conversion.status === 'running') setState({ status: 'running', base, startedAt: conversion.startedAt });
       await follow(conversion.id, base);
     })();
-  }, [client, fileName, follow, memory, promptName, promptText, recordReport, simulated]);
+  }, [client, fileName, follow, memory, promptName, promptText, readJournalOptions, simulated]);
 
   const cancel = useCallback(() => {
     const current = session.current;
@@ -318,25 +278,13 @@ export function usePromptConversion(
 
   const retry = useCallback(() => {
     if (state.status !== 'unsaved') return;
-    void write(state.text, undefined, state.record);
-  }, [state, write]);
+    void finish({ kind: 'save-again', text: state.text, record: state.record }, undefined);
+  }, [finish, state]);
 
   return { state, convert, cancel, retry };
 }
 
 // region | Helpers
-/** The conversion whose result a write stores, and what it cost; absent for Save again, which writes it again. */
-interface EndedRun {
-  id: string;
-  charge: Charge | undefined;
-}
-
-/** How long a conversion ran and what it cost, each when known. */
-interface RunMeasures {
-  durationMs?: number | undefined;
-  charge?: Charge | undefined;
-}
-
 /** The conversion that the hook follows, and the base that names it once known. */
 interface Session {
   id: string;
@@ -346,6 +294,18 @@ interface Session {
 
 /** An outcome that ends the watch: a conversion that ended, or a failure to read it. */
 type SettledOutcome = Exclude<ConversionOutcome, { ok: true }> | { ok: true; conversion: EndedConversionState };
+
+/** Returns the state that shows a finished conversion. */
+function buildFinishedState(finished: ConversionFinish): PromptConversionState {
+  switch (finished.kind) {
+    case 'reported':
+      return { status: 'idle', report: finished.report };
+    case 'unsaved':
+      return { status: 'unsaved', text: finished.text, failure: finished.failure, record: finished.record };
+    case 'written':
+      return { status: 'idle' };
+  }
+}
 
 /** Returns the outcome of a client call that threw, as a failure that names the error. */
 function buildFailedOutcome(error: unknown): Extract<ConversionOutcome, { ok: false }> {
@@ -362,10 +322,5 @@ function findSettled(outcome: ConversionOutcome): SettledOutcome | undefined {
 /** Returns the connection of a page without a choice of connection: the dev server's agent. */
 function readDevServerConnection(): JournalConnection {
   return 'dev-server';
-}
-
-/** Records Save again's write of a converted chart that the store did not receive the first time. */
-function recordSave(record: RecordJournalEvent, name: string, outcome: 'failed' | 'stored'): void {
-  record({ type: 'visualization-saved', subjects: [name], data: { name, outcome } });
 }
 // endregion | Helpers
