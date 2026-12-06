@@ -57,9 +57,10 @@ export interface UnwatchedConversionsOptions {
 
 /**
  * Follows, through the client, each conversion in the memory that no prompt view watches: reads it once when it is
- * first remembered, then again while it runs, and records each status. Finishes one that ended as a prompt view would:
- * writes its chart through `writeChart`, records its end in the document journal, and announces the result. Forgets a
- * conversion that the client does not know. An app mounts it once, below its `DocumentJournalContext` provider.
+ * first remembered, then again while it runs or cannot be read, and records each status. Finishes one that ended as a
+ * prompt view would: writes its chart through `writeChart`, records its end in the document journal, and announces the
+ * result. Forgets a conversion that the client does not know. An app mounts it once, below its `DocumentJournalContext`
+ * provider.
  *
  * @stage proposed
  * @experimental
@@ -103,12 +104,15 @@ export function useUnwatchedConversions(
       memory.reportStatus(promptFileName, status);
     }
 
-    /** Reads each unwatched conversion not yet checked, and, when `isTick`, each one that still runs. */
+    /**
+     * Reads each unwatched conversion not yet checked, and, when `isTick`, each one that still runs or whose last read
+     * failed.
+     */
     function checkAll(isTick: boolean): void {
       for (const { promptFileName, id } of memory.list()) {
         if (inFlight.has(id) || !isUnwatched(promptFileName, id)) continue;
         const status = checked.get(id);
-        if (status === undefined || (isTick && status === 'running')) void check(promptFileName, id);
+        if (status === undefined || (isTick && status !== 'ended')) void check(promptFileName, id);
       }
     }
 

@@ -140,6 +140,22 @@ describe(useUnwatchedConversions, () => {
     await waitFor(() => expect(memory.read('review.md')).toBeUndefined());
   });
 
+  it('reads a conversion again after a failed read, and finishes it once it ended', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = createFakeConversionClient();
+    settleDone(client);
+    vi.spyOn(client, 'read').mockRejectedValueOnce(new Error('The server is restarting.'));
+
+    const { memory, writeChart } = renderFollower({ client });
+    await waitFor(() => expect(memory.readStatus('review.md')).toBe('unreadable'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CONVERSION_CHECK_INTERVAL_MS);
+    });
+
+    await waitFor(() => expect(memory.read('review.md')).toBeUndefined());
+    expect(writeChart).toHaveBeenCalledOnce();
+  });
+
   it('records a conversion that the client cannot read as inactive, keeps its id, and records nothing', async () => {
     const client = createFakeConversionClient();
     vi.spyOn(client, 'read').mockRejectedValue(new Error('The server is down.'));
