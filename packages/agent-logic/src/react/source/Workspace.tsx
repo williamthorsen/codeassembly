@@ -30,6 +30,16 @@ export interface WorkspaceProps {
   LinkButton: ComponentType<LinkButtonProps>;
   /** The canvas to render, `StatechartCanvas` unless a test replaces it. */
   Canvas?: ComponentType<StatechartCanvasProps> | undefined;
+  /**
+   * A frame around the source pane, such as a tour's anchor. It renders its children within one block element, which
+   * the workspace sizes to the pane.
+   */
+  SourcePaneFrame?: ComponentType<{ children: ReactNode }> | undefined;
+  /**
+   * A frame around the prompt, such as a tour's anchor. It renders its children within one block element, which the
+   * workspace sizes to the prompt.
+   */
+  PromptFrame?: ComponentType<{ children: ReactNode }> | undefined;
 }
 
 /**
@@ -47,6 +57,8 @@ export function Workspace({
   messages,
   LinkButton,
   Canvas = StatechartCanvas,
+  SourcePaneFrame = UnframedRegion,
+  PromptFrame = UnframedRegion,
 }: WorkspaceProps): ReactElement {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
@@ -81,16 +93,27 @@ export function Workspace({
         {messages}
       </div>
       <div className="statechart-workspace__source">
-        <Inspector element={selectedElement} description={description} onSelect={onSelect} LinkButton={LinkButton} />
-        {/* The pane fills its parent's height, so its parent takes the height that the inspector leaves. */}
-        <div className="statechart-workspace__prompt">
-          <PromptPane
-            segments={segments}
-            selected={selectedElement}
-            shownPassages={shownPassages}
-            onSelect={onSelect}
-          />
-        </div>
+        <SourcePaneFrame>
+          <div className="statechart-workspace__source-body">
+            <Inspector
+              element={selectedElement}
+              description={description}
+              onSelect={onSelect}
+              LinkButton={LinkButton}
+            />
+            {/* The pane fills its parent's height, so its parent takes the height that the inspector leaves. */}
+            <div className="statechart-workspace__prompt">
+              <PromptFrame>
+                <PromptPane
+                  segments={segments}
+                  selected={selectedElement}
+                  shownPassages={shownPassages}
+                  onSelect={onSelect}
+                />
+              </PromptFrame>
+            </div>
+          </div>
+        </SourcePaneFrame>
       </div>
       <SourceLine containerRef={workspaceRef} selectedPath={selectedPath} redrawRef={redrawLineRef} />
     </div>
@@ -104,5 +127,10 @@ function findElement(description: ConfigDescription, path: string | undefined): 
   return [...description.states, ...description.transitions, ...description.ambient].find(
     (element) => element.path === path,
   );
+}
+
+/** Renders a region's children without a frame. */
+function UnframedRegion({ children }: { children: ReactNode }): ReactElement {
+  return <>{children}</>;
 }
 // endregion | Helpers
