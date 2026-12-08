@@ -214,8 +214,8 @@ catalogs:
       specifier: 3.10.2
       version: 3.10.2
     readyup:
-      specifier: 0.47.2
-      version: 0.47.2
+      specifier: 0.47.3
+      version: 0.47.3
     vite:
       specifier: 8.4.1
       version: 8.4.1
@@ -247,7 +247,7 @@ importers:
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2)
       '@williamthorsen/eslint-config-typescript':
         specifier: 23.2.0
-        version: 23.2.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.0(@testing-library/dom@10.4.2)(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(readyup@0.47.2(esbuild@0.28.2))(typescript@6.0.3)
+        version: 23.2.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.0(@testing-library/dom@10.4.2)(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(readyup@0.47.3(esbuild@0.28.2))(typescript@6.0.3)
       '@williamthorsen/kb':
         specifier: workspace:*
         version: link:packages/kb
@@ -271,7 +271,7 @@ importers:
         version: 0.14.0(vitest@5.1.2)
       '@williamthorsen/tsconfig':
         specifier: 0.14.1
-        version: 0.14.1(readyup@0.47.2(esbuild@0.28.2))
+        version: 0.14.1(readyup@0.47.3(esbuild@0.28.2))
       codeassembly:
         specifier: workspace:*
         version: link:packages/agents
@@ -298,7 +298,7 @@ importers:
         version: 3.10.2
       readyup:
         specifier: 'catalog:'
-        version: 0.47.2(esbuild@0.28.2)
+        version: 0.47.3(esbuild@0.28.2)
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -468,7 +468,7 @@ importers:
         version: 10.16.0(jiti@2.7.0)
       readyup:
         specifier: 'catalog:'
-        version: 0.47.2(esbuild@0.28.2)
+        version: 0.47.3(esbuild@0.28.2)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -511,7 +511,7 @@ importers:
         version: 3.10.2
       readyup:
         specifier: 'catalog:'
-        version: 0.47.2(esbuild@0.28.2)
+        version: 0.47.3(esbuild@0.28.2)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.19.4)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -1567,10 +1567,6 @@ packages:
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
 
-  '@williamthorsen/toolbelt.arrays@6.5.6':
-    resolution: {integrity: sha512-C066RcjzojQ6NCng0kZ0ORbtKkJc0a+Vb90/+oQ3zmsyrEAfKuU4SYBv7eA48GC9i4UOIaWXPypQcbadejerWg==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.arrays@7.0.0':
     resolution: {integrity: sha512-dTi2D2kZ2Y1lUhilELaRew7DCEsU6qNr3MMQK+gB2pL343iiO/A21wo+P5eVFgiahMtJno92AJo+x6xQLmbrjw==}
     engines: {node: '>=24.0.0'}
@@ -1583,24 +1579,12 @@ packages:
     resolution: {integrity: sha512-EC+mAS2AoPMWXOL2oQWnzrM9wFqh2GTcidRAKCVue8tuuOjv0yPLfRPL0dPU+35Py6YoPjZYP2ds9nc+F7aKvg==}
     engines: {node: '>=24.0.0'}
 
-  '@williamthorsen/toolbelt.errors@0.11.3':
-    resolution: {integrity: sha512-DzvXUHx59hCmfbKfTlMQQe125wXS2BvbKKRVd/kJGd907VoW6cHVRYlXtok54GOzfB+HTN81y92S3oH98h04Dw==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.errors@0.11.4':
     resolution: {integrity: sha512-wJ2ds/wysrrmPZeKPXUvKYTAZ3d29d9W4jpNfWrH4r2uF0vE3D/FGbyOItN4rbrfhh4sy9wD3Sgkrqd+bCdZ6A==}
     engines: {node: '>=24.0.0'}
 
-  '@williamthorsen/toolbelt.filesystem@0.11.4':
-    resolution: {integrity: sha512-FNZLkmPbTEbxAgvWK41t5J7E/cZ52oTYiNW8Mh/vN+CXYjyycamTF7FWbwN2UqX/NKA5jllR4B2j+Tahz5TQUg==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.filesystem@0.12.0':
     resolution: {integrity: sha512-qxMl180dqtfQVTR2X0FunTbFcC1i65Sq8nBxE2u4k5cEk0NTvrfEYAgYhh1aR/t11jENUKGwET8cuwjnyrpfdQ==}
-    engines: {node: '>=24.0.0'}
-
-  '@williamthorsen/toolbelt.guards@4.2.6':
-    resolution: {integrity: sha512-NzyCmNOEoNUIHc4O7GLMVDZ45cOIn+e3bPwpnueJTHywILJBu6V+QXn/8jcD2ApAxNv9n9WiuKCTNNI+hpf52A==}
     engines: {node: '>=24.0.0'}
 
   '@williamthorsen/toolbelt.guards@4.2.7':
@@ -1613,16 +1597,8 @@ packages:
     peerDependencies:
       zod: ^4.1.8
 
-  '@williamthorsen/toolbelt.numbers@8.1.3':
-    resolution: {integrity: sha512-tuZxic6eoPm9CLaIsm+F1LYTPALyhkBOzUfe2CsEqqiMS6yB+6D6Ov7u/sy7CLuCXjOnm4laH8hAYKtfcDrN1A==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.numbers@9.0.0':
     resolution: {integrity: sha512-+BRYAqkHmZxL0rJbxyH0Pfd0pBif2KvFzW1rWgO4wSxhYq7lBKKgLrxl9Dw/W/n2ibXjndUQmNINcG6Z7TYE0Q==}
-    engines: {node: '>=24.0.0'}
-
-  '@williamthorsen/toolbelt.objects@4.4.6':
-    resolution: {integrity: sha512-Fe3ikgCI6qmQEBPQcX/N0VGBccvQZYEhsI2hdEKNOdMTfPV4Ani8dMpeFWEfFb8+WIHkgNscFj22gNPQwL1jLw==}
     engines: {node: '>=24.0.0'}
 
   '@williamthorsen/toolbelt.objects@5.0.0':
@@ -1633,24 +1609,12 @@ packages:
     resolution: {integrity: sha512-Ghq5TgFz7vw9DEuy3ttDkGUiKUzcEmsJBW1K7XEaMy541QS2VmSjbRW8OwFCYzzsq2RxJz7nnjTWd9CZrp1Weg==}
     engines: {node: '>=24.0.0'}
 
-  '@williamthorsen/toolbelt.packaging@0.9.3':
-    resolution: {integrity: sha512-fV2aikzND5QZbq+Ssbz9Diqf2XB+ul22Dh99RCBBes+9U60fF0gWQUbB1A337D3wR4WwDu78uYzeckEjWUh8RA==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.sets@3.1.1':
     resolution: {integrity: sha512-Ps9Iju2uchjka1OoSQreYY+eGXa7luS6HmbOKXeuAli4HSmLFb2cpfQEaKu149cgUPKivlV1FREeys6VOdVXWg==}
     engines: {node: '>=24.0.0'}
 
-  '@williamthorsen/toolbelt.strings@10.0.1':
-    resolution: {integrity: sha512-ANSnbAT6nN/1vFmnxxnAu4pR4MJyWD3lYuNak7K/HtmXTPphYVM204lzTPBwS1keNToS9DAwTC91sozZGTd1Vw==}
-    engines: {node: '>=24.0.0'}
-
   '@williamthorsen/toolbelt.strings@11.0.0':
     resolution: {integrity: sha512-fzoKJVcYJpEUfV6ZNmWvTwTWn4cz8zbyEQYqLac9YIemd1Vt2VhaqHIUh48htpLkGgUELziOEZ5EFZp8s6uoBg==}
-    engines: {node: '>=24.0.0'}
-
-  '@williamthorsen/toolbelt.terminal@0.3.2':
-    resolution: {integrity: sha512-o1KKmDqNFT7eMXbOy6oQlOAky7+0f6YIC1gKKQKAk6LzGGGE1p5x1uanLH6hSENGeIxZhHkUDMTkdQbv/9wCmQ==}
     engines: {node: '>=24.0.0'}
 
   '@williamthorsen/toolbelt.terminal@0.4.0':
@@ -2152,12 +2116,15 @@ packages:
       '@types/estree':
         optional: true
 
-  eslint-import-context@0.1.9:
-    resolution: {integrity: sha512-K9Hb+yRaGAGUbwjhFNHvSmmkZs9+zbuoe3kFQ4V1wYjrepUFYM2dZAfNtjbbj3qsPfUfsA68Bx/ICWQMi+C8Eg==}
+  eslint-import-context@0.2.2:
+    resolution: {integrity: sha512-YHdR+e47b1f3Ys+MZlgZ4oF+C9R9wJ39gAM0XfIaUyA7/08TfgbxT2vdr7i3CBfsXZDL5EUuvykIKs25sgAAng==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
     peerDependencies:
+      '@typescript-eslint/utils': '>=8.0.0'
       unrs-resolver: ^1.0.0
     peerDependenciesMeta:
+      '@typescript-eslint/utils':
+        optional: true
       unrs-resolver:
         optional: true
 
@@ -3155,8 +3122,8 @@ packages:
     resolution: {integrity: sha512-7KA6+N9IGat52d83dvxnApAWN+MtVb1MiVuMR/cf1O4kYsJG+g/Aav0AHcHKsb6StinayfPLne0+fMX2sOzAKg==}
     engines: {node: '>=6'}
 
-  readyup@0.47.2:
-    resolution: {integrity: sha512-5UjfNJY8RT0EQK6+GALxVn61yzzUpsugdKOikAeH7KFO2AjGUNbnCXH0+FVsDPo8Ygdti2s6BgXmAzRYdNT48g==}
+  readyup@0.47.3:
+    resolution: {integrity: sha512-o05NGjOiheZyF8IR73rWx0fPZtWue66NqZrkSlHvvMosfDZKQ31Xk1uqfj9ItVVv8faoUatk4V+Tu5RfjImmJg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -4499,7 +4466,7 @@ snapshots:
 
   '@williamthorsen/change-grammar@0.4.2': {}
 
-  '@williamthorsen/eslint-config-typescript@23.2.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.0(@testing-library/dom@10.4.2)(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(readyup@0.47.2(esbuild@0.28.2))(typescript@6.0.3)':
+  '@williamthorsen/eslint-config-typescript@23.2.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.0(@testing-library/dom@10.4.2)(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.16.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0))(readyup@0.47.3(esbuild@0.28.2))(typescript@6.0.3)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.16.0(jiti@2.7.0))
       '@eslint/js': 10.0.1(eslint@10.16.0(jiti@2.7.0))
@@ -4521,7 +4488,7 @@ snapshots:
       eslint-plugin-jest-dom: 5.12.0(@testing-library/dom@10.4.2)(eslint@10.16.0(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@10.16.0(jiti@2.7.0))
       eslint-plugin-testing-library: 7.16.3(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
-      readyup: 0.47.2(esbuild@0.28.2)
+      readyup: 0.47.3(esbuild@0.28.2)
     transitivePeerDependencies:
       - '@eslint/json'
       - '@typescript-eslint/parser'
@@ -4589,11 +4556,6 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@williamthorsen/toolbelt.arrays@6.5.6':
-    dependencies:
-      '@williamthorsen/toolbelt.guards': 4.2.6
-      '@williamthorsen/toolbelt.numbers': 8.1.3
-
   '@williamthorsen/toolbelt.arrays@7.0.0':
     dependencies:
       '@williamthorsen/toolbelt.guards': 4.2.7
@@ -4608,19 +4570,11 @@ snapshots:
     dependencies:
       '@williamthorsen/toolbelt.numbers': 9.0.0
 
-  '@williamthorsen/toolbelt.errors@0.11.3': {}
-
   '@williamthorsen/toolbelt.errors@0.11.4': {}
-
-  '@williamthorsen/toolbelt.filesystem@0.11.4':
-    dependencies:
-      '@williamthorsen/toolbelt.errors': 0.11.3
 
   '@williamthorsen/toolbelt.filesystem@0.12.0':
     dependencies:
       '@williamthorsen/toolbelt.errors': 0.11.4
-
-  '@williamthorsen/toolbelt.guards@4.2.6': {}
 
   '@williamthorsen/toolbelt.guards@4.2.7': {}
 
@@ -4635,11 +4589,7 @@ snapshots:
       ai: 7.0.181(zod@4.6.7)
       zod: 4.6.7
 
-  '@williamthorsen/toolbelt.numbers@8.1.3': {}
-
   '@williamthorsen/toolbelt.numbers@9.0.0': {}
-
-  '@williamthorsen/toolbelt.objects@4.4.6': {}
 
   '@williamthorsen/toolbelt.objects@5.0.0': {}
 
@@ -4648,31 +4598,13 @@ snapshots:
       '@williamthorsen/toolbelt.filesystem': 0.12.0
       '@williamthorsen/toolbelt.objects': 5.0.0
 
-  '@williamthorsen/toolbelt.packaging@0.9.3':
-    dependencies:
-      '@williamthorsen/toolbelt.filesystem': 0.11.4
-      '@williamthorsen/toolbelt.objects': 4.4.6
-
   '@williamthorsen/toolbelt.sets@3.1.1': {}
-
-  '@williamthorsen/toolbelt.strings@10.0.1':
-    dependencies:
-      '@williamthorsen/toolbelt.arrays': 6.5.6
-      '@williamthorsen/toolbelt.numbers': 8.1.3
-      '@williamthorsen/toolbelt.sets': 3.1.1
 
   '@williamthorsen/toolbelt.strings@11.0.0':
     dependencies:
       '@williamthorsen/toolbelt.arrays': 7.0.0
       '@williamthorsen/toolbelt.numbers': 9.0.0
       '@williamthorsen/toolbelt.sets': 3.1.1
-
-  '@williamthorsen/toolbelt.terminal@0.3.2':
-    dependencies:
-      cli-truncate: 6.2.0
-      slice-ansi: 10.0.1
-      string-width: 9.0.0
-      wrap-ansi: 10.0.2
 
   '@williamthorsen/toolbelt.terminal@0.4.0':
     dependencies:
@@ -4699,9 +4631,9 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@williamthorsen/tsconfig@0.14.1(readyup@0.47.2(esbuild@0.28.2))':
+  '@williamthorsen/tsconfig@0.14.1(readyup@0.47.3(esbuild@0.28.2))':
     optionalDependencies:
-      readyup: 0.47.2(esbuild@0.28.2)
+      readyup: 0.47.3(esbuild@0.28.2)
 
   '@workflow/serde@4.1.0': {}
 
@@ -5257,11 +5189,12 @@ snapshots:
     optionalDependencies:
       '@types/estree': 1.0.11
 
-  eslint-import-context@0.1.9(unrs-resolver@1.13.0):
+  eslint-import-context@0.2.2(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(unrs-resolver@1.13.0):
     dependencies:
       get-tsconfig: 4.14.7
       stable-hash-x: 0.2.0
     optionalDependencies:
+      '@typescript-eslint/utils': 8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
       unrs-resolver: 1.13.0
 
   eslint-json-compat-utils@0.2.3(eslint@10.16.0(jiti@2.7.0))(jsonc-eslint-parser@3.3.2):
@@ -5285,7 +5218,7 @@ snapshots:
       debug: 4.4.3
       es-module-lexer: 3.0.5
       eslint: 10.16.0(jiti@2.7.0)
-      eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
+      eslint-import-context: 0.2.2(@typescript-eslint/utils@8.74.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3))(unrs-resolver@1.13.0)
       is-glob: 4.0.3
       minimatch: 11.0.10
       semver: 7.8.6
@@ -6283,12 +6216,12 @@ snapshots:
 
   readline-transform@1.0.0: {}
 
-  readyup@0.47.2(esbuild@0.28.2):
+  readyup@0.47.3(esbuild@0.28.2):
     dependencies:
-      '@williamthorsen/toolbelt.errors': 0.11.3
-      '@williamthorsen/toolbelt.packaging': 0.9.3
-      '@williamthorsen/toolbelt.strings': 10.0.1
-      '@williamthorsen/toolbelt.terminal': 0.3.2
+      '@williamthorsen/toolbelt.errors': 0.11.4
+      '@williamthorsen/toolbelt.packaging': 0.10.0
+      '@williamthorsen/toolbelt.strings': 11.0.0
+      '@williamthorsen/toolbelt.terminal': 0.4.0
       ansi-styles: 7.0.0
       es-module-lexer: 3.0.5
       jiti: 2.7.0
