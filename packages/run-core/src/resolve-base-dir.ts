@@ -52,6 +52,8 @@ async function readBaseDirFromYaml(filePath: string): Promise<string | undefined
 }
 
 export interface ResolveBaseDirOptions {
+  /** Takes precedence over every preference file; a relative value resolves from `projectRoot`. */
+  baseDir?: string | undefined;
   /** Overrides the home directory (used for testing). */
   home?: string | undefined;
 }
@@ -59,17 +61,14 @@ export interface ResolveBaseDirOptions {
 /**
  * Resolves the artifact base directory using a preference cascade:
  *
- * 1. Explicit `baseDir` argument (absolute used as-is; relative resolved from `projectRoot`)
+ * 1. Explicit `baseDir` option (absolute used as-is; relative resolved from `projectRoot`)
  * 2. `artifacts.base_dir` from `{projectRoot}/.agents/preferences.yaml`
  * 3. `artifacts.base_dir` from `~/.agents/preferences.yaml`
  * 4. Default: `~/.ai`
  */
-export async function resolveBaseDir(
-  projectRoot: string,
-  baseDir?: string,
-  options?: ResolveBaseDirOptions,
-): Promise<string> {
+export async function resolveBaseDir(projectRoot: string, options?: ResolveBaseDirOptions): Promise<string> {
   const home = options?.home ?? homedir();
+  const baseDir = options?.baseDir;
 
   if (baseDir !== undefined) {
     return resolveValue(baseDir, projectRoot, home);

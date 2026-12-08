@@ -1,13 +1,18 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { resolveBaseDir, type ResolveBaseDirOptions } from './resolve-base-dir.ts';
+import { resolveBaseDir } from './resolve-base-dir.ts';
 
 /** Expands `~` or a leading `~/` to the home directory. */
 function expandTilde(value: string, home: string): string {
   if (value === '~') return home;
   if (value.startsWith('~/')) return join(home, value.slice(2));
   return value;
+}
+
+export interface ResolveProjectsDirOptions {
+  /** Overrides the home directory (used for testing). */
+  home?: string | undefined;
 }
 
 /**
@@ -18,7 +23,7 @@ function expandTilde(value: string, home: string): string {
  * 3. `artifacts.base_dir` from `~/.agents/preferences.yaml` + `/projects`
  * 4. Default: `~/.ai/projects`
  */
-export async function resolveProjectsDir(projectRoot: string, options?: ResolveBaseDirOptions): Promise<string> {
+export async function resolveProjectsDir(projectRoot: string, options?: ResolveProjectsDirOptions): Promise<string> {
   const home = options?.home ?? homedir();
 
   const envPath = process.env['AI_PROJECTS_PATH'];
@@ -26,7 +31,7 @@ export async function resolveProjectsDir(projectRoot: string, options?: ResolveB
     return expandTilde(envPath, home);
   }
 
-  const base = await resolveBaseDir(projectRoot, undefined, options);
+  const base = await resolveBaseDir(projectRoot, { home: options?.home });
 
   return join(base, 'projects');
 }
