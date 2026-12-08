@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+import { renderEntry } from '@williamthorsen/readout-journal';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { appendJournalEvent } from '../append-journal-event.ts';
 import type { DocumentJournalEvent, DocumentJournalRecord } from '../journal-events.ts';
+import { DOCUMENT_JOURNAL_SENTENCES } from '../journal-sentences.ts';
 import { readStoredJournal, writeStoredJournal } from '../journal-storage.ts';
 
 const KEY = 'test:journal';
@@ -75,6 +77,30 @@ describe('the stored journal', () => {
     expect(readStoredJournal(KEY)).toEqual([
       { ...stored[0], data: { name: 'review', fileName: 'review.prompt-logic.json' } },
     ]);
+  });
+
+  it('renders an entry stored before the sentences were reworded in their current wording', () => {
+    const stored = [
+      {
+        id: 'entry-1',
+        at: '2026-11-25T12:00:00.000Z',
+        type: 'conversion-ended',
+        subjects: ['review'],
+        data: {
+          name: 'review',
+          conversionId: 'conversion-1',
+          outcome: 'converted',
+          durationMs: 5000,
+          simulated: false,
+        },
+      },
+    ];
+    globalThis.localStorage.setItem(KEY, JSON.stringify(stored));
+
+    const [entry] = readStoredJournal(KEY);
+    expect(entry && renderEntry(entry, DOCUMENT_JOURNAL_SENTENCES).text).toBe(
+      'Created a visualization of review in 5 sec.',
+    );
   });
 
   it('is empty when nothing is stored, or the stored text is not a journal', () => {
