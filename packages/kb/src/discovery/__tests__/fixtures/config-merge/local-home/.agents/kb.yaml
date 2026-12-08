@@ -1,0 +1,18 @@
+# User-global registry that the sibling kb.local.yaml drops from, overrides, and extends.
+default_kb: alpha
+feedback_kb: beta
+kbs:
+  alpha:
+    path: ./alpha-kb
+    description: User-global alpha
+    in_default_scope: true
+  beta:
+    path: ./beta-kb
+    description: User-global beta
+  delta:
+    path: ./delta-kb
+    description: User-global delta
+    repo: example-owner/delta-kb
+  gamma:
+    path: ./gamma-kb
+    description: User-global gamma

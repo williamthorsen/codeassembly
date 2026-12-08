@@ -3,7 +3,8 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadKbRegistry, tryLoadKbRegistry } from '../load-registry.ts';
+import type { KbRegistryEntry } from '../../types.ts';
+import { type LoadKbRegistryInput, loadKbRegistry, tryLoadKbRegistry } from '../load-registry.ts';
 
 // Mock `readFile` with a passthrough to the real implementation so that most tests
 // hit disk normally; the empty-message test overrides it per-call.
@@ -15,6 +16,8 @@ vi.mock('node:fs/promises', async () => {
 const MERGE_DIR = join(import.meta.dirname, 'fixtures', 'config-merge');
 const HOME = join(MERGE_DIR, 'home');
 const PROJECT = join(MERGE_DIR, 'project');
+const LOCAL_HOME = join(MERGE_DIR, 'local-home');
+const LOCAL_AGENTS = join(LOCAL_HOME, '.agents');
 
 describe(loadKbRegistry, () => {
   it('returns an empty config when neither registry file exists', async () => {
@@ -31,6 +34,7 @@ describe(loadKbRegistry, () => {
     expect(config.entries[0]?.name).toBe('solo');
     expect(config.entries[0]?.source).toBe('user');
     expect(config.sources.user).toBeDefined();
+    expect(config.sources.userLocal).toBeUndefined();
     expect(config.sources.project).toBeUndefined();
   });
 
@@ -195,6 +199,139 @@ describe(loadKbRegistry, () => {
       loadKbRegistry({ home: '/no/such/home', projectDir: join(MERGE_DIR, 'bad-structure') }),
     ).rejects.toThrow(/bad-structure.*kb\.yaml: invalid kb\.yaml:/s);
   });
+
+  describe('user-local tier', () => {
+    it('overrides the path of a user-global entry and keeps its other fields', async () => {
+      const alpha = await findEntry({ home: LOCAL_HOME }, 'alpha');
+
+      expect(alpha).toEqual({
+        name: 'alpha',
+        path: join(LOCAL_AGENTS, 'alpha-local-kb'),
+        description: 'User-global alpha',
+        inDefaultScope: true,
+        source: 'user-local',
+      });
+    });
+
+    it('removes a dropped user-global entry, tolerating a repeated drop', async () => {
+      const config = await loadKbRegistry({ home: LOCAL_HOME });
+
+      expect(config.entries.map((entry) => entry.name).toSorted()).toEqual(['alpha', 'delta', 'gamma', 'local-only']);
+    });
+
+    it('replaces a dropped and redefined entry whole', async () => {
+      const delta = await findEntry({ home: LOCAL_HOME }, 'delta');
+
+      expect(delta).toEqual({ name: 'delta', path: join(LOCAL_AGENTS, 'delta-local-kb'), source: 'user-local' });
+    });
+
+    it('adds an entry that only the user-local tier declares', async () => {
+      const localOnly = await findEntry({ home: LOCAL_HOME }, 'local-only');
+
+      expect(localOnly?.path).toBe(join(LOCAL_AGENTS, 'local-only-kb'));
+      expect(localOnly?.source).toBe('user-local');
+    });
+
+    it('leaves an entry that the user-local tier does not mention as a user entry', async () => {
+      const gamma = await findEntry({ home: LOCAL_HOME }, 'gamma');
+
+      expect(gamma?.source).toBe('user');
+    });
+
+    it('resolves the user-local role pointers over the user-global ones', async () => {
+      const config = await loadKbRegistry({ home: LOCAL_HOME });
+
+      expect(config.defaultKb?.name).toBe('gamma');
+      expect(config.feedbackKb?.name).toBe('local-only');
+    });
+
+    it('resolves the project role pointer over the user-local one', async () => {
+      const config = await loadKbRegistry({ home: LOCAL_HOME, projectDir: join(MERGE_DIR, 'local-project') });
+
+      expect(config.defaultKb?.name).toBe('alpha');
+      expect(config.defaultKb?.source).toBe('project');
+    });
+
+    it('replaces a user-local override with the project entry of the same name whole', async () => {
+      const alpha = await findEntry({ home: LOCAL_HOME, projectDir: join(MERGE_DIR, 'local-project') }, 'alpha');
+
+      expect(alpha).toEqual({
+        name: 'alpha',
+        path: join(MERGE_DIR, 'local-project', '.agents', 'project-alpha-kb'),
+        source: 'project',
+      });
+    });
+
+    it('reports the user-local file in sources when it was read', async () => {
+      const config = await loadKbRegistry({ home: LOCAL_HOME });
+
+      expect(config.sources.userLocal).toBe(join(LOCAL_AGENTS, 'kb.local.yaml'));
+    });
+
+    it('skips the user-local tier when its path is null', async () => {
+      const config = await loadKbRegistry({ home: LOCAL_HOME, userLocalConfigPath: null });
+
+      expect(config.entries.map((entry) => entry.name).toSorted()).toEqual(['alpha', 'beta', 'delta', 'gamma']);
+      expect(config.sources.userLocal).toBeUndefined();
+    });
+
+    it('reads an explicit user-local path and resolves its relative paths against its own directory', async () => {
+      const explicitDir = join(MERGE_DIR, 'local-explicit');
+      const extra = await findEntry(
+        { home: join(MERGE_DIR, 'only-user-home'), userLocalConfigPath: join(explicitDir, 'extra.yaml') },
+        'extra',
+      );
+
+      expect(extra?.path).toBe(join(explicitDir, 'extra-kb'));
+    });
+
+    it('reads the sibling with .local before the extension of a custom user-global path', async () => {
+      const ymlLocal = await findEntry({ userConfigPath: join(MERGE_DIR, 'local-yml', 'kb.yml') }, 'yml-local');
+
+      expect(ymlLocal?.source).toBe('user-local');
+    });
+
+    it('reads the sibling with .local appended to a user-global path without an extension', async () => {
+      const bareLocal = await findEntry(
+        { userConfigPath: join(MERGE_DIR, 'local-no-extension', 'registry') },
+        'bare-local',
+      );
+
+      expect(bareLocal?.source).toBe('user-local');
+    });
+
+    it('throws naming both files when a drop does not match any user-global KB', async () => {
+      await expect(loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-bad-drop', 'kb.yaml') })).rejects.toThrow(
+        /local-bad-drop.kb\.local\.yaml: drop "nonexistent" does not match any KB in .*local-bad-drop.kb\.yaml/s,
+      );
+    });
+
+    it('throws naming the user-local file when a new alias does not declare path', async () => {
+      await expect(
+        loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-missing-path', 'kb.yaml') }),
+      ).rejects.toThrow(/local-missing-path.kb\.local\.yaml: kbs\.newcomer must declare path/s);
+    });
+
+    it('throws naming the user-local file when its role pointer does not match any registered KB', async () => {
+      await expect(loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-bad-pointer', 'kb.yaml') })).rejects.toThrow(
+        /local-bad-pointer.kb\.local\.yaml: default_kb "nonexistent" does not match any registered KB/s,
+      );
+    });
+
+    it('throws noting the drop when a user-global role pointer names a dropped alias', async () => {
+      await expect(
+        loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-dropped-pointer', 'kb.yaml') }),
+      ).rejects.toThrow(
+        /local-dropped-pointer.kb\.yaml: default_kb "alpha" does not match any registered KB \(dropped by .*kb\.local\.yaml\)/s,
+      );
+    });
+
+    it('throws naming the user-local file when it violates the schema', async () => {
+      await expect(loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-invalid', 'kb.yaml') })).rejects.toThrow(
+        /local-invalid.kb\.local\.yaml: invalid kb\.local\.yaml:/s,
+      );
+    });
+  });
 });
 
 describe(tryLoadKbRegistry, () => {
@@ -266,3 +403,13 @@ describe(tryLoadKbRegistry, () => {
     expect(result.config.entries).toEqual([]);
   });
 });
+
+// region | Helpers
+
+/** Loads the registry and returns the entry with the given name. */
+async function findEntry(input: LoadKbRegistryInput, name: string): Promise<KbRegistryEntry | undefined> {
+  const config = await loadKbRegistry(input);
+  return config.entries.find((entry) => entry.name === name);
+}
+
+// endregion | Helpers
