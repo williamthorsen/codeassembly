@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.21.0 — 2026-12-08
+
+### 🎉 Features
+
+- Adds the optional `SourcePaneFrame` and `PromptFrame` props to `Workspace`, which wrap the source pane and the prompt in an app's own element, such as the anchor of a spotlight tour step. (#2366)
+- Makes the visual argument of `buildSelectionTourStep` optional and rewrites the lead of `FINDINGS_TOUR_STEP` so that it no longer refers to the samples below it, so that an app can show both steps beside its live page without their illustrations. (#2366)
+
+### ♻️ Refactoring
+
+- Resolves the new unicorn reports by moving optional positional parameters into options objects, among them the `baseDir` parameter of run-core's exported `resolveBaseDir`, by replacing `String#match` with `RegExp#exec`, and by disabling `unicorn/prefer-options-parameter` at each `agents` signature whose trailing parameter is an injected `git` or `importEsbuild` test seam. (#2368)
+
 ## 0.20.0 — 2026-12-06
 
 ### 🎉 Features

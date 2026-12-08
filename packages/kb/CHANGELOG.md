@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.14.1 — 2026-12-08
+
+### ♻️ Refactoring
+
+- Resolves the new unicorn reports by moving optional positional parameters into options objects, among them the `baseDir` parameter of run-core's exported `resolveBaseDir`, by replacing `String#match` with `RegExp#exec`, and by disabling `unicorn/prefer-options-parameter` at each `agents` signature whose trailing parameter is an injected `git` or `importEsbuild` test seam. (#2368)
+
 ## 0.14.0 — 2026-12-02
 
 ### 🎉 Features
