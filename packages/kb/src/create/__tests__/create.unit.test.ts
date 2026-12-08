@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -123,6 +123,18 @@ describe(create, () => {
     expect(await pathExists(join(targetDir, '.kb'))).toBe(false);
   });
 
+  it('returns name-registered when only the user-local registry registers the name', async () => {
+    const targetDir = await makeTempDir('kb-create-store-');
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(getUserLocalPath(registryPath), `kbs:\n  ${basename(targetDir)}:\n    path: /elsewhere\n`);
+
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
+
+    assert.ok(!outcome.ok);
+    expect(outcome.reason).toBe('name-registered');
+    expect(await pathExists(join(targetDir, '.kb'))).toBe(false);
+  });
+
   it('returns kb-exists when .kb exists as a regular file', async () => {
     const targetDir = await makeTempDir('kb-create-store-');
     await writeFile(join(targetDir, '.kb'), 'not a directory\n', 'utf8');
@@ -144,6 +156,19 @@ describe(create, () => {
     assert.ok(outcome.ok);
     expect(outcome.created.defaultKb).toBe('set');
     const config = await loadKbRegistry({ userConfigPath: registryPath });
+    expect(config.defaultKb?.name).toBe(basename(targetDir));
+  });
+
+  it('sets the default in the user-global registry when only the user-local registry has KBs and a default', async () => {
+    const targetDir = await makeTempDir('kb-create-store-');
+    const registryPath = await makeRegistryPath();
+    await seedRegistry(getUserLocalPath(registryPath), 'default_kb: local\nkbs:\n  local:\n    path: /abs/local\n');
+
+    const outcome = await create({ declaration: TEST_DECLARATION, targetDir, register: true, registryPath });
+
+    assert.ok(outcome.ok);
+    expect(outcome.created.defaultKb).toBe('set');
+    const config = await loadKbRegistry({ userConfigPath: registryPath, userLocalConfigPath: null });
     expect(config.defaultKb?.name).toBe(basename(targetDir));
   });
 
@@ -182,3 +207,12 @@ describe(create, () => {
     expect(outcome.created.defaultKb).toBeUndefined();
   });
 });
+
+// region | Helpers
+
+/** Returns the user-local registry path beside a user-global registry path. */
+function getUserLocalPath(registryPath: string): string {
+  return join(dirname(registryPath), 'kb.local.yaml');
+}
+
+// endregion | Helpers

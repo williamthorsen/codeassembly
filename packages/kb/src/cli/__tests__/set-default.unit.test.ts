@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { loadKbRegistry } from '../../discovery/load-registry.ts';
@@ -159,12 +161,77 @@ describe('kb set-default error and help paths', () => {
   });
 });
 
+describe('kb set-default with a user-local registry', () => {
+  it('exits 2 for a name that only the user-local registry registers', async () => {
+    const home = await makeSeededHome(TWO_KBS, 'kbs:\n  extra:\n    path: /abs/extra\n');
+
+    const result = await run({ argv: ['set-default', 'extra'], cwd: home, home });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('"extra" is not a registered knowledge base (registered: coding, notes)');
+  });
+
+  it('notes the user-local default that overrides a set', async () => {
+    const home = await makeSeededHome(TWO_KBS, 'default_kb: notes\n');
+
+    const result = await run({ argv: ['set-default', 'coding'], cwd: home, home });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Default knowledge base has been set to "coding".');
+    expect(result.stdout).toContain('kb.local.yaml sets default_kb to "notes", which overrides it on this machine.');
+    const config = await loadKbRegistry({ home, userLocalConfigPath: null });
+    expect(config.defaultKb?.name).toBe('coding');
+  });
+
+  it('notes the user-local default that overrides a clear', async () => {
+    const home = await makeSeededHome(`default_kb: coding\n${TWO_KBS}`, 'default_kb: notes\n');
+
+    const result = await run({ argv: ['set-default', '--none'], cwd: home, home });
+
+    expect(result.stdout).toContain('kb.local.yaml sets default_kb to "notes"');
+  });
+
+  it('notes the user-local default that overrides an interactive (none) choice', async () => {
+    const home = await makeSeededHome(`default_kb: coding\n${TWO_KBS}`, 'default_kb: notes\n');
+    const { prompt } = stubPrompt({ kind: 'none' });
+
+    const result = await run({ argv: ['set-default'], cwd: home, home, selectKb: prompt });
+
+    expect(result.stdout).toContain('kb.local.yaml sets default_kb to "notes"');
+  });
+
+  it('omits the notice when the user-local registry agrees with the written default', async () => {
+    const home = await makeSeededHome(TWO_KBS, 'default_kb: coding\n');
+
+    const result = await run({ argv: ['set-default', 'coding'], cwd: home, home });
+
+    expect(result.stdout).toBe('Default knowledge base has been set to "coding".\n');
+  });
+
+  it('exits 2 without writing when the user-local registry is malformed', async () => {
+    const home = await makeSeededHome(`default_kb: coding\n${TWO_KBS}`, 'drop: notes\n');
+
+    const result = await run({ argv: ['set-default', 'notes'], cwd: home, home });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('invalid kb.local.yaml');
+    const config = await loadKbRegistry({ home, userLocalConfigPath: null });
+    expect(config.defaultKb?.name).toBe('coding');
+  });
+});
+
 // region | Helpers
 
-/** Creates a temp home directory whose `kb.yaml` registry is seeded with `content`, and returns its path. */
-async function makeSeededHome(content: string): Promise<string> {
+/**
+ * Creates a temp home directory whose `kb.yaml` registry is seeded with `content`, and its `kb.local.yaml` with
+ * `localContent` when given, and returns its path.
+ */
+async function makeSeededHome(content: string, localContent?: string): Promise<string> {
   const home = await makeTempDir('kb-setdefault-home-');
   await seedRegistry(getRegistryPathFor(home), content);
+  if (localContent !== undefined) {
+    await seedRegistry(join(home, '.agents', 'kb.local.yaml'), localContent);
+  }
   return home;
 }
 
