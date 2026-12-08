@@ -74,8 +74,14 @@ export async function create(input: CreateInput): Promise<CreateOutcome> {
   const { registryPath } = input;
   // Check the name against the user-local tier too, whose entry of the same name would override the new entry's path.
   const merged = await loadKbRegistry({ userConfigPath: registryPath });
-  if (merged.entries.some((entry) => entry.name === name)) {
-    return { ok: false, reason: 'name-registered', message: nameRegisteredMessage(name, registryPath) };
+  const registered = merged.entries.find((entry) => entry.name === name);
+  if (registered !== undefined) {
+    const declaringPath = registered.source === 'user-local' ? merged.sources.userLocal : undefined;
+    return {
+      ok: false,
+      reason: 'name-registered',
+      message: nameRegisteredMessage(name, declaringPath ?? registryPath),
+    };
   }
 
   // Decide the default from the shared user-global file alone, which is the file that the decision writes.

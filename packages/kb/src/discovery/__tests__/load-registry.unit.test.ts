@@ -312,6 +312,14 @@ describe(loadKbRegistry, () => {
       ).rejects.toThrow(/local-missing-path.kb\.local\.yaml: kbs\.newcomer must declare path/s);
     });
 
+    it('throws naming the drop when a dropped and redefined alias does not declare path', async () => {
+      await expect(
+        loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-redefined-without-path', 'kb.yaml') }),
+      ).rejects.toThrow(
+        /local-redefined-without-path.kb\.local\.yaml: kbs\.alpha must declare path because this file drops it from .*kb\.yaml/s,
+      );
+    });
+
     it('throws naming the user-local file when its role pointer does not match any registered KB', async () => {
       await expect(loadKbRegistry({ userConfigPath: join(MERGE_DIR, 'local-bad-pointer', 'kb.yaml') })).rejects.toThrow(
         /local-bad-pointer.kb\.local\.yaml: default_kb "nonexistent" does not match any registered KB/s,

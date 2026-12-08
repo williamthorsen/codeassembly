@@ -141,9 +141,10 @@ function applyUserLocalTier(
       continue;
     }
     if (fields.path === undefined) {
-      throw new Error(
-        `${userLocalFile.path}: kbs.${name} must declare path because ${userConfigPath} does not register it`,
-      );
+      const cause = userLocalFile.drop.includes(name)
+        ? `this file drops it from ${userConfigPath}`
+        : `${userConfigPath} does not register it`;
+      throw new Error(`${userLocalFile.path}: kbs.${name} must declare path because ${cause}`);
     }
     byName.set(name, { name, ...fields, path: fields.path, source: 'user-local' });
   }

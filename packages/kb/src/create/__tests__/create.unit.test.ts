@@ -132,6 +132,7 @@ describe(create, () => {
 
     assert.ok(!outcome.ok);
     expect(outcome.reason).toBe('name-registered');
+    expect(outcome.message).toContain(`already registered in ${getUserLocalPath(registryPath)}`);
     expect(await pathExists(join(targetDir, '.kb'))).toBe(false);
   });
 
