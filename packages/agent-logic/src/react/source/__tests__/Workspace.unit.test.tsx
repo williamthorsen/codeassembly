@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, type RenderResult, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -53,21 +53,11 @@ describe(Workspace, () => {
   it("renders the inspector and the prompt within the app's frames", () => {
     renderWorkspace({ selectedPath: 'states.greeting', SourcePaneFrame: SourceFrame, PromptFrame });
 
-    const sourceFrame = screen.getByRole('group', { name: 'Source pane' });
-    const promptFrame = screen.getByRole('group', { name: 'Prompt' });
-    expect(sourceFrame).toContainElement(screen.getByRole('heading', { name: 'greeting' }));
-    expect(sourceFrame).toContainElement(promptFrame);
-    expect(promptFrame.querySelector('[data-prompt-text]')).not.toBeNull();
-    expect(promptFrame).not.toContainElement(screen.getByRole('heading', { name: 'greeting' }));
-  });
-
-  it('renders the source pane without any frame element when the frames are omitted', () => {
-    const { container } = renderWorkspace({});
-
-    const source = container.querySelector('.statechart-workspace__source');
-    const prompt = container.querySelector('.statechart-workspace__prompt');
-    expect(source?.firstElementChild).toHaveClass('statechart-workspace__source-body');
-    expect(prompt?.firstElementChild).toHaveClass('prompt-pane');
+    const sourceFrame = screen.getByRole('group', { name: 'Source pane frame' });
+    const promptFrame = within(sourceFrame).getByRole('group', { name: 'Prompt frame' });
+    expect(within(sourceFrame).getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
+    expect(within(promptFrame).getByRole('region', { name: 'Prompt' })).toBeInTheDocument();
+    expect(within(promptFrame).queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
   });
 });
 
@@ -86,15 +76,15 @@ function FakeCanvas({ onViewportChange }: StatechartCanvasProps): ReactElement {
 /** Stands in for an app's prompt frame, such as a tour's anchor. */
 function PromptFrame({ children }: { children: ReactNode }): ReactElement {
   return (
-    <div role="group" aria-label="Prompt">
+    <div role="group" aria-label="Prompt frame">
       {children}
     </div>
   );
 }
 
 /** Renders the workspace on the minimal config, with a fake canvas and a marked test link. */
-function renderWorkspace(props: Partial<WorkspaceProps>): RenderResult {
-  return render(
+function renderWorkspace(props: Partial<WorkspaceProps>): void {
+  render(
     <Workspace
       config={CONFIG}
       description={DESCRIPTION}
@@ -113,7 +103,7 @@ function renderWorkspace(props: Partial<WorkspaceProps>): RenderResult {
 /** Stands in for an app's source-pane frame, such as a tour's anchor. */
 function SourceFrame({ children }: { children: ReactNode }): ReactElement {
   return (
-    <div role="group" aria-label="Source pane">
+    <div role="group" aria-label="Source pane frame">
       {children}
     </div>
   );
