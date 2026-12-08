@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.15.0 — 2026-12-08
+
+### 🎉 Features
+
+- Adds a user-local registry tier to `loadKbRegistry`, read from `~/.agents/kb.local.yaml` by default and merged between the user-global and project registries, in which a `drop` list removes user-global KBs, an entry of the same name overrides a user-global entry field by field, and an entry with a new name adds a KB on this machine. (#2372)
+- Makes `kb create` and `kb set-default` decide the default KB and validate names against the shared user-global `kb.yaml` alone, while `kb create` refuses a name that `kb.local.yaml` registers and `kb set-default` reports a user-local `default_kb` that overrides the written value on this machine. (#2372)
+
 ## 0.14.1 — 2026-12-08
 
 ### ♻️ Refactoring

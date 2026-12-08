@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.15.0",
+    "date": "2026-12-08",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds a user-local registry tier to `loadKbRegistry`, read from `~/.agents/kb.local.yaml` by default and merged between the user-global and project registries, in which a `drop` list removes user-global KBs, an entry of the same name overrides a user-global entry field by field, and an entry with a new name adds a KB on this machine. (#2372)",
+            "hash": "25cc9f0268b56dbe48de5d0c60521efa1ac68b37",
+            "entry": 1
+          },
+          {
+            "description": "Makes `kb create` and `kb set-default` decide the default KB and validate names against the shared user-global `kb.yaml` alone, while `kb create` refuses a name that `kb.local.yaml` registers and `kb set-default` reports a user-local `default_kb` that overrides the written value on this machine. (#2372)",
+            "hash": "25cc9f0268b56dbe48de5d0c60521efa1ac68b37",
+            "entry": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.14.1",
     "date": "2026-12-08",
     "sections": [

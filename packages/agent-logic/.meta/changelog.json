@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-12-08",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Rewords the journal's sentences, the page's announcements, and the failure reasons reported by the server, the client, and the agent runner to describe creating a visualization, such as \"Created a visualization of review in 1 min, 5 sec.\", and renders journal entries stored by an earlier version in the same wording. (#2371)",
+            "hash": "9cebd8e05463039bc9305f6c719be648839477d0",
+            "entry": 1
+          },
+          {
+            "description": "Labels the passages that a chart cannot express \"Not charted\" in place of \"Not converted\" and \"unconverted\" in the prompt key, the canvas key, the tour, and the Messages panel, and retitles the findings panel \"Model’s findings\" in place of \"Converter’s findings\". (#2371)",
+            "hash": "9cebd8e05463039bc9305f6c719be648839477d0",
+            "entry": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.21.0",
     "date": "2026-12-08",
     "sections": [

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.22.0 — 2026-12-08
+
+### 🎉 Features
+
+- Rewords the journal's sentences, the page's announcements, and the failure reasons reported by the server, the client, and the agent runner to describe creating a visualization, such as "Created a visualization of review in 1 min, 5 sec.", and renders journal entries stored by an earlier version in the same wording. (#2371)
+- Labels the passages that a chart cannot express "Not charted" in place of "Not converted" and "unconverted" in the prompt key, the canvas key, the tour, and the Messages panel, and retitles the findings panel "Model’s findings" in place of "Converter’s findings". (#2371)
+
 ## 0.21.0 — 2026-12-08
 
 ### 🎉 Features
