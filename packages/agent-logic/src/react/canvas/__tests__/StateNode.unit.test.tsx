@@ -25,7 +25,7 @@ describe(StateNode, () => {
   it("draws a flow's ambient instructions under its name, each selecting itself rather than the flow", async () => {
     const config = buildMinimalConfig();
     config.meta.ambient = [{ start: 0, end: 14 }];
-    const { onSelect } = renderCanvas(config, MINIMAL_LAYOUT, undefined, { showAmbient: true });
+    const { onSelect } = renderCanvas(config, MINIMAL_LAYOUT, { showAmbient: true });
 
     const preamble = screen.getByRole('region', { name: 'Ambient instructions of agent' });
     await userEvent.click(within(preamble).getByRole('button', { name: 'Greet the user' }));
@@ -37,12 +37,12 @@ describe(StateNode, () => {
   it('marks the selected ambient instruction pressed, and draws no preamble while preambles are hidden', () => {
     const config = buildMinimalConfig();
     config.meta.ambient = [{ start: 0, end: 14 }];
-    renderCanvas(config, MINIMAL_LAYOUT, 'meta.ambient[0]', { showAmbient: true });
+    renderCanvas(config, MINIMAL_LAYOUT, { selectedPath: 'meta.ambient[0]', showAmbient: true });
 
     expect(screen.getByRole('button', { name: 'Greet the user' })).toBePressed();
     cleanup();
 
-    renderCanvas(config, MINIMAL_LAYOUT, undefined, { showAmbient: false });
+    renderCanvas(config, MINIMAL_LAYOUT, { showAmbient: false });
     expect(screen.queryByRole('region', { name: 'Ambient instructions of agent' })).not.toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe(StateNode, () => {
     greeting.entry = [
       { type: 'nl', params: { text: 'greet the user' }, meta: { source: { start: 0, end: 14 }, gate: true } },
     ];
-    renderCanvas(config, MINIMAL_LAYOUT, undefined, { showAmbient: true });
+    renderCanvas(config, MINIMAL_LAYOUT, { showAmbient: true });
 
     const action = within(screen.getByRole('group', { name: /^State greeting/ })).getByRole('listitem');
     expect(within(action).getByText('gate')).toHaveClass('state-node__gate');
@@ -161,7 +161,7 @@ describe(StateNode, () => {
   });
 
   it("titles a card, names a flow, and labels a flow's preamble by the state's name", () => {
-    renderCanvas(buildNamedConfig(), MINIMAL_LAYOUT, undefined, { showAmbient: true });
+    renderCanvas(buildNamedConfig(), MINIMAL_LAYOUT, { showAmbient: true });
 
     const flowName = within(screen.getByRole('group', { name: /^State Greeter/ })).getByText('Greeter');
     expect(flowName).toHaveClass('state-node__flow-name');

@@ -16,7 +16,7 @@ describe('CANVAS_KEY_ENTRIES', () => {
 
 describe('StatechartCanvas renderKey', () => {
   it('receives the marks that the chart draws, and renders what it returns below the chart', () => {
-    renderCanvas(buildMinimalConfig(), MINIMAL_LAYOUT, undefined, {
+    renderCanvas(buildMinimalConfig(), MINIMAL_LAYOUT, {
       renderKey: (marks) => (
         <ul aria-label="Key">
           {[...marks].map((mark) => (

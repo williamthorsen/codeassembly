@@ -13,5 +13,5 @@ export function renderMinimalCanvas(
 ): RenderResult & {
   onSelect: ReturnType<typeof vi.fn<(path: string | undefined) => void>>;
 } {
-  return renderCanvas(config, MINIMAL_LAYOUT, selectedPath);
+  return renderCanvas(config, MINIMAL_LAYOUT, { selectedPath });
 }
