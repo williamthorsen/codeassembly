@@ -19,6 +19,9 @@ the top-level default_kb pointer in ~/.agents/kb.yaml.
   kb set-default          List the registered KBs and prompt for a choice
                           (including a "(none)" option to clear).
 
+The name must be registered in ~/.agents/kb.yaml itself. A default_kb in
+~/.agents/kb.local.yaml overrides the written value on this machine.
+
 Options:
   --none        Clear the default knowledge base.
   -h, --help    Show this help.
@@ -30,8 +33,9 @@ Exit codes:
 `;
 
 /**
- * Runs `kb set-default`: sets, clears, or interactively selects the user-global `default_kb`. The command reads the
- * user-global registry only, without any project overlay, so the chosen default resolves in every project context.
+ * Runs `kb set-default`: sets, clears, or interactively selects the user-global `default_kb`. The command validates and
+ * lists names from the user-global registry alone, because other machines share that file and do not have this
+ * machine's user-local entries; it reads no project overlay, so the chosen default resolves in every project context.
  * The picker is injected via `selectKb`, keeping the dispatcher free of terminal I/O; its absence means stdin is
  * non-interactive, making the no-argument form a usage error rather than a hang.
  */
@@ -53,13 +57,16 @@ export async function runSetDefault(input: {
 
   const home = input.home ?? homedir();
   const registryPath = join(home, '.agents', 'kb.yaml');
-  const { config, error } = await tryLoadKbRegistry({ home });
+  // Load the user-local tier too, so that a malformed `kb.local.yaml` stops the command before it writes.
+  const merged = await tryLoadKbRegistry({ home });
+  const { config, error } =
+    merged.error === undefined ? await tryLoadKbRegistry({ home, userLocalConfigPath: null }) : merged;
   if (error !== undefined) {
     return { exitCode: 2, stdout: '', stderr: `kb set-default: ${error}\n` };
   }
   if (options.none) {
     await clearDefaultKb({ registryPath });
-    return { exitCode: 0, stdout: 'The default knowledge base has been cleared.\n', stderr: '' };
+    return buildWriteOutput({ home, written: undefined, stdout: 'The default knowledge base has been cleared.\n' });
   }
 
   const entries = config.entries;
@@ -72,7 +79,7 @@ export async function runSetDefault(input: {
       return { exitCode: 2, stdout: '', stderr: buildNotRegisteredMessage(options.name, entries) };
     }
     await setDefaultKb({ registryPath, name: options.name });
-    return { exitCode: 0, stdout: buildSetConfirmation(options.name), stderr: '' };
+    return buildWriteOutput({ home, written: options.name, stdout: buildSetConfirmation(options.name) });
   }
 
   if (input.selectKb === undefined) {
@@ -95,14 +102,14 @@ export async function runSetDefault(input: {
   }
   if (choice.kind === 'none') {
     await clearDefaultKb({ registryPath });
-    return { exitCode: 0, stdout: 'The default knowledge base has been cleared.\n', stderr: '' };
+    return buildWriteOutput({ home, written: undefined, stdout: 'The default knowledge base has been cleared.\n' });
   }
   const chosen = entries[choice.index];
   if (chosen === undefined) {
     return { exitCode: 2, stdout: '', stderr: 'kb set-default: invalid selection\n' };
   }
   await setDefaultKb({ registryPath, name: chosen.name });
-  return { exitCode: 0, stdout: buildSetConfirmation(chosen.name), stderr: '' };
+  return buildWriteOutput({ home, written: chosen.name, stdout: buildSetConfirmation(chosen.name) });
 }
 
 interface SetDefaultOptions {
@@ -167,6 +174,28 @@ function buildSetConfirmation(name: string): string {
 /** Builds a usage-error `CommandOutput` (exit 2) from a thrown parse error. */
 function buildUsageError(error: unknown): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb set-default: ${describeError(error)}\n${SET_DEFAULT_HELP}` };
+}
+
+/**
+ * Builds the success output of a write, adding a notice when this machine's effective default differs from the value
+ * written, which only a user-local `default_kb` causes, and a warning when the registry no longer loads here.
+ */
+async function buildWriteOutput(input: {
+  home: string;
+  written: string | undefined;
+  stdout: string;
+}): Promise<CommandOutput> {
+  const { config, error } = await tryLoadKbRegistry({ home: input.home });
+  if (error !== undefined) {
+    return { exitCode: 0, stdout: input.stdout, stderr: `kb set-default: warning: ${error}\n` };
+  }
+  const effective = config.defaultKb?.name;
+  const userLocalPath = config.sources.userLocal;
+  if (effective === undefined || effective === input.written || userLocalPath === undefined) {
+    return { exitCode: 0, stdout: input.stdout, stderr: '' };
+  }
+  const notice = `${userLocalPath} sets default_kb to "${effective}", which overrides it on this machine.\n`;
+  return { exitCode: 0, stdout: `${input.stdout}${notice}`, stderr: '' };
 }
 
 // endregion | Helpers

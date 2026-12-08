@@ -1,0 +1,5 @@
+# Drops alpha and redefines it without the path that a replacement requires.
+drop: [alpha]
+kbs:
+  alpha:
+    description: Missing its path

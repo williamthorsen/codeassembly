@@ -1,0 +1,4 @@
+# User-local registry at a path other than the default sibling.
+kbs:
+  extra:
+    path: ./extra-kb

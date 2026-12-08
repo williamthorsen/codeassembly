@@ -1,0 +1,7 @@
+# User-global default_kb names an alias that the sibling kb.local.yaml drops.
+default_kb: alpha
+kbs:
+  alpha:
+    path: ./alpha-kb
+  beta:
+    path: ./beta-kb

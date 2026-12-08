@@ -1,0 +1,12 @@
+# User-local tier: drops beta (twice) and delta, redefines delta, overrides alpha's path, and adds local-only.
+default_kb: gamma
+drop: [beta, delta, beta]
+feedback_kb: local-only
+kbs:
+  alpha:
+    path: ./alpha-local-kb
+  delta:
+    path: ./delta-local-kb
+  local-only:
+    path: ./local-only-kb
+    description: A KB declared only by the user-local tier

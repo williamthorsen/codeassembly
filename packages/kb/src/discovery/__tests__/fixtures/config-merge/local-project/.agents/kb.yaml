@@ -1,0 +1,5 @@
+# Project registry applied over local-home's user tiers.
+default_kb: alpha
+kbs:
+  alpha:
+    path: ./project-alpha-kb
