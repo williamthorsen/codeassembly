@@ -1,0 +1,4 @@
+# Adds an alias without the path that a new entry requires.
+kbs:
+  newcomer:
+    description: Missing its path

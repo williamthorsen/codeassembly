@@ -1,0 +1,2 @@
+# Drops the alias that the user-global default_kb names.
+drop: [alpha]

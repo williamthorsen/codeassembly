@@ -1,0 +1,3 @@
+kbs:
+  yml-local:
+    path: ./yml-local-kb

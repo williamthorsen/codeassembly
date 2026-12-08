@@ -1,0 +1,2 @@
+# Sets a default_kb that does not match any registered KB.
+default_kb: nonexistent

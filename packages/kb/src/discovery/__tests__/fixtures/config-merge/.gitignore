@@ -1,0 +1,3 @@
+# Fixtures named like machine-local files, which the root .gitignore otherwise excludes.
+!*.local
+!*.local.*
