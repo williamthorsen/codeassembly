@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { describeConfig } from '../../../layout/describe-config.ts';
@@ -49,6 +49,16 @@ describe(Workspace, () => {
     expect(screen.getByRole('button', { name: 'Pan' })).toBeInTheDocument();
     expect(screen.getByText('No messages')).toBeInTheDocument();
   });
+
+  it("renders the inspector and the prompt within the app's frames", () => {
+    renderWorkspace({ selectedPath: 'states.greeting', SourcePaneFrame: SourceFrame, PromptFrame });
+
+    const sourceFrame = screen.getByRole('group', { name: 'Source pane frame' });
+    const promptFrame = within(sourceFrame).getByRole('group', { name: 'Prompt frame' });
+    expect(within(sourceFrame).getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
+    expect(within(promptFrame).getByRole('region', { name: 'Prompt' })).toBeInTheDocument();
+    expect(within(promptFrame).queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+  });
 });
 
 // region | Helpers
@@ -59,6 +69,15 @@ function FakeCanvas({ onViewportChange }: StatechartCanvasProps): ReactElement {
       <button type="button" onClick={() => onViewportChange?.()}>
         Pan
       </button>
+    </div>
+  );
+}
+
+/** Stands in for an app's prompt frame, such as a tour's anchor. */
+function PromptFrame({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <div role="group" aria-label="Prompt frame">
+      {children}
     </div>
   );
 }
@@ -78,6 +97,15 @@ function renderWorkspace(props: Partial<WorkspaceProps>): void {
       Canvas={FakeCanvas}
       {...props}
     />,
+  );
+}
+
+/** Stands in for an app's source-pane frame, such as a tour's anchor. */
+function SourceFrame({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <div role="group" aria-label="Source pane frame">
+      {children}
+    </div>
   );
 }
 // endregion | Helpers
