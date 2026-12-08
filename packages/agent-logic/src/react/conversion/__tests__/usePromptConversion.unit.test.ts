@@ -52,7 +52,7 @@ describe(usePromptConversion, () => {
     );
     expect(client.starts).toEqual([{ prompt: PROMPT.text, name: 'review.md' }]);
     expect(memory.read('review.md')).toBe('conversion-1');
-    expect(announce).toHaveBeenCalledWith('Converting review.');
+    expect(announce).toHaveBeenCalledWith('Creating a visualization of review.');
   });
 
   it('reads the conversion as active while its start request runs, and inactive once the start fails', async () => {
@@ -80,7 +80,7 @@ describe(usePromptConversion, () => {
     act(() => result.current.convert());
 
     await waitFor(() => expect(result.current.state).toEqual(failedReport('The prompt is too long.')));
-    expect(announce).toHaveBeenCalledWith('The conversion of review failed.');
+    expect(announce).toHaveBeenCalledWith('Creating the visualization of review failed.');
     expect(memory.read('review.md')).toBeUndefined();
   });
 
@@ -91,7 +91,7 @@ describe(usePromptConversion, () => {
     act(() => result.current.convert());
 
     await waitFor(() => expect(result.current.state).toEqual(failedReport('The network is down.')));
-    expect(announce).toHaveBeenCalledWith('The conversion of review failed.');
+    expect(announce).toHaveBeenCalledWith('Creating the visualization of review failed.');
     expect(memory.isActive('review.md')).toBe(false);
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'conversion-ended', data: expect.objectContaining({ outcome: 'not-started' }) }),
@@ -119,7 +119,9 @@ describe(usePromptConversion, () => {
     act(() => result.current.cancel());
 
     await waitFor(() =>
-      expect(announce).toHaveBeenLastCalledWith('The conversion of review was not cancelled. The network is down.'),
+      expect(announce).toHaveBeenLastCalledWith(
+        'Creating the visualization of review was not cancelled. The network is down.',
+      ),
     );
     expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT });
   });
@@ -389,7 +391,9 @@ describe(usePromptConversion, () => {
     act(() => result.current.cancel());
 
     await waitFor(() =>
-      expect(announce).toHaveBeenLastCalledWith('The conversion of review was not cancelled. The server answered 500.'),
+      expect(announce).toHaveBeenLastCalledWith(
+        'Creating the visualization of review was not cancelled. The server answered 500.',
+      ),
     );
     expect(result.current.state).toEqual({ status: 'running', base: 'review', startedAt: FAKE_STARTED_AT });
     act(() => client.settle('conversion-1', doneOutcome('review')));

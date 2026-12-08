@@ -134,7 +134,7 @@ export function useUnwatchedConversions(
           simulated: current.simulated,
         },
       );
-      if (finished.kind === 'written') callbacks.current.announce(`Converted ${name}.`);
+      if (finished.kind === 'written') callbacks.current.announce(`Created a visualization of ${name}.`);
       else if (finished.kind === 'unsaved') callbacks.current.announce(`The chart of ${name} was not saved.`);
     }
 
