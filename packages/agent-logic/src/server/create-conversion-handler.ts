@@ -69,7 +69,7 @@ export function createConversionHandlerWith(
     /** Ends a conversion with the timeout's failure at its deadline, then stops its run when this process holds it. */
     async function endByTimeout(state: RunningConversionState): Promise<void> {
       const { id, name, startedAt, deadline } = state;
-      const reason = `The conversion did not finish within ${formatDuration(timeoutMs)}.`;
+      const reason = `Creating the visualization did not finish within ${formatDuration(timeoutMs)}.`;
       try {
         await store.finish(id, { status: 'failed', id, name, startedAt, endedAt: deadline, reason });
       } finally {
@@ -102,7 +102,7 @@ export function createConversionHandlerWith(
           status: 'failed',
           id,
           name,
-          reason: 'The conversion ended without a result.',
+          reason: 'Creating the visualization ended without a result.',
         };
         try {
           const events = convert({ prompt, name, agent, signal });
@@ -199,7 +199,7 @@ export function createConversionHandlerWith(
       try {
         return await serve(request, route.id);
       } catch (error) {
-        return respondWithProblem(500, `The conversion handler failed: ${describeError(error)}`);
+        return respondWithProblem(500, `The visualization handler failed: ${describeError(error)}`);
       }
     };
   };
@@ -258,7 +258,7 @@ async function readLimitedText(request: Request, limit: number): Promise<string 
 
 /** Answers a path or conversion that the handler does not have. */
 function respondWithNotFound(): Response {
-  return respondWithProblem(404, 'The conversion was not found.');
+  return respondWithProblem(404, 'The visualization run was not found.');
 }
 
 /** Answers with one problem at the root. */

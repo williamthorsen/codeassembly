@@ -25,7 +25,7 @@ export function parseConfigText(text: string, origin: TextOrigin): ParseResult {
         problems: [
           {
             path: '',
-            message: `${subject} is not JSON, so it is not a prompt-logic file. To chart a prompt, convert it first.`,
+            message: `${subject} is not JSON, so it is not a prompt-logic file. To chart a prompt, create its visualization first.`,
           },
         ],
       };
@@ -41,7 +41,7 @@ export function parseConfigText(text: string, origin: TextOrigin): ParseResult {
 
 // region | Helpers
 const DESCRIPTIONS: Record<TextOrigin, { subject: string; retry: string }> = {
-  conversion: { subject: 'The converted file', retry: 'convert the prompt again' },
+  conversion: { subject: 'The created prompt-logic file', retry: 'create the visualization again' },
   file: { subject: 'The file', retry: 'open it again' },
   paste: { subject: 'The pasted text', retry: 'load it again' },
 };

@@ -64,7 +64,7 @@ export function createConversionPlugin({
           timeoutMs,
           basePath,
         }),
-        refusal: 'Conversions are served only on this machine.',
+        refusal: 'Visualizations are created only on this machine.',
       });
     },
   };

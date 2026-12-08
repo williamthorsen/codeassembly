@@ -127,7 +127,7 @@ describe('convertWithAgent', () => {
     const failure = new AgentRunError({ command: 'claude-agent-acp', stderrTail: '' }, { cause });
 
     await expect(runConversion(() => Promise.reject(failure))).rejects.toThrow(
-      'The agent `claude-agent-acp` is not signed in: Sign in to its harness, then convert again.',
+      'The agent `claude-agent-acp` is not signed in: Sign in to its harness, then create the visualization again.',
     );
   });
 

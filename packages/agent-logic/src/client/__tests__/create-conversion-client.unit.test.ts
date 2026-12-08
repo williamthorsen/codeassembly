@@ -82,15 +82,15 @@ describe(createConversionClient, () => {
   it.each([
     {
       fetch: () => Promise.resolve(new Response('<html>', { status: 200 })),
-      message: 'The conversion server answered 200 with a body that is not JSON.',
+      message: 'The visualization server answered 200 with a body that is not JSON.',
     },
     {
       fetch: () => Promise.resolve(Response.json({ status: 'pending' }, { status: 200 })),
-      message: 'The conversion server answered 200 with a body of an unexpected shape.',
+      message: 'The visualization server answered 200 with a body of an unexpected shape.',
     },
     {
       fetch: () => Promise.reject(new TypeError('fetch failed')),
-      message: 'The conversion server could not be reached (fetch failed).',
+      message: 'The visualization server could not be reached (fetch failed).',
     },
   ])('reports a failed read: $message', async ({ fetch, message }) => {
     const client = createConversionClient({ url: URL_PATH, fetch });
