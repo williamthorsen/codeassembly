@@ -41,9 +41,10 @@ const root = await findKbRoot({ startDir: process.cwd() });
 
 ## The `kb.yaml` registry
 
-A KB registry declares one or more knowledge bases. `loadKbRegistry` reads two optional registry files and merges them:
+A KB registry declares one or more knowledge bases. `loadKbRegistry` reads three optional registry files and merges them in this order:
 
 - **user-global**: `~/.agents/kb.yaml`
+- **user-local**: `~/.agents/kb.local.yaml`, for one machine's departures from a user-global file that several machines share
 - **project-local**: `<projectDir>/.agents/kb.yaml`
 
 ```yaml
@@ -80,12 +81,29 @@ An entry's name is also what a [store-qualified wikilink](#linking-into-another-
 
 ### Merge semantics
 
-`loadKbRegistry` merges the two registries by KB name:
+`loadKbRegistry` merges the registries by KB name:
 
-- Project entries **replace** user entries with the same name.
+- The user-local file's top-level `drop` list **removes** user-global entries. A name in `drop` that the user-global file doesn't register fails the load.
+- User-local entries **override** user-global entries with the same name field by field: Each key that the user-local entry sets replaces the user-global value, and the rest are kept. An entry that `drop` removed and the user-local file redefines is replaced whole.
+- User-local entries with a new name are **added**, and must set `path`.
+- Project entries **replace** user entries with the same name whole, including entries that the user-local file overrode.
 - Project entries with a new name are **appended**.
-- When both files set `default_kb` or `feedback_kb`, the **project** value takes precedence; each resolves to the named entry from the merged set.
+- Each of `default_kb` and `feedback_kb` takes the **project** value, else the **user-local** value, else the user-global value, and resolves to the named entry from the merged set. Only that value must match an entry, so a user-local `default_kb` stands in for a user-global one that names a dropped KB.
+- Relative `path` values resolve against the directory of the file that declares them.
 - Path existence is not checked at load time.
+
+```yaml
+# ~/.agents/kb.local.yaml
+default_kb: scratch
+drop: [team]
+kbs:
+  coding:
+    path: ~/work/coding # overrides only the path of the user-global entry
+  scratch:
+    path: ~/vaults/scratch
+```
+
+The user-local path defaults to the user-global path with `.local` before its extension, so a caller that passes `userConfigPath` reads the user-local file beside it. `userLocalConfigPath` names another file, and `null` skips the tier. `config.sources` reports each file that was read, the user-local one as `userLocal`, and each entry's `source` is `user-local` when the user-local file added or overrode it.
 
 ```ts
 import { loadKbRegistry } from '@williamthorsen/kb/discovery';
@@ -277,9 +295,9 @@ It creates these files and directories:
 
 The commented check defaults are serialized from the in-package `defaultKbConfig` and the Prettier config from `canonicalPrettierConfig`, so a new store cannot drift from the bundled values.
 
-The name defaults to the directory's base name; `--name` overrides it and `--no-register` scaffolds without writing the registry. `--description` sets the new entry's description, and requires registration: Combining it with `--no-register` is a usage error. The registry write preserves any existing comments in `kb.yaml` and leaves the `kbs:` entries alphabetically ordered, which tidies a registry that has drifted out of order as stores are added. `kb create` refuses to overwrite: It exits 2 if the directory already contains a `.kb/` store, or if the chosen name is already registered. Use `kb scaffold` to add canonical files to a store that already exists.
+The name defaults to the directory's base name; `--name` overrides it and `--no-register` scaffolds without writing the registry. `--description` sets the new entry's description, and requires registration: Combining it with `--no-register` is a usage error. The registry write preserves any existing comments in `kb.yaml` and leaves the `kbs:` entries alphabetically ordered, which tidies a registry that has drifted out of order as stores are added. `kb create` refuses to overwrite: It exits 2 if the directory already contains a `.kb/` store, or if the chosen name is already registered in the user-global or user-local registry. Use `kb scaffold` to add canonical files to a store that already exists.
 
-`kb create` also keeps a default knowledge base set. When the registry's top-level `default_kb` pointer is unset and the new store is the only registered KB, it becomes the default. When other KBs are already registered and `default_kb` is unset, `kb create` prompts for one on an interactive terminal, and points to `kb set-default` when stdin is not interactive. An existing `default_kb` is never overwritten.
+`kb create` also keeps a default knowledge base set, judging from the user-global registry alone, which is the file that it writes. When that registry's top-level `default_kb` pointer is unset and the new store is the only KB that it registers, the new store becomes the default. When it registers other KBs and `default_kb` is unset, `kb create` prompts for one on an interactive terminal, and points to `kb set-default` when stdin is not interactive. An existing `default_kb` is never overwritten.
 
 ### kb scaffold
 
@@ -307,7 +325,7 @@ kb set-default --none   # clear default_kb
 kb set-default          # list the registered KBs and choose interactively
 ```
 
-With a name, it sets `default_kb` to that KB, exiting 2 if the name is not registered. With `--none`, it clears the pointer. Without arguments on an interactive terminal, it lists the registered KBs, marking the current default and offering a `(none)` option, and writes the choice; cancelling with an empty line leaves the registry unchanged. Without arguments on a non-interactive stdin, it exits 2 rather than hanging. Writes resolve against and target the user-global registry only, and preserve existing comments and formatting.
+With a name, it sets `default_kb` to that KB, exiting 2 if the name is not registered. With `--none`, it clears the pointer. Without arguments on an interactive terminal, it lists the registered KBs, marking the current default and offering a `(none)` option, and writes the choice; cancelling with an empty line leaves the registry unchanged. Without arguments on a non-interactive stdin, it exits 2 rather than hanging. The command accepts and lists only the KBs that the user-global registry itself registers, because other machines that share that file lack this machine's user-local entries, and its writes preserve existing comments and formatting. When the user-local registry sets `default_kb`, which overrides the written value on this machine, the command says so after the write.
 
 ### kb check
 
@@ -322,7 +340,7 @@ kb check 'content/**/*.md'     # check only the notes that a glob matches (quote
 kb check --vs=main             # check only the notes changed since a ref
 ```
 
-`kb check` resolves the store from the nearest ancestor `.kb/` directory, or from a `--kb <name>` entry in the merged `kb.yaml` registry (project-local entries are merged into the user-global registry). The default output groups findings by file; `--json` emits `{ store, summary, findings }`. A clean run's status glyph prints as an emoji on a terminal and as a word elsewhere; `--output-style <auto|plain|rich>`, which every `kb` command accepts, or `KB_OUTPUT_STYLE` forces either. The command is read-only and never writes to the store.
+`kb check` resolves the store from the nearest ancestor `.kb/` directory, or from a `--kb <name>` entry in the merged `kb.yaml` registry (see [Merge semantics](#merge-semantics)). The default output groups findings by file; `--json` emits `{ store, summary, findings }`. A clean run's status glyph prints as an emoji on a terminal and as a word elsewhere; `--output-style <auto|plain|rich>`, which every `kb` command accepts, or `KB_OUTPUT_STYLE` forces either. The command is read-only and never writes to the store.
 
 **Targeting.** Path arguments and `--vs` each scope the run to a subset of notes; they are mutually exclusive, and both compose with `--kb` and `--json`. Cross-note rules always resolve against the whole store, and a store-qualified link against the whole store that it names, so a targeted run never misreports a link to an unselected note; only the report and the exit code narrow to the selection.
 
