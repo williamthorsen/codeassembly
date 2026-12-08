@@ -38,4 +38,12 @@ describe('chart tour steps', () => {
       visual,
     });
   });
+
+  it('builds the Selection step without a visual when the app omits one', () => {
+    expect(buildSelectionTourStep()).not.toHaveProperty('visual');
+  });
+
+  it("describes the findings without referring to the step's visual", () => {
+    expect(FINDINGS_TOUR_STEP.lead).not.toMatch(/\b(below|above)\b/);
+  });
 });

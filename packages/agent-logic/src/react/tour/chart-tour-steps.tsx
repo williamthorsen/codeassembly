@@ -19,15 +19,15 @@ export interface ChartTourStep {
 
 /**
  * Builds the tour step that explains selection, around the app's own visual of its page, because the page that
- * surrounds the chart and the prompt is the app's.
+ * surrounds the chart and the prompt is the app's. An app that shows the step beside its live page omits the visual.
  */
-export function buildSelectionTourStep(visual: ReactElement): ChartTourStep {
-  return {
+export function buildSelectionTourStep(visual?: ReactElement): ChartTourStep {
+  const step: ChartTourStep = {
     eyebrow: 'Selection',
     title: 'Check the chart against the prompt',
     lead: 'Select a state or a transition. The prompt highlights the passage that describes it, and a line connects the two. Select a passage, and the chart highlights its state or transition.',
-    visual,
   };
+  return visual === undefined ? step : { ...step, visual };
 }
 
 /** The tour step that explains the chart's states, transitions, and branches. */
@@ -47,7 +47,7 @@ export const CHART_TOUR_STEP: ChartTourStep = {
 export const FINDINGS_TOUR_STEP: ChartTourStep = {
   eyebrow: 'Findings',
   title: 'Review the findings on the prompt',
-  lead: "The model that converts the prompt also reports findings: flaws in the prompt, such as the two below. The Messages panel under the chart lists them, and each finding links to its state or its passage. A finding is the model's judgment, so check it against the prompt.",
+  lead: "The model that converts the prompt also reports findings: flaws in the prompt, such as a case that it does not handle or two steps that contradict each other. The Messages panel under the chart lists them, and each finding links to its state or its passage. A finding is the model's judgment, so check it against the prompt.",
   visual: <FindingsTourSample />,
 };
 
