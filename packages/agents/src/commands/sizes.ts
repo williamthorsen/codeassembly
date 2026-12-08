@@ -20,6 +20,7 @@ import { resolveRepo } from '../shared/resolve-repo.ts';
  */
 export async function sizesCommand(
   options: { global: boolean },
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   cwd: string = process.cwd(),
   homeDir: string = homedir(),
   git: AgentsGit = realGit,

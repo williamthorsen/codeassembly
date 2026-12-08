@@ -70,6 +70,7 @@ export async function bundleHelpers(
 export async function checkHelperBundles(
   contentRoot: string,
   targets: ReadonlyArray<HelperTarget>,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- injected dependencies, not an options object.
   importEsbuild: EsbuildImporter = importInstalledEsbuild,
   git: AgentsGit = realGit,
 ): Promise<BundleDrift[]> {

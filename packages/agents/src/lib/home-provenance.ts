@@ -137,6 +137,7 @@ export async function recordFailedHomeAttempt(
  */
 export async function recordHomeProvenance(
   command: HomeWriteCommand,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   homeDir?: string,
   git: AgentsGit = realGit,
 ): Promise<void> {

@@ -27,7 +27,7 @@ export const isSentinelOwned: HookSentinelMatcher = (entry) =>
  */
 export async function removeRetiredHookEntries(
   harnessId: HarnessId,
-  baseDir?: string,
+  baseDir: string | undefined,
   options: { readonly dryRun?: boolean } = {},
 ): Promise<ReadonlyArray<ReportLine>> {
   const paths = resolveHarnessPaths(harnessId, baseDir);

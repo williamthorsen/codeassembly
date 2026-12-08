@@ -84,8 +84,8 @@ describe(shouldAppend, () => {
   });
 
   it('appends a rewiring that changes a reach without changing any bytes', async () => {
-    const previous = snapshotOf(measure(VECTOR, {}, { [SHARED]: { bytes: 300, reach: 4 } }));
-    const rewired = measure(VECTOR, {}, { [SHARED]: { bytes: 300, reach: 5 } });
+    const previous = snapshotOf(measure(VECTOR, { expansions: { [SHARED]: { bytes: 300, reach: 4 } } }));
+    const rewired = measure(VECTOR, { expansions: { [SHARED]: { bytes: 300, reach: 5 } } });
 
     expect(await shouldAppend({ measured: rewired, previous, sourceRoot, git })).toBe(true);
   });
@@ -97,7 +97,7 @@ describe(shouldAppend, () => {
   });
 
   it('does not append when the files, the expansions, and every aggregate are unchanged', async () => {
-    const measured = measure(VECTOR, { ambientRegions: 2000 }, { [SHARED]: { bytes: 300, reach: 4 } });
+    const measured = measure(VECTOR, { ambientRegions: 2000, expansions: { [SHARED]: { bytes: 300, reach: 4 } } });
 
     expect(await shouldAppend({ measured, previous: snapshotOf(measured), sourceRoot, git })).toBe(false);
   });
@@ -146,11 +146,13 @@ describe(shouldAppend, () => {
 
 // region | Helpers
 
-/** A measurement stating `files` and whichever always-loaded components the case varies. */
+/** A measurement stating `files` and whichever always-loaded components and expansions the case varies. */
 function measure(
   files: Record<string, DeployedFile>,
-  alwaysLoaded: Partial<Omit<SizeAggregates['alwaysLoaded'], 'total'>> = {},
-  expansions: Record<string, ExpansionUnit> = {},
+  {
+    expansions = {},
+    ...alwaysLoaded
+  }: Partial<Omit<SizeAggregates['alwaysLoaded'], 'total'>> & { expansions?: Record<string, ExpansionUnit> } = {},
 ): DeploymentMeasurement {
   const components = { ambientRegions: 0, skillDescriptions: 0, subagentDescriptions: 0, ...alwaysLoaded };
   const total = components.ambientRegions + components.skillDescriptions + components.subagentDescriptions;
