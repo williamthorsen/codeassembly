@@ -22,12 +22,12 @@ export interface KbRegistryEntry {
   /** The GitHub repository from which the KB is cloned, as `owner/name`. */
   repo?: string;
   /** Which registry the entry came from. */
-  source: 'user' | 'project';
+  source: 'user' | 'user-local' | 'project';
 }
 
 /** The merged, normalized KB registry. */
 export interface KbRegistry {
-  /** All KB entries, user entries merged with project overrides. */
+  /** All KB entries: user-global entries merged with user-local and then project overrides. */
   entries: KbRegistryEntry[];
   /** The entry named by `default_kb`, resolved against `entries`; absent when `default_kb` is unset. */
   defaultKb?: KbRegistryEntry;
@@ -36,6 +36,7 @@ export interface KbRegistry {
   /** Absolute paths of the registry files that contributed entries. */
   sources: {
     user?: string;
+    userLocal?: string;
     project?: string;
   };
 }
