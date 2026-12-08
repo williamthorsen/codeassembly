@@ -45,10 +45,10 @@ describe(Messages, () => {
     render(<Messages {...buildProps({ onSelect, onShow })} />);
 
     expect(screen.getByRole('heading', { name: 'Gaps in the logic' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Converter’s findings (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Model’s findings (1)' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'stuck' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Unconverted passages (1)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Passages not charted (1)' }));
     await userEvent.click(screen.getByRole('button', { name: /^Show in prompt: Greet/ }));
 
     expect(onSelect).toHaveBeenCalledWith('states.stuck');

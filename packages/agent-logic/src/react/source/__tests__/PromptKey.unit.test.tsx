@@ -14,7 +14,7 @@ describe(PromptKey, () => {
     expect(samples.map((sample) => [sample.textContent, sample.className])).toStrictEqual([
       ['Ambient', 'prompt-key__sample prompt-key__sample--ambient'],
       ['Not used', 'prompt-key__sample prompt-key__sample--unused'],
-      ['Not converted', 'prompt-key__sample prompt-key__sample--unconverted'],
+      ['Not charted', 'prompt-key__sample prompt-key__sample--unconverted'],
       ['Comment', 'prompt-key__sample prompt-key__sample--comment'],
     ]);
   });
@@ -22,7 +22,7 @@ describe(PromptKey, () => {
   it('glosses each entry', () => {
     render(<PromptKey />);
 
-    const glosses = ['Ambient', 'Not used', 'Not converted', 'Comment'].map((name) =>
+    const glosses = ['Ambient', 'Not used', 'Not charted', 'Comment'].map((name) =>
       screen.getByText(name).closest('[aria-describedby]'),
     );
     expect(glosses[0]).toHaveAccessibleDescription('Applies throughout its flow rather than at one state');

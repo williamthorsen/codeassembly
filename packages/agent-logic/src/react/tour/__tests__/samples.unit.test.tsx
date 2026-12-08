@@ -78,7 +78,7 @@ describe(PromptTourSample, () => {
     ).toStrictEqual([
       ['Keep a friendly tone.', 'prompt-key__sample prompt-key__sample--ambient', 'Ambient'],
       ['You reset passwords for employees.', 'prompt-key__sample prompt-key__sample--unused', 'Not used'],
-      ['Usually offer a discount in December.', 'prompt-key__sample prompt-key__sample--unconverted', 'Not converted'],
+      ['Usually offer a discount in December.', 'prompt-key__sample prompt-key__sample--unconverted', 'Not charted'],
     ]);
   });
 });

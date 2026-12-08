@@ -24,7 +24,7 @@ export function PromptKey(): ReactElement {
 const KEY_ENTRIES: readonly { coverage: Exclude<Coverage, 'structure' | 'used'>; label: string; gloss: string }[] = [
   { coverage: 'ambient', label: 'Ambient', gloss: 'Applies throughout its flow rather than at one state' },
   { coverage: 'unused', label: 'Not used', gloss: 'Text without any logic to draw' },
-  { coverage: 'unconverted', label: 'Not converted', gloss: 'Logic that a chart cannot express; review each one' },
+  { coverage: 'unconverted', label: 'Not charted', gloss: 'Logic that a chart cannot express; review each one' },
   { coverage: 'comment', label: 'Comment', gloss: 'An HTML comment, which the chart does not draw' },
 ];
 // endregion | Helpers
