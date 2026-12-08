@@ -137,7 +137,7 @@ describe(usePromptConversion, () => {
   it('records the start and the end of a conversion in the journal', async () => {
     const { client, result, record } = await renderRunning();
 
-    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+    act(() => client.settle('conversion-1', doneOutcome('review', STAMP)));
 
     await waitFor(() => expect(result.current.state).toEqual({ status: 'idle' }));
     expect(record.mock.calls.map(([event]) => event)).toEqual([
@@ -163,7 +163,7 @@ describe(usePromptConversion, () => {
   it("passes the conversion's record with a loaded chart, and keeps it for Save again", async () => {
     const { client, result, onLoaded, record } = await renderRunning({ failures: [STORE_FAILURE] });
 
-    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+    act(() => client.settle('conversion-1', doneOutcome('review', STAMP)));
     await waitFor(() => expect(result.current.state.status).toBe('unsaved'));
     act(() => result.current.retry());
 
@@ -198,7 +198,7 @@ describe(usePromptConversion, () => {
     const { client, memory, result, announce } = await renderRunning({ failures: [invalid] });
     client.setCharge('conversion-1', { payer: 'free-service', basis: 'usage' });
 
-    act(() => client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP)));
+    act(() => client.settle('conversion-1', doneOutcome('review', STAMP)));
 
     await waitFor(() =>
       expect(result.current.state).toEqual({
@@ -350,7 +350,7 @@ describe(usePromptConversion, () => {
   it("writes a remembered conversion that loaded while no page watched it as the document's visualization", async () => {
     const client = createFakeConversionClient();
     const memory = createConversionMemory({ storageKey: STORAGE_KEY });
-    client.settle('conversion-7', doneOutcome('draft', 'conversion-7'));
+    client.settle('conversion-7', doneOutcome('draft', { id: 'conversion-7' }));
     memory.remember('review.md', 'conversion-7');
 
     const { result, onLoaded } = renderConversion({ client, memory });
@@ -421,7 +421,7 @@ describe(usePromptConversion, () => {
   it('saves again a chart that the store refused before the view opened, without recording its end again', async () => {
     const client = createFakeConversionClient();
     client.add('conversion-1', 'review.md');
-    client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP));
+    client.settle('conversion-1', doneOutcome('review', STAMP));
     const memory = createConversionMemory({ storageKey: STORAGE_KEY });
     memory.remember('review.md', 'conversion-1');
     memory.reportStatus('review.md', 'ended');
@@ -442,7 +442,7 @@ describe(usePromptConversion, () => {
     const { client, memory, onLoaded, unmount } = await renderRunning();
     const write = Promise.withResolvers<LoadFailure | undefined>();
     onLoaded.mockReturnValueOnce(write.promise);
-    client.settle('conversion-1', doneOutcome('review', 'conversion-1', STAMP));
+    client.settle('conversion-1', doneOutcome('review', STAMP));
     await waitFor(() => expect(onLoaded).toHaveBeenCalledOnce());
     unmount();
     const writeChart = vi.fn<NamedChartWriter>().mockResolvedValue(undefined);
@@ -524,7 +524,10 @@ async function renderRunning(options: Omit<RenderOptions, 'client' | 'memory'> =
 }
 
 /** Returns the outcome of a conversion that loaded the chart's text, with the record of its start and end if given. */
-function doneOutcome(base: string, id = 'conversion-1', record: Partial<ConversionRecord> = {}): ConversionOutcome {
+function doneOutcome(
+  base: string,
+  { id = 'conversion-1', ...record }: { id?: string } & Partial<ConversionRecord> = {},
+): ConversionOutcome {
   return {
     ok: true,
     conversion: { status: 'done', id, name: `${base}.md`, result: { ok: true, text: CHART_TEXT }, ...record },

@@ -26,6 +26,7 @@ import { installScripts } from './install-scripts.ts';
  */
 export async function installCommand(
   options: InstallOptions,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   baseDir?: string,
   git: AgentsGit = realGit,
 ): Promise<void> {

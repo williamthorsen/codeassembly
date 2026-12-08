@@ -16,7 +16,7 @@ describe('resolveBaseDir', () => {
   it('returns {home}/.ai when the preferences files do not exist and the caller does not pass a baseDir', async () => {
     const projectRoot = await createTmpDir();
     const fakeHome = await createTmpDir('run-core-test-home-');
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
   });
 
@@ -27,7 +27,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: /custom/artifacts\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe('/custom/artifacts');
   });
 
@@ -38,7 +38,7 @@ describe('resolveBaseDir', () => {
     await mkdir(globalAgentsDir, { recursive: true });
     await writeFile(join(globalAgentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: /global/artifacts\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe('/global/artifacts');
   });
 
@@ -54,7 +54,7 @@ describe('resolveBaseDir', () => {
     await mkdir(globalAgentsDir, { recursive: true });
     await writeFile(join(globalAgentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: /global-level\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe('/project-level');
   });
 
@@ -65,7 +65,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: .ai\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(projectRoot, '.ai'));
   });
 
@@ -76,7 +76,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: /absolute/path\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe('/absolute/path');
   });
 
@@ -87,7 +87,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: ~/.ai\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
   });
 
@@ -98,21 +98,21 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: /should-be-ignored\n');
 
-    const result = await resolveBaseDir(projectRoot, '/explicit/override', { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { baseDir: '/explicit/override', home: fakeHome });
     expect(result).toBe('/explicit/override');
   });
 
   it('explicit baseDir parameter is resolved from projectRoot when relative', async () => {
     const projectRoot = await createTmpDir();
     const fakeHome = await createTmpDir('run-core-test-home-');
-    const result = await resolveBaseDir(projectRoot, 'relative/dir', { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { baseDir: 'relative/dir', home: fakeHome });
     expect(result).toBe(join(projectRoot, 'relative/dir'));
   });
 
   it('expands tilde in explicit baseDir parameter', async () => {
     const projectRoot = await createTmpDir();
     const fakeHome = await createTmpDir('run-core-test-home-');
-    const result = await resolveBaseDir(projectRoot, '~/custom-dir', { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { baseDir: '~/custom-dir', home: fakeHome });
     expect(result).toBe(join(fakeHome, 'custom-dir'));
   });
 
@@ -125,7 +125,7 @@ describe('resolveBaseDir', () => {
     await writeFile(join(agentsDir, 'preferences.yaml'), 'key: [unclosed\n');
 
     using stdio = captureStdio();
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
     expect(stdio.stderrChunks).toHaveLength(1);
     expect(stdio.stderrChunks[0]).toContain('Warning: failed to read preferences file');
@@ -139,7 +139,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'orchestration:\n  max_review_rounds: 5\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
   });
 
@@ -150,7 +150,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts: just-a-string\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
   });
 
@@ -161,7 +161,7 @@ describe('resolveBaseDir', () => {
     await mkdir(agentsDir, { recursive: true });
     await writeFile(join(agentsDir, 'preferences.yaml'), 'artifacts:\n  base_dir: 42\n');
 
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
   });
 
@@ -175,7 +175,7 @@ describe('resolveBaseDir', () => {
     await mkdir(join(agentsDir, 'preferences.yaml'), { recursive: true });
 
     using stdio = captureStdio();
-    const result = await resolveBaseDir(projectRoot, undefined, { home: fakeHome });
+    const result = await resolveBaseDir(projectRoot, { home: fakeHome });
     expect(result).toBe(join(fakeHome, '.ai'));
     expect(stdio.stderrChunks).toHaveLength(1);
     expect(stdio.stderrChunks[0]).toContain('Warning: failed to read preferences file');

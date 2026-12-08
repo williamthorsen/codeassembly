@@ -38,8 +38,10 @@ describe(listUnclaimedArtifacts, () => {
         { slug: 'recommended', disposition: 'public', members: { kind: 'explicit', edges: { skill: ['vetted'] } } },
         { slug: 'bundle', disposition: undefined, members: { kind: 'explicit', edges: { skill: ['bundled'] } } },
       ],
-      { skill: ['bundled', 'unexamined', 'vetted'], subagent: ['proof'] },
-      new Map([['subagent:proof', 'exercises a mechanism']]),
+      {
+        catalog: { skill: ['bundled', 'unexamined', 'vetted'], subagent: ['proof'] },
+        standalone: new Map([['subagent:proof', 'exercises a mechanism']]),
+      },
     );
 
     expect(listUnclaimedArtifacts(claims)).toEqual({ skill: ['bundled', 'unexamined'], subagent: [] });
@@ -90,8 +92,10 @@ describe(readDispositionClaims, () => {
 /** Builds claims over a hand-written collection list, defaulting to an empty catalog and no standalone artifacts. */
 function buildClaims(
   collections: ReadonlyArray<CollectionClaim>,
-  catalog: DispositionClaims['catalog'] = {},
-  standalone: ReadonlyMap<string, string> = new Map(),
+  {
+    catalog = {},
+    standalone = new Map(),
+  }: { catalog?: DispositionClaims['catalog']; standalone?: ReadonlyMap<string, string> } = {},
 ): DispositionClaims {
   return { catalog, collections, standalone, problems: [] };
 }

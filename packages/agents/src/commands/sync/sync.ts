@@ -35,6 +35,7 @@ export type SyncOptions = InstallOptions & { readonly growthCeilingBytes?: numbe
  */
 export async function syncCommand(
   options: SyncOptions,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   projectRoot: string = process.cwd(),
   homeDir: string = homedir(),
   git: AgentsGit = realGit,
@@ -62,6 +63,7 @@ export async function syncCommand(
  */
 export async function syncGlobalCommand(
   options: SyncOptions,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   homeDir: string = homedir(),
   git: AgentsGit = realGit,
 ): Promise<SyncOutcome> {

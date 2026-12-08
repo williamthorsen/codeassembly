@@ -21,6 +21,7 @@ export interface BundleHelpersOptions {
  */
 export async function bundleHelpersCommand(
   options: BundleHelpersOptions,
+  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   cwd: string = process.cwd(),
   git: AgentsGit = realGit,
 ): Promise<boolean> {

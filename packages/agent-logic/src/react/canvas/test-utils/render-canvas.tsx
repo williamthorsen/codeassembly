@@ -15,8 +15,11 @@ import { StatechartCanvas, type StatechartCanvasProps } from '../StatechartCanva
 export function renderCanvas(
   config: AgentLogicConfig,
   layout: ElkNode,
-  selectedPath?: string,
-  { renderKey, showAmbient = false }: Pick<StatechartCanvasProps, 'renderKey'> & { showAmbient?: boolean } = {},
+  {
+    renderKey,
+    selectedPath,
+    showAmbient = false,
+  }: Pick<StatechartCanvasProps, 'renderKey'> & { selectedPath?: string | undefined; showAmbient?: boolean } = {},
 ): RenderResult & {
   onSelect: ReturnType<typeof vi.fn<(path: string | undefined) => void>>;
   selectFromOutside: (path: string | undefined) => void;
