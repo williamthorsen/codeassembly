@@ -58,12 +58,12 @@ function findReplacements(lines: string[]): Replacement[] {
 /** Matches the 3-line `//` dash/equals box pattern at position `i`. */
 function matchLineBox(lines: string[], i: number): Replacement | null {
   if (i + 2 >= lines.length) return null;
-  const topMatch = (lines[i] ?? '').match(BOX_LINE_RE);
+  const topMatch = BOX_LINE_RE.exec(lines[i] ?? '');
   if (!topMatch) return null;
   const indent = topMatch[1] ?? '';
   const bar = (topMatch[2] ?? '')[0] ?? '';
-  const labelMatch = (lines[i + 1] ?? '').match(/^\s*\/\/\s*(\S.*?)\s*$/);
-  const bottomMatch = (lines[i + 2] ?? '').match(BOX_LINE_RE);
+  const labelMatch = /^\s*\/\/\s*(\S.*?)\s*$/.exec(lines[i + 1] ?? '');
+  const bottomMatch = BOX_LINE_RE.exec(lines[i + 2] ?? '');
   if (!labelMatch || !bottomMatch) return null;
   if (bottomMatch[1] !== indent || (bottomMatch[2] ?? '')[0] !== bar) return null;
   const label = labelMatch[1] ?? '';
@@ -73,12 +73,12 @@ function matchLineBox(lines: string[], i: number): Replacement | null {
 /** Matches the 3-line `/* …` block-comment box pattern at position `i`. */
 function matchBlockBox(lines: string[], i: number): Replacement | null {
   if (i + 2 >= lines.length) return null;
-  const topMatch = (lines[i] ?? '').match(BLOCK_BOX_TOP_RE);
+  const topMatch = BLOCK_BOX_TOP_RE.exec(lines[i] ?? '');
   if (!topMatch) return null;
   const indent = topMatch[1] ?? '';
   const bar = (topMatch[2] ?? '')[0] ?? '';
-  const labelMatch = (lines[i + 1] ?? '').match(/^\s*(\S.*?)\s*$/);
-  const bottomMatch = (lines[i + 2] ?? '').match(BLOCK_BOX_BOTTOM_RE);
+  const labelMatch = /^\s*(\S.*?)\s*$/.exec(lines[i + 1] ?? '');
+  const bottomMatch = BLOCK_BOX_BOTTOM_RE.exec(lines[i + 2] ?? '');
   if (!labelMatch || !bottomMatch) return null;
   if ((bottomMatch[1] ?? '')[0] !== bar) return null;
   const label = labelMatch[1] ?? '';
@@ -87,7 +87,7 @@ function matchBlockBox(lines: string[], i: number): Replacement | null {
 
 /** Matches either single-line separator form (symmetric dashes or asymmetric rulered) on one line. */
 function matchSingleLine(line: string, i: number): Replacement | null {
-  const match = line.match(SYMMETRIC_RE) ?? line.match(ASYMMETRIC_RE);
+  const match = SYMMETRIC_RE.exec(line) ?? ASYMMETRIC_RE.exec(line);
   if (!match) return null;
   const label = match[2] ?? '';
   return { startLine: i, endLine: i, indent: match[1] ?? '', label, kind: classify(label), style: 'line' };

@@ -147,7 +147,7 @@ function maskFencedCode(body: string): string {
   let fenceLength = 0;
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    const fenceMatch = line.match(FENCE_LINE);
+    const fenceMatch = FENCE_LINE.exec(line);
     if (fenceMatch) {
       const marker = fenceMatch[1] ?? '';
       const char = marker[0] ?? '';
