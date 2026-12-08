@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { KbRegistryEntry } from '../../types.ts';
-import { type LoadKbRegistryInput, loadKbRegistry, tryLoadKbRegistry } from '../load-registry.ts';
+import { loadKbRegistry, type LoadKbRegistryInput, tryLoadKbRegistry } from '../load-registry.ts';
 
 // Mock `readFile` with a passthrough to the real implementation so that most tests
 // hit disk normally; the empty-message test overrides it per-call.

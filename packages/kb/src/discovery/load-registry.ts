@@ -19,8 +19,8 @@ type RoleKey = 'default_kb' | 'feedback_kb';
 /** One registry file's raw role pointers. */
 type RolePointers = Partial<Record<RoleKey, string>>;
 
-/** One registry file's normalized entries and its raw role pointers. */
-type RegistryFileContents = { entries: KbRegistryEntry[] } & RolePointers;
+/** One registry file's path, its normalized entries, and its raw role pointers. */
+type RegistryFileContents = { path: string; entries: KbRegistryEntry[] } & RolePointers;
 
 /** The fields that a user-local entry sets, normalized, keyed by the alias that it adds or overrides. */
 type UserLocalEntry = Partial<Omit<KbRegistryEntry, 'name' | 'source'>> & { name: string };
@@ -67,21 +67,16 @@ export async function loadKbRegistry(input: LoadKbRegistryInput = {}): Promise<K
       : applyUserLocalTier(userFile?.entries ?? [], userLocalFile, userConfigPath);
   const merged = mergeEntries(userEntries, projectFile?.entries ?? []);
 
-  const tiers: RoleTier[] = [];
-  if (projectFile !== undefined && projectConfigPath !== undefined) {
-    tiers.push({ pointers: projectFile, path: projectConfigPath });
-  }
-  if (userLocalFile !== undefined) tiers.push({ pointers: userLocalFile, path: userLocalFile.path });
-  if (userFile !== undefined) tiers.push({ pointers: userFile, path: userConfigPath });
+  // Order the tiers by precedence: The first that sets a role pointer decides it.
+  const tiers = [projectFile, userLocalFile, userFile].filter((file) => file !== undefined);
   const defaultKb = resolveRoleKb(merged, 'default_kb', tiers, userLocalFile);
   const feedbackKb = resolveRoleKb(merged, 'feedback_kb', tiers, userLocalFile);
 
-  const sources: KbRegistry['sources'] = {};
-  if (userFile !== undefined) sources.user = userConfigPath;
-  if (userLocalFile !== undefined) sources.userLocal = userLocalFile.path;
-  if (projectConfigPath !== undefined && projectFile !== undefined) {
-    sources.project = projectConfigPath;
-  }
+  const sources: KbRegistry['sources'] = {
+    ...(userFile !== undefined && { user: userFile.path }),
+    ...(userLocalFile !== undefined && { userLocal: userLocalFile.path }),
+    ...(projectFile !== undefined && { project: projectFile.path }),
+  };
 
   return {
     entries: merged,
@@ -118,12 +113,6 @@ export async function tryLoadKbRegistry(input: LoadKbRegistryInput = {}): Promis
 }
 
 // region | Helpers
-
-/** One registry tier's role pointers and the path of the file that declares them. */
-interface RoleTier {
-  pointers: RolePointers;
-  path: string;
-}
 
 /**
  * Applies the user-local tier to the user-global entries: removes the dropped aliases, overrides the remaining
@@ -192,7 +181,7 @@ async function loadRegistryFile(
     return undefined;
   }
   if (parsed.value === null || parsed.value === undefined) {
-    return { entries: [] };
+    return { path, entries: [] };
   }
 
   const result = kbRegistryFileSchema.safeParse(parsed.value);
@@ -217,6 +206,7 @@ async function loadRegistryFile(
   }
 
   return {
+    path,
     entries,
     ...(result.data.default_kb !== undefined && { default_kb: result.data.default_kb }),
     ...(result.data.feedback_kb !== undefined && { feedback_kb: result.data.feedback_kb }),
@@ -303,11 +293,11 @@ async function readRegistryYaml(path: string): Promise<{ value: unknown } | unde
 function resolveRoleKb(
   entries: KbRegistryEntry[],
   key: RoleKey,
-  tiers: RoleTier[],
+  tiers: ReadonlyArray<RolePointers & { path: string }>,
   userLocalFile: UserLocalFileContents | undefined,
 ): KbRegistryEntry | undefined {
-  const tier = tiers.find((candidate) => candidate.pointers[key] !== undefined);
-  const name = tier?.pointers[key];
+  const tier = tiers.find((candidate) => candidate[key] !== undefined);
+  const name = tier?.[key];
   if (tier === undefined || name === undefined) {
     return undefined;
   }
