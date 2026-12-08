@@ -33,7 +33,7 @@ function countListed(config: AgentLogicConfig): string[] {
   const gapCount = listGaps(description).length;
   const findingCount = description.findings.length;
   return [
-    ...(length === 0 ? [] : [`${length} unconverted ${length === 1 ? 'passage' : 'passages'} listed.`]),
+    ...(length === 0 ? [] : [`${length} ${length === 1 ? 'passage' : 'passages'} listed as not charted.`]),
     ...(gapCount === 0 ? [] : [`${gapCount} ${gapCount === 1 ? 'gap' : 'gaps'} listed.`]),
     ...(findingCount === 0 ? [] : [`${findingCount} ${findingCount === 1 ? 'finding' : 'findings'} listed.`]),
   ];

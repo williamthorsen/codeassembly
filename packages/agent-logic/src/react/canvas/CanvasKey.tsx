@@ -88,7 +88,7 @@ function formatCounts({ gaps, findings, unconverted }: MessageCounts): string {
   const kinds: [count: number, singular: string, plural: string][] = [
     [gaps, 'gap', 'gaps'],
     [findings, 'finding', 'findings'],
-    [unconverted, 'unconverted', 'unconverted'],
+    [unconverted, 'not charted', 'not charted'],
   ];
   return kinds
     .filter(([count]) => count !== 0)

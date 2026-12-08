@@ -20,7 +20,7 @@ export const DOCUMENT_JOURNAL_SENTENCES: EntryRenderers<DocumentJournalEvents, E
     return { text: `${sentence}${charge}${simulationSuffix(data.simulated)}`, severity: END_SEVERITIES[data.outcome] };
   },
   'conversion-started': ({ data }) => ({
-    text: `Started converting ${data.name} ${CONNECTION_PHRASES[data.connection]}${simulationSuffix(data.simulated)}`,
+    text: `Started creating a visualization of ${data.name} ${CONNECTION_PHRASES[data.connection]}${simulationSuffix(data.simulated)}`,
     severity: undefined,
   }),
   'document-deleted': ({ data }) => {
@@ -77,21 +77,21 @@ const ZERO_DURATION = '0 sec';
 function describeEnd(name: string, outcome: ConversionEndOutcome, durationMs: number | undefined): string {
   switch (outcome) {
     case 'cancelled':
-      return `Conversion of ${name} was cancelled${describeRun('after', durationMs)}.`;
+      return `Creating the visualization of ${name} was cancelled${describeRun('after', durationMs)}.`;
     case 'converted':
-      return `Converted ${name}${describeRun('in', durationMs)}.`;
+      return `Created a visualization of ${name}${describeRun('in', durationMs)}.`;
     case 'failed':
-      return `Conversion of ${name} failed${describeRun('after', durationMs)}.`;
+      return `Creating the visualization of ${name} failed${describeRun('after', durationMs)}.`;
     case 'not-loaded':
-      return `Converted ${name}, but the chart did not load.`;
+      return `Created a visualization of ${name}, but the chart did not load.`;
     case 'not-saved':
-      return `Converted ${name}, but the visualization was not saved.`;
+      return `Created a visualization of ${name}, but it was not saved.`;
     case 'not-started':
-      return `Conversion of ${name} did not start.`;
+      return `Creating the visualization of ${name} did not start.`;
     case 'out-of-scope':
-      return `Conversion of ${name} was refused as out of scope${describeRun('after', durationMs)}.`;
+      return `Creating the visualization of ${name} was refused as out of scope${describeRun('after', durationMs)}.`;
     case 'page-updated':
-      return `Conversion of ${name} stopped when the page was updated.`;
+      return `Creating the visualization of ${name} stopped when the page was updated.`;
   }
 }
 

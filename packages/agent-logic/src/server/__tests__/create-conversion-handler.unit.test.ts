@@ -97,7 +97,7 @@ describe(createConversionHandlerWith, () => {
       name: 'greeter.md',
       startedAt: '2026-11-16T12:00:00.000Z',
       endedAt: '2026-11-16T12:00:00.000Z',
-      reason: 'The conversion ended without a result.',
+      reason: 'Creating the visualization ended without a result.',
     });
   });
 
@@ -147,7 +147,7 @@ describe(createConversionHandlerWith, () => {
       name: 'greeter.md',
       startedAt: '2026-11-16T12:00:00.000Z',
       endedAt: '2026-11-16T12:10:00.000Z',
-      reason: 'The conversion did not finish within 10 minutes.',
+      reason: 'Creating the visualization did not finish within 10 minutes.',
     });
   });
 
@@ -159,7 +159,7 @@ describe(createConversionHandlerWith, () => {
     await flush();
 
     await expect((await handle('GET', `/${id}`)).json()).resolves.toMatchObject({
-      reason: 'The conversion did not finish within 90 seconds.',
+      reason: 'Creating the visualization did not finish within 90 seconds.',
     });
   });
 
@@ -182,7 +182,7 @@ describe(createConversionHandlerWith, () => {
       name: 'greeter.md',
       startedAt: '2026-11-16T11:00:00.000Z',
       endedAt: '2026-11-16T11:10:00.000Z',
-      reason: 'The conversion did not finish within 10 minutes.',
+      reason: 'Creating the visualization did not finish within 10 minutes.',
     });
   });
 

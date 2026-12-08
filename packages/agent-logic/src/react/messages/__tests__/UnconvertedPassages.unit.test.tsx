@@ -16,20 +16,20 @@ describe(UnconvertedPassages, () => {
   it('counts the passages in its heading and starts with them hidden', () => {
     render(<UnconvertedPassages Button={TestButton} prompt={PROMPT} passages={PASSAGES} onShow={vi.fn()} />);
 
-    expect(screen.getByRole('heading', { name: 'Unconverted passages (2)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Unconverted passages (2)' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: 'Unconverted passages (2)' })).toHaveAttribute('data-test-heading');
+    expect(screen.getByRole('heading', { name: 'Passages not charted (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Passages not charted (2)' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Passages not charted (2)' })).toHaveAttribute('data-test-heading');
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows and hides the passages from the keyboard, keeping its label', async () => {
     render(<UnconvertedPassages Button={TestButton} prompt={PROMPT} passages={PASSAGES} onShow={vi.fn()} />);
-    const toggle = screen.getByRole('button', { name: 'Unconverted passages (2)' });
+    const toggle = screen.getByRole('button', { name: 'Passages not charted (2)' });
 
     toggle.focus();
     await userEvent.keyboard('{Enter}');
 
-    expect(toggle).toHaveAccessibleName('Unconverted passages (2)');
+    expect(toggle).toHaveAccessibleName('Passages not charted (2)');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
 
@@ -43,7 +43,7 @@ describe(UnconvertedPassages, () => {
     const onShow = vi.fn();
     render(<UnconvertedPassages Button={TestButton} prompt={PROMPT} passages={PASSAGES} onShow={onShow} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Unconverted passages (2)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Passages not charted (2)' }));
     await userEvent.click(screen.getByRole('button', { name: 'Show in prompt: Be warm.' }));
 
     expect(onShow).toHaveBeenCalledWith(PASSAGES[0]);

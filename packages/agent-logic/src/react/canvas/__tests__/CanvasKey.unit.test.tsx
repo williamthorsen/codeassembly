@@ -56,8 +56,8 @@ describe(CanvasKey, () => {
   });
 
   it.each<[MessageCounts, string]>([
-    [{ gaps: 1, findings: 2, unconverted: 1 }, '1 gap · 2 findings · 1 unconverted'],
-    [{ gaps: 0, findings: 0, unconverted: 3 }, '3 unconverted'],
+    [{ gaps: 1, findings: 2, unconverted: 1 }, '1 gap · 2 findings · 1 not charted'],
+    [{ gaps: 0, findings: 0, unconverted: 3 }, '3 not charted'],
   ])('counts %o as "%s"', (counts, text) => {
     render(
       <CanvasKey

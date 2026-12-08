@@ -16,7 +16,7 @@ describe(describeLoaded, () => {
     config.states = { ...config.states, idle: { id: 'idle', meta: { source: { start: 0, end: 5 } } } };
     config.meta.unconverted = [{ start: 0, end: 5 }];
     expect(describeLoaded('Pasted JSON', config)).toBe(
-      'Pasted JSON loaded. 1 unconverted passage listed. 2 gaps listed.',
+      'Pasted JSON loaded. 1 passage listed as not charted. 2 gaps listed.',
     );
   });
 });

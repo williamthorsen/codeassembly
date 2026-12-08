@@ -64,7 +64,7 @@ describe(useUnwatchedConversions, () => {
 
     await waitFor(() => expect(memory.read('review.md')).toBeUndefined());
     expect(writeChart).toHaveBeenCalledExactlyOnceWith('review', CHART_TEXT, STAMP);
-    expect(announce).toHaveBeenCalledExactlyOnceWith('Converted review.');
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Created a visualization of review.');
     expect(record).toHaveBeenCalledExactlyOnceWith({
       type: 'conversion-ended',
       subjects: ['review'],

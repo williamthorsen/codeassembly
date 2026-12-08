@@ -8,21 +8,23 @@ const STAMP = { id: 'entry-1', at: '2026-11-25T12:00:00.000Z', subjects: ['revie
 
 describe('the sentence of an entry', () => {
   it.each([
-    ['converted', 'Converted review in 1 min, 5 sec.', undefined],
-    ['failed', 'Conversion of review failed after 1 min, 5 sec.', 'danger'],
-    ['cancelled', 'Conversion of review was cancelled after 1 min, 5 sec.', 'information'],
-    ['out-of-scope', 'Conversion of review was refused as out of scope after 1 min, 5 sec.', 'warning'],
-    ['not-loaded', 'Converted review, but the chart did not load.', 'danger'],
-    ['not-saved', 'Converted review, but the visualization was not saved.', 'danger'],
-    ['not-started', 'Conversion of review did not start.', 'danger'],
-    ['page-updated', 'Conversion of review stopped when the page was updated.', 'warning'],
+    ['converted', 'Created a visualization of review in 1 min, 5 sec.', undefined],
+    ['failed', 'Creating the visualization of review failed after 1 min, 5 sec.', 'danger'],
+    ['cancelled', 'Creating the visualization of review was cancelled after 1 min, 5 sec.', 'information'],
+    ['out-of-scope', 'Creating the visualization of review was refused as out of scope after 1 min, 5 sec.', 'warning'],
+    ['not-loaded', 'Created a visualization of review, but the chart did not load.', 'danger'],
+    ['not-saved', 'Created a visualization of review, but it was not saved.', 'danger'],
+    ['not-started', 'Creating the visualization of review did not start.', 'danger'],
+    ['page-updated', 'Creating the visualization of review stopped when the page was updated.', 'warning'],
   ] as const)('states a conversion that ended as %s, marked by its severity', (outcome, text, severity) => {
     expect(describeEnded({ outcome, durationMs: 65_000 })).toEqual({ text, severity });
   });
 
   it('omits the duration that the conversion did not record, and reads a duration under a second as 0 sec', () => {
-    expect(describeEnded({ outcome: 'failed' }).text).toBe('Conversion of review failed.');
-    expect(describeEnded({ outcome: 'converted', durationMs: 400 }).text).toBe('Converted review in 0 sec.');
+    expect(describeEnded({ outcome: 'failed' }).text).toBe('Creating the visualization of review failed.');
+    expect(describeEnded({ outcome: 'converted', durationMs: 400 }).text).toBe(
+      'Created a visualization of review in 0 sec.',
+    );
   });
 
   it("states a conversion's charge after its outcome, and marks a simulated conversion", () => {
@@ -34,7 +36,7 @@ describe('the sentence of an entry', () => {
     });
 
     expect(text).toBe(
-      "Conversion of review was cancelled after 3 sec. The free service's balance was charged for a full conversion. (simulation)",
+      "Creating the visualization of review was cancelled after 3 sec. The free service's balance was charged for a full visualization. (simulation)",
     );
   });
 
@@ -43,13 +45,13 @@ describe('the sentence of an entry', () => {
     [{ payer: 'free-service', basis: 'usage' }, "The free service's balance was charged for what the attempt used."],
     [{ payer: 'own-account', basis: 'usage' }, 'Your provider charges for the tokens that the attempt used.'],
   ] as const)('states the charge %o', (charge, sentence) => {
-    expect(describeEnded({ outcome: 'converted', charge }).text).toBe(`Converted review. ${sentence}`);
+    expect(describeEnded({ outcome: 'converted', charge }).text).toBe(`Created a visualization of review. ${sentence}`);
   });
 
   it.each([
-    ['dev-server', false, 'Started converting review on the dev server'],
-    ['free-service', false, 'Started converting review on the free service'],
-    ['own-account', true, 'Started converting review on your own account (simulation)'],
+    ['dev-server', false, 'Started creating a visualization of review on the dev server'],
+    ['free-service', false, 'Started creating a visualization of review on the free service'],
+    ['own-account', true, 'Started creating a visualization of review on your own account (simulation)'],
   ] as const)('names the connection %s on which a conversion started', (connection, simulated, text) => {
     const entry: JournalEntryOf<DocumentJournalEvents, 'conversion-started'> = {
       ...STAMP,

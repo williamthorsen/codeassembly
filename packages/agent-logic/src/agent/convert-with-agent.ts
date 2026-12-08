@@ -179,8 +179,11 @@ function describeRunError(error: unknown): unknown {
   const isSignInRequired =
     typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === AUTH_REQUIRED_CODE;
   if (!isSignInRequired) return error;
-  return new Error(`The agent \`${error.command}\` is not signed in: Sign in to its harness, then convert again.`, {
-    cause: error,
-  });
+  return new Error(
+    `The agent \`${error.command}\` is not signed in: Sign in to its harness, then create the visualization again.`,
+    {
+      cause: error,
+    },
+  );
 }
 // endregion | Helpers

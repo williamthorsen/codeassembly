@@ -38,14 +38,14 @@ export function UnconvertedPassages({
           onClick={() => setIsOpen((wasOpen) => !wasOpen)}
         >
           <ChevronIcon isOpen={isOpen} />
-          Unconverted passages ({passages.length})
+          Passages not charted ({passages.length})
         </Button>
       }
     >
       <div id={detailsId} hidden={!isOpen} className="statechart-messages__details">
         <p>
-          Absent from the chart. To convert one, rewrite it as a step, a condition, or a rule that applies in every
-          state, then convert the prompt again.
+          Absent from the chart. To chart one, rewrite it as a step, a condition, or a rule that applies in every state,
+          then create the visualization again.
         </p>
         <ul className="statechart-messages__passages">
           {passages.map((passage) => {

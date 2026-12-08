@@ -22,7 +22,7 @@ describe(PromptPane, () => {
     expect(entries.map((entry) => entry.querySelector('.gloss__label')?.textContent)).toStrictEqual([
       'Ambient',
       'Not used',
-      'Not converted',
+      'Not charted',
       'Comment',
     ]);
   });

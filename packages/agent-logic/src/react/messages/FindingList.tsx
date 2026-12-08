@@ -29,8 +29,8 @@ export function FindingList({
 }: FindingListProps): ReactElement | undefined {
   if (findings.length === 0) return undefined;
   return (
-    <SectionMessage appearance="information" title={`Converter’s findings (${findings.length})`}>
-      <p>Judged by the model that converted the prompt, not checked against the chart.</p>
+    <SectionMessage appearance="information" title={`Model’s findings (${findings.length})`}>
+      <p>Judged by the model that created the visualization, not checked against the chart.</p>
       <ul className="statechart-messages__list">
         {findings.map(({ path, kind, reason, sources, element }) => (
           <li key={path}>

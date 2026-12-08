@@ -35,9 +35,9 @@ describe(FindingList, () => {
       />,
     );
 
-    expect(screen.getByText('Converter’s findings (2)')).toBeInTheDocument();
+    expect(screen.getByText('Model’s findings (2)')).toBeInTheDocument();
     expect(
-      screen.getByText('Judged by the model that converted the prompt, not checked against the chart.'),
+      screen.getByText('Judged by the model that created the visualization, not checked against the chart.'),
     ).toBeInTheDocument();
     const items = screen.getAllByRole('listitem');
     expect(within(items[0] ?? document.body).getByText('Contradiction')).toBeInTheDocument();

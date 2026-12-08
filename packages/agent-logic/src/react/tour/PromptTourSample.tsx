@@ -28,6 +28,6 @@ const SAMPLES: readonly {
 }[] = [
   { coverage: 'ambient', label: 'Ambient', text: 'Keep a friendly tone.' },
   { coverage: 'unused', label: 'Not used', text: 'You reset passwords for employees.' },
-  { coverage: 'unconverted', label: 'Not converted', text: 'Usually offer a discount in December.' },
+  { coverage: 'unconverted', label: 'Not charted', text: 'Usually offer a discount in December.' },
 ];
 // endregion | Helpers

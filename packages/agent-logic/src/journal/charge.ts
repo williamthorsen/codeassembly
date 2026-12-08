@@ -19,6 +19,6 @@ export function describeCharge({ payer, basis }: Charge): string {
   if (basis === 'none') return 'Nothing was charged.';
   if (payer === 'own-account') return 'Your provider charges for the tokens that the attempt used.';
   return basis === 'reservation'
-    ? "The free service's balance was charged for a full conversion."
+    ? "The free service's balance was charged for a full visualization."
     : "The free service's balance was charged for what the attempt used.";
 }

@@ -160,7 +160,7 @@ export function usePromptConversion(
         // Keep the id: the server may still hold the conversion.
         memory.reportStatus(fileName, 'unreadable');
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
-        callbacks.current.announce(`The conversion of ${base} failed.`);
+        callbacks.current.announce(`Creating the visualization of ${base} failed.`);
         setState({ status: 'idle', report: failed });
         recordEndReport(readJournalOptions(), base, current.id, failed, 'failed');
         return;
@@ -258,7 +258,7 @@ export function usePromptConversion(
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
         recordEndReport(readJournalOptions(), base, undefined, failed, 'not-started');
         if (!isMounted.current) return;
-        callbacks.current.announce(`The conversion of ${base} failed.`);
+        callbacks.current.announce(`Creating the visualization of ${base} failed.`);
         setState({ status: 'idle', report: failed });
         return;
       }
@@ -276,7 +276,7 @@ export function usePromptConversion(
       });
       // Leave a conversion that started after unmount to the page that next opens the prompt.
       if (!isMounted.current) return;
-      callbacks.current.announce(`Converting ${base}.`);
+      callbacks.current.announce(`Creating a visualization of ${base}.`);
       const { conversion } = outcome;
       if (conversion.status === 'running') setState({ status: 'running', base, startedAt: conversion.startedAt });
       await follow(conversion.id, base);
@@ -296,7 +296,9 @@ export function usePromptConversion(
       if (!outcome.ok && outcome.reason === 'failed') {
         // Keep following: the conversion still runs.
         const messages = outcome.problems.map(({ message }) => message).join(' ');
-        callbacks.current.announce(`The conversion of ${current.base ?? promptName} was not cancelled. ${messages}`);
+        callbacks.current.announce(
+          `Creating the visualization of ${current.base ?? promptName} was not cancelled. ${messages}`,
+        );
         return;
       }
       const settled = findSettled(outcome);

@@ -47,7 +47,7 @@ export const CHART_TOUR_STEP: ChartTourStep = {
 export const FINDINGS_TOUR_STEP: ChartTourStep = {
   eyebrow: 'Findings',
   title: 'Review the findings on the prompt',
-  lead: "The model that converts the prompt also reports findings: flaws in the prompt, such as a case that it does not handle or two steps that contradict each other. The Messages panel under the chart lists them, and each finding links to its state or its passage. A finding is the model's judgment, so check it against the prompt.",
+  lead: "The model that creates the visualization also reports findings: flaws in the prompt, such as a case that it does not handle or two steps that contradict each other. The Messages panel under the chart lists them, and each finding links to its state or its passage. A finding is the model's judgment, so check it against the prompt.",
   visual: <FindingsTourSample />,
 };
 
@@ -60,6 +60,6 @@ export const PROMPT_TOUR_STEP: ChartTourStep = {
   points: [
     'Ambient: an instruction that applies throughout, rather than at one step.',
     'Not used: text without any logic to draw, such as a sentence that introduces the agent.',
-    'Not converted: logic that a chart cannot express, such as what to do usually rather than always. Review each one.',
+    'Not charted: logic that a chart cannot express, such as what to do usually rather than always. Review each one.',
   ],
 };

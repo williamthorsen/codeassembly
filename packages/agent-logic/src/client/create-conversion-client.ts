@@ -63,13 +63,13 @@ export function createConversionClient({
     try {
       response = await fetch(target, init);
     } catch (error) {
-      return fail(`The conversion server could not be reached (${describeError(error)}).`);
+      return fail(`The visualization server could not be reached (${describeError(error)}).`);
     }
     let body: unknown;
     try {
       body = await response.json();
     } catch {
-      return fail(`The conversion server answered ${response.status} with a body that is not JSON.`);
+      return fail(`The visualization server answered ${response.status} with a body that is not JSON.`);
     }
     const { status } = response;
     if (successStatuses.includes(status)) {
@@ -135,7 +135,7 @@ function readBody<T>(
   const parsed = schema.safeParse(body);
   return parsed.success
     ? toOutcome(parsed.data)
-    : fail(`The conversion server answered ${status} with a body of an unexpected shape.`);
+    : fail(`The visualization server answered ${status} with a body of an unexpected shape.`);
 }
 
 /** Resolves once `durationMs` has passed, or as soon as the signal aborts. */
