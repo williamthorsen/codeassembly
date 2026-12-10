@@ -5,7 +5,8 @@ import type { FlowNameSite } from '../../layout/to-flow-elements.ts';
 /** How much of the canvas's text is drawn at a zoom: all of it, only the 14px text, or none, leaving shapes. */
 export type DetailLevel = 'all-text' | 'large-text' | 'shapes';
 
-// Text is drawn while it renders at 9px or more on screen: 14px text from this zoom, 12px text from the next.
+// Text is drawn while it renders at 9px or more on screen at 100% browser zoom: 14px text from this on-screen zoom, 12px
+// text from the next.
 export const LARGE_TEXT_MIN_ZOOM = 9 / 14;
 export const SMALL_TEXT_MIN_ZOOM = 9 / 12;
 
@@ -20,7 +21,16 @@ export const FIT_PADDING: NonNullable<FitViewOptions['padding']> = {
   left: '16px',
 };
 
-/** Returns the detail level at a zoom. */
+/**
+ * Estimates the browser zoom from the device pixel ratio, which is the display's scale times the browser zoom, by
+ * assuming a display scale of 2 when the ratio is 2 or more and 1 otherwise. A 1x display at 200% or more therefore
+ * reads as unzoomed, and a fractional display scale reads as browser zoom.
+ */
+export function estimateBrowserZoom(devicePixelRatio: number): number {
+  return devicePixelRatio >= 2 ? devicePixelRatio / 2 : devicePixelRatio;
+}
+
+/** Returns the detail level at an on-screen zoom: the canvas zoom times the browser zoom. */
 export function findDetailLevel(zoom: number): DetailLevel {
   if (zoom >= SMALL_TEXT_MIN_ZOOM) return 'all-text';
   if (zoom >= LARGE_TEXT_MIN_ZOOM) return 'large-text';

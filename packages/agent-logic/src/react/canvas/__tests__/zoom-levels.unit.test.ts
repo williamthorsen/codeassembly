@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  estimateBrowserZoom,
   estimateFlowNameWidth,
   findDetailLevel,
   findFitZoom,
@@ -12,6 +13,21 @@ import {
   READING_ZOOM,
   SMALL_TEXT_MIN_ZOOM,
 } from '../zoom-levels.ts';
+
+describe(estimateBrowserZoom, () => {
+  it.each([
+    [0.9, 0.9],
+    [1, 1],
+    [1.1, 1.1],
+    [1.75, 1.75],
+    [2, 1],
+    [2.2, 1.1],
+    [3, 1.5],
+    [4, 2],
+  ])('estimates a ratio of %d as a browser zoom of %d', (ratio, zoom) => {
+    expect(estimateBrowserZoom(ratio)).toBeCloseTo(zoom);
+  });
+});
 
 describe(findDetailLevel, () => {
   it('draws all text from the zoom at which 12px text renders at 9px', () => {
