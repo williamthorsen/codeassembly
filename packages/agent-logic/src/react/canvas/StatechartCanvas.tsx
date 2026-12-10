@@ -14,6 +14,7 @@ import {
   useViewportStore,
 } from '@xyflow/react';
 import {
+  type ComponentType,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -25,6 +26,7 @@ import {
 } from 'react';
 
 import type { FlowElements, StateFlowNode, TransitionFlowEdge } from '../../layout/to-flow-elements.ts';
+import type { ZoomControlProps } from '../slots.ts';
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
 import { buildAriaLabelConfig } from './build-aria-label-config.ts';
 import { DetailLevelContext } from './DetailLevelContext.ts';
@@ -38,6 +40,7 @@ import { TransitionEdge } from './TransitionEdge.tsx';
 import { useBrowserZoom } from './useBrowserZoom.ts';
 import { useNewLayout } from './useNewLayout.ts';
 import { findDetailLevel, findFitZoom, FIT_PADDING, READING_ZOOM } from './zoom-levels.ts';
+import { ZoomControls } from './ZoomControls.tsx';
 
 export interface StatechartCanvasProps {
   elements: FlowElements;
@@ -49,6 +52,10 @@ export interface StatechartCanvasProps {
   onViewportChange?: (() => void) | undefined;
   /** Renders the key below the chart from the marks that the chart draws; the canvas renders no key without it. */
   renderKey?: ((marks: ReadonlySet<ChartMark>) => ReactNode) | undefined;
+  /**
+   * The app's zoom control, rendered for zoom in, zoom out, and fit view; the canvas renders React Flow's without it.
+   */
+  ZoomControl?: ComponentType<ZoomControlProps> | undefined;
 }
 
 interface SelectionReport {
@@ -168,7 +175,13 @@ function SelectionSync({
 }
 
 /** Returns the canvas's flow, zoomable from the level that fits the whole chart to 200%. */
-function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: StatechartCanvasProps): ReactElement {
+function StatechartFlow({
+  elements,
+  selectedPath,
+  onSelect,
+  onViewportChange,
+  ZoomControl,
+}: StatechartCanvasProps): ReactElement {
   const { fitView, getInternalNode, getViewport, setCenter, zoomTo } = useReactFlow<
     StateFlowNode,
     TransitionFlowEdge
@@ -186,10 +199,13 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
   const detailLevel = useViewportStore((state) => findDetailLevel(state.transform[2] * browserZoom));
 
   // Whether the view shows the whole chart as fitted: from the open view until the reader or a selection moves it, and
-  // again after Fit View.
+  // again after Fit view.
   const isFitted = useRef(true);
   const markMoved = useCallback(() => {
     isFitted.current = false;
+  }, []);
+  const markFitted = useCallback(() => {
+    isFitted.current = true;
   }, []);
 
   // On a resize, fit a fitted view again, since the open view is fitted before the canvas takes its size; raise any
@@ -308,16 +324,23 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
         >
           <Background />
           <ArrowheadDefs />
-          <Controls
-            showInteractive={false}
-            fitViewOptions={fitViewOptions}
-            onFitView={() => {
-              isFitted.current = true;
-            }}
-            // A zoom from these buttons has no event, so `onMoveStart` does not report it.
-            onZoomIn={markMoved}
-            onZoomOut={markMoved}
-          />
+          {/* A zoom from these controls has no event, so `onMoveStart` does not report it. */}
+          {ZoomControl === undefined ? (
+            <Controls
+              showInteractive={false}
+              fitViewOptions={fitViewOptions}
+              onFitView={markFitted}
+              onZoomIn={markMoved}
+              onZoomOut={markMoved}
+            />
+          ) : (
+            <ZoomControls
+              ZoomControl={ZoomControl}
+              fitViewOptions={fitViewOptions}
+              onFitView={markFitted}
+              onZoom={markMoved}
+            />
+          )}
           <SelectionSync selectedPath={selectedPath} reportRef={reportRef} onCentre={markMoved} />
           <EdgeDragPan onPan={markMoved} />
           <FocusNavigation onCentre={markMoved} />

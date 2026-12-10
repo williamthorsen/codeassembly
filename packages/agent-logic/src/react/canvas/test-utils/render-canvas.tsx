@@ -9,8 +9,8 @@ import { StatechartCanvas, type StatechartCanvasProps } from '../StatechartCanva
 
 /**
  * Renders the canvas for a config laid out as `layout`, with a selection, a spy for selection, and a way to change the
- * selection from outside the canvas; its flows show their preambles when `showAmbient` is set, and `renderKey` draws
- * its key.
+ * selection from outside the canvas; its flows show their preambles when `showAmbient` is set, `renderKey` draws its
+ * key, and `ZoomControl` renders its zoom controls.
  */
 export function renderCanvas(
   config: AgentLogicConfig,
@@ -19,7 +19,11 @@ export function renderCanvas(
     renderKey,
     selectedPath,
     showAmbient = false,
-  }: Pick<StatechartCanvasProps, 'renderKey'> & { selectedPath?: string | undefined; showAmbient?: boolean } = {},
+    ZoomControl,
+  }: Pick<StatechartCanvasProps, 'renderKey' | 'ZoomControl'> & {
+    selectedPath?: string | undefined;
+    showAmbient?: boolean;
+  } = {},
 ): RenderResult & {
   onSelect: ReturnType<typeof vi.fn<(path: string | undefined) => void>>;
   selectFromOutside: (path: string | undefined) => void;
@@ -27,14 +31,26 @@ export function renderCanvas(
   const onSelect = vi.fn<(path: string | undefined) => void>();
   const elements = toFlowElements(describeConfig(config), layout, { showAmbient });
   const result = render(
-    <StatechartCanvas elements={elements} selectedPath={selectedPath} onSelect={onSelect} renderKey={renderKey} />,
+    <StatechartCanvas
+      elements={elements}
+      selectedPath={selectedPath}
+      onSelect={onSelect}
+      renderKey={renderKey}
+      ZoomControl={ZoomControl}
+    />,
   );
   return {
     ...result,
     onSelect,
     selectFromOutside: (path) => {
       result.rerender(
-        <StatechartCanvas elements={elements} selectedPath={path} onSelect={onSelect} renderKey={renderKey} />,
+        <StatechartCanvas
+          elements={elements}
+          selectedPath={path}
+          onSelect={onSelect}
+          renderKey={renderKey}
+          ZoomControl={ZoomControl}
+        />,
       );
     },
   };

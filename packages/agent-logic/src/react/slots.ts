@@ -28,3 +28,21 @@ export interface LinkButtonProps {
   /** Whether the link stands inside a sentence, for which the link keeps its underline at rest. */
   isInline?: boolean | undefined;
 }
+
+/**
+ * The props of one of the canvas's zoom controls, which the app renders in its own design system. The component
+ * renders a `<button type="button">` whose accessible name is `label`, draws the app's icon for `control`, and shows
+ * `label` and `shortcut` in the app's tooltip. While `disabled` is set, it disables the button and takes the app's
+ * disabled treatment, without the pointer or the hover state.
+ */
+export interface ZoomControlProps {
+  control: 'fit-view' | 'zoom-in' | 'zoom-out';
+  label: string;
+  /**
+   * The pointer gesture that does the same, such as `Cmd+scroll`; zoom in and zoom out set it, and fit view does
+   * not.
+   */
+  shortcut?: string | undefined;
+  disabled: boolean;
+  onClick: () => void;
+}

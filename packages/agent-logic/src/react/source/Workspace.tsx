@@ -7,7 +7,7 @@ import type { ChartMark } from '../canvas/list-chart-marks.ts';
 import { StatechartCanvas, type StatechartCanvasProps } from '../canvas/StatechartCanvas.tsx';
 import type { ChartLayout } from '../hooks/useChartLayout.ts';
 import { Inspector } from '../inspector/Inspector.tsx';
-import type { LinkButtonProps } from '../slots.ts';
+import type { LinkButtonProps, ZoomControlProps } from '../slots.ts';
 import { PromptPane } from './PromptPane.tsx';
 import { SourceLine } from './SourceLine.tsx';
 
@@ -40,6 +40,8 @@ export interface WorkspaceProps {
    * workspace sizes to the prompt.
    */
   PromptFrame?: ComponentType<{ children: ReactNode }> | undefined;
+  /** The app's zoom control, which the canvas renders for each of its zoom controls. */
+  ZoomControl?: ComponentType<ZoomControlProps> | undefined;
 }
 
 /**
@@ -59,6 +61,7 @@ export function Workspace({
   Canvas = StatechartCanvas,
   SourcePaneFrame = UnframedRegion,
   PromptFrame = UnframedRegion,
+  ZoomControl,
 }: WorkspaceProps): ReactElement {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
@@ -87,6 +90,7 @@ export function Workspace({
               onSelect={onSelect}
               onViewportChange={handleViewportChange}
               renderKey={renderKey}
+              ZoomControl={ZoomControl}
             />
           ) : undefined}
         </div>

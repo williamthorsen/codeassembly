@@ -12,6 +12,7 @@ import { buildBranchingConfig } from '../../../test-utils/branching-config.ts';
 import { BRANCHING_LAYOUT } from '../../../test-utils/branching-layout.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
 import { MINIMAL_LAYOUT, MINIMAL_TRANSITION_PATH } from '../../../test-utils/minimal-layout.ts';
+import { TestZoomControl } from '../../test-utils/slots.tsx';
 import { StatechartCanvas } from '../StatechartCanvas.tsx';
 import { readZoom } from '../test-utils/read-zoom.ts';
 import { renderCanvas } from '../test-utils/render-canvas.tsx';
@@ -190,31 +191,31 @@ describe(StatechartCanvas, () => {
       });
     });
 
-    it('returns to the whole chart when Fit View is pressed after zooming in', async () => {
+    it('returns to the whole chart when Fit view is pressed after zooming in', async () => {
       stubCanvasSize(150, 150);
       const { container } = renderMinimalCanvas();
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
 
-      await userEvent.click(screen.getByRole('button', { name: /^Zoom In/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Zoom in/ }));
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Fit View' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Fit view' }));
 
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
     });
 
-    it('keeps a zoom made with Zoom In when the canvas is resized', async () => {
+    it('keeps a zoom made with Zoom in when the canvas is resized', async () => {
       stubCanvasSize(150, 150);
       const { container } = renderMinimalCanvas();
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
-      await userEvent.click(screen.getByRole('button', { name: /^Zoom In/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Zoom in/ }));
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
       });
@@ -285,29 +286,93 @@ describe(StatechartCanvas, () => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
 
-      expect(screen.getByRole('button', { name: /^Zoom Out/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^Zoom out/ })).toBeDisabled();
     });
 
     it('names Cmd+scroll on the zoom buttons on macOS', () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
       renderMinimalCanvas();
 
-      expect(screen.getByRole('button', { name: 'Zoom In (Cmd+scroll)' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Zoom in (Cmd+scroll)' })).toHaveAttribute(
         'title',
-        'Zoom In (Cmd+scroll)',
+        'Zoom in (Cmd+scroll)',
       );
-      expect(screen.getByRole('button', { name: 'Zoom Out (Cmd+scroll)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Zoom out (Cmd+scroll)' })).toBeInTheDocument();
     });
 
     it('names Ctrl+scroll on the zoom buttons off macOS', () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
       renderMinimalCanvas();
 
-      expect(screen.getByRole('button', { name: 'Zoom In (Ctrl+scroll)' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Zoom in (Ctrl+scroll)' })).toHaveAttribute(
         'title',
-        'Zoom In (Ctrl+scroll)',
+        'Zoom in (Ctrl+scroll)',
       );
-      expect(screen.getByRole('button', { name: 'Zoom Out (Ctrl+scroll)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Zoom out (Ctrl+scroll)' })).toBeInTheDocument();
+    });
+
+    describe("with the app's zoom control", () => {
+      it("renders each zoom control through the app's control in place of React Flow's", () => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+        const { container } = renderAppControlCanvas();
+
+        expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveAttribute('data-test-shortcut', 'Cmd+scroll');
+        expect(screen.getByRole('button', { name: 'Zoom out' })).toHaveAttribute('data-test-shortcut', 'Cmd+scroll');
+        expect(screen.getByRole('button', { name: 'Fit view' })).not.toHaveAttribute('data-test-shortcut');
+        expect(container.querySelector('.react-flow__controls')).not.toBeInTheDocument();
+      });
+
+      it('returns to the whole chart when Fit view is pressed after zooming in', async () => {
+        stubCanvasSize(150, 150);
+        const { container } = renderAppControlCanvas();
+        await waitFor(() => {
+          expect(readZoom(container)).toBeCloseTo(fitZoom);
+        });
+
+        await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+        await waitFor(() => {
+          expect(readZoom(container)).toBeGreaterThan(fitZoom);
+        });
+        await userEvent.click(screen.getByRole('button', { name: 'Fit view' }));
+
+        await waitFor(() => {
+          expect(readZoom(container)).toBeCloseTo(fitZoom);
+        });
+      });
+
+      it('keeps a zoom made with Zoom in when the canvas is resized', async () => {
+        stubCanvasSize(150, 150);
+        const { container } = renderAppControlCanvas();
+        await waitFor(() => {
+          expect(readZoom(container)).toBeCloseTo(fitZoom);
+        });
+        await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+        await waitFor(() => {
+          expect(readZoom(container)).toBeGreaterThan(fitZoom);
+        });
+        const zoomedIn = readZoom(container);
+
+        // Shrink the canvas, so that a fit would zoom out further than the fit level that the test opened at.
+        stubCanvasSize(140, 140);
+        fireEvent(globalThis.window, new Event('resize'));
+
+        expect(readZoom(container)).toBeCloseTo(zoomedIn);
+      });
+
+      it('disables Zoom out at the whole chart, and enables it once zoomed in', async () => {
+        stubCanvasSize(150, 150);
+        const { container } = renderAppControlCanvas();
+        await waitFor(() => {
+          expect(readZoom(container)).toBeCloseTo(fitZoom);
+        });
+        expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+
+        await waitFor(() => {
+          expect(screen.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+        });
+      });
     });
 
     it('draws states as boxes at the fit level', async () => {
@@ -517,6 +582,11 @@ function readPan(container: HTMLElement): { x: number; y: number } {
   const [, x, y] = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(transform) ?? [];
   if (x === undefined || y === undefined) throw new Error(`the viewport has no translation: ${transform}`);
   return { x: Number(x), y: Number(y) };
+}
+
+/** Renders the canvas for the minimal config, with the app's zoom control. */
+function renderAppControlCanvas(): ReturnType<typeof renderCanvas> {
+  return renderCanvas(buildMinimalConfig(), MINIMAL_LAYOUT, { ZoomControl: TestZoomControl });
 }
 
 /** Resolves after a number of milliseconds. */
