@@ -51,7 +51,10 @@ export interface UnwatchedConversionsOptions {
    * then records as `page-updated` without a duration.
    */
   isPageUpdate?: ((report: ConversionReport) => boolean) | undefined;
-  /** Whether the client simulates conversions, which the journal entries record. */
+  /**
+   * Whether the client simulates conversions, which the journal entries and the conversion record of each written chart
+   * mark.
+   */
   simulated?: boolean | undefined;
 }
 
