@@ -11,7 +11,7 @@ export function useBrowserZoom(): number {
 // region | Helpers
 /** Returns the device pixel ratio. */
 function readDevicePixelRatio(): number {
-  return window.devicePixelRatio;
+  return globalThis.devicePixelRatio;
 }
 
 /** Returns the ratio of an unzoomed 1x display, since a server render has no display. */
@@ -24,10 +24,10 @@ function readServerRatio(): number {
  * value, so each change replaces the query with one for the new ratio.
  */
 function subscribeToDevicePixelRatio(onChange: () => void): () => void {
-  let query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  let query = globalThis.matchMedia(`(resolution: ${globalThis.devicePixelRatio}dppx)`);
   function handleChange(): void {
     query.removeEventListener('change', handleChange);
-    query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query = globalThis.matchMedia(`(resolution: ${globalThis.devicePixelRatio}dppx)`);
     query.addEventListener('change', handleChange);
     onChange();
   }

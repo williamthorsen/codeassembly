@@ -15,7 +15,7 @@ export interface DevicePixelRatioStub {
 export function stubDevicePixelRatio(initialRatio: number): DevicePixelRatioStub {
   let ratio = initialRatio;
   const queries: Array<{ ratio: number; listeners: Set<() => void> }> = [];
-  vi.spyOn(window, 'devicePixelRatio', 'get').mockImplementation(() => ratio);
+  vi.spyOn(globalThis, 'devicePixelRatio', 'get').mockImplementation(() => ratio);
   vi.stubGlobal('matchMedia', (media: string) => {
     const query = {
       ratio: Number.parseFloat(/resolution:\s*([\d.]+)dppx/.exec(media)?.[1] ?? 'NaN'),
@@ -33,8 +33,9 @@ export function stubDevicePixelRatio(initialRatio: number): DevicePixelRatioStub
     changeTo(nextRatio) {
       const previousRatio = ratio;
       ratio = nextRatio;
-      for (const query of queries.filter((candidate) => candidate.ratio === previousRatio)) {
-        for (const listener of [...query.listeners]) listener();
+      for (const query of queries) {
+        if (query.ratio !== previousRatio) continue;
+        for (const listener of query.listeners) listener();
       }
     },
     countListeners: () => queries.reduce((count, query) => count + query.listeners.size, 0),
