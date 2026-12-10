@@ -186,7 +186,7 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
   const detailLevel = useViewportStore((state) => findDetailLevel(state.transform[2] * browserZoom));
 
   // Whether the view shows the whole chart as fitted: from the open view until the reader or a selection moves it, and
-  // again after Fit View.
+  // again after Fit view.
   const isFitted = useRef(true);
   const markMoved = useCallback(() => {
     isFitted.current = false;

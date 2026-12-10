@@ -190,31 +190,31 @@ describe(StatechartCanvas, () => {
       });
     });
 
-    it('returns to the whole chart when Fit View is pressed after zooming in', async () => {
+    it('returns to the whole chart when Fit view is pressed after zooming in', async () => {
       stubCanvasSize(150, 150);
       const { container } = renderMinimalCanvas();
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
 
-      await userEvent.click(screen.getByRole('button', { name: /^Zoom In/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Zoom in/ }));
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Fit View' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Fit view' }));
 
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
     });
 
-    it('keeps a zoom made with Zoom In when the canvas is resized', async () => {
+    it('keeps a zoom made with Zoom in when the canvas is resized', async () => {
       stubCanvasSize(150, 150);
       const { container } = renderMinimalCanvas();
       await waitFor(() => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
-      await userEvent.click(screen.getByRole('button', { name: /^Zoom In/ }));
+      await userEvent.click(screen.getByRole('button', { name: /^Zoom in/ }));
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
       });
@@ -285,29 +285,29 @@ describe(StatechartCanvas, () => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
 
-      expect(screen.getByRole('button', { name: /^Zoom Out/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /^Zoom out/ })).toBeDisabled();
     });
 
     it('names Cmd+scroll on the zoom buttons on macOS', () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
       renderMinimalCanvas();
 
-      expect(screen.getByRole('button', { name: 'Zoom In (Cmd+scroll)' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Zoom in (Cmd+scroll)' })).toHaveAttribute(
         'title',
-        'Zoom In (Cmd+scroll)',
+        'Zoom in (Cmd+scroll)',
       );
-      expect(screen.getByRole('button', { name: 'Zoom Out (Cmd+scroll)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Zoom out (Cmd+scroll)' })).toBeInTheDocument();
     });
 
     it('names Ctrl+scroll on the zoom buttons off macOS', () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
       renderMinimalCanvas();
 
-      expect(screen.getByRole('button', { name: 'Zoom In (Ctrl+scroll)' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: 'Zoom in (Ctrl+scroll)' })).toHaveAttribute(
         'title',
-        'Zoom In (Ctrl+scroll)',
+        'Zoom in (Ctrl+scroll)',
       );
-      expect(screen.getByRole('button', { name: 'Zoom Out (Ctrl+scroll)' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Zoom out (Ctrl+scroll)' })).toBeInTheDocument();
     });
 
     it('draws states as boxes at the fit level', async () => {
