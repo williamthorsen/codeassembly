@@ -7,11 +7,9 @@ import {
   getNodesBounds,
   type NodeChange,
   NodeChangeset,
-  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useOptionsStore,
   useReactFlowStoreApi,
   useViewportStore,
 } from '@xyflow/react';
@@ -41,8 +39,8 @@ import { StateNode } from './StateNode.tsx';
 import { TransitionEdge } from './TransitionEdge.tsx';
 import { useBrowserZoom } from './useBrowserZoom.ts';
 import { useNewLayout } from './useNewLayout.ts';
-import { buildZoomControlLabels } from './zoom-control-labels.ts';
 import { findDetailLevel, findFitZoom, FIT_PADDING, READING_ZOOM } from './zoom-levels.ts';
+import { ZoomControls } from './ZoomControls.tsx';
 
 export interface StatechartCanvasProps {
   elements: FlowElements;
@@ -334,7 +332,12 @@ function StatechartFlow({
               onZoomOut={markMoved}
             />
           ) : (
-            <ZoomControls ZoomControl={ZoomControl} onFitView={markFitted} onZoom={markMoved} />
+            <ZoomControls
+              ZoomControl={ZoomControl}
+              fitViewOptions={fitViewOptions}
+              onFitView={markFitted}
+              onZoom={markMoved}
+            />
           )}
           <SelectionSync selectedPath={selectedPath} reportRef={reportRef} onCentre={markMoved} />
           <EdgeDragPan onPan={markMoved} />
@@ -343,57 +346,6 @@ function StatechartFlow({
         </ReactFlow>
       </AmbientSelectionContext.Provider>
     </DetailLevelContext.Provider>
-  );
-}
-
-/** Renders the app's zoom controls in the corner that React Flow's controls take, with their actions and limits. */
-function ZoomControls({
-  ZoomControl,
-  onFitView,
-  onZoom,
-}: {
-  ZoomControl: ComponentType<ZoomControlProps>;
-  onFitView: () => void;
-  onZoom: () => void;
-}): ReactElement {
-  const { fitView, zoomIn, zoomOut } = useReactFlow<StateFlowNode, TransitionFlowEdge>();
-  const minZoom = useOptionsStore((state) => state.minZoom);
-  const maxZoom = useOptionsStore((state) => state.maxZoom);
-  // Select the limits rather than the zoom, so that a pan does not render the controls.
-  const isMinZoom = useViewportStore((state) => state.transform[2] <= minZoom);
-  const isMaxZoom = useViewportStore((state) => state.transform[2] >= maxZoom);
-  const labels = useMemo(() => buildZoomControlLabels(), []);
-
-  return (
-    <Panel position="bottom-left" className="statechart-canvas__zoom-controls">
-      <ZoomControl
-        control="zoom-in"
-        {...labels['zoom-in']}
-        disabled={isMaxZoom}
-        onClick={() => {
-          void zoomIn();
-          onZoom();
-        }}
-      />
-      <ZoomControl
-        control="zoom-out"
-        {...labels['zoom-out']}
-        disabled={isMinZoom}
-        onClick={() => {
-          void zoomOut();
-          onZoom();
-        }}
-      />
-      <ZoomControl
-        control="fit-view"
-        {...labels['fit-view']}
-        disabled={false}
-        onClick={() => {
-          void fitView(fitViewOptions);
-          onFitView();
-        }}
-      />
-    </Panel>
   );
 }
 
