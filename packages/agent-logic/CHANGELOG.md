@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.23.0 — 2026-12-10
+
+### 🎉 Features
+
+- Adds an optional `ZoomControl` component prop, typed by `ZoomControlProps`, to `StatechartCanvas` and `Workspace`, which lets an app render the canvas's zoom in, zoom out, and fit view buttons in its own design system, with the canvas supplying each button's label, shortcut, disabled state at the zoom limits, and action, and falling back to React Flow's controls when the app omits it. (#2377)
+- Adds the optional `simulated: true` field to the `conversion` record of a chart file, which `usePromptConversion` and `useUnwatchedConversions` set on every chart, including a re-saved one, that a client configured with `simulated` writes. (#2378)
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `StatechartCanvas` hid the text of a fitted chart at browser zoom above 100%, by choosing the detail level from the canvas zoom multiplied by a browser zoom estimated from the device pixel ratio. (#2376)
+- Fixes the issue that the canvas's zoom controls were labelled "Zoom In", "Zoom Out", and "Fit View" in title case, and labels them "Zoom in", "Zoom out", and "Fit view". (#2377)
+
+### 📦 Dependencies
+
+- Upgrades the `@modelcontextprotocol/client` and `@modelcontextprotocol/server` dev dependencies of `agent-logic` from 2.4.0 to 2.5.0. (#2380)
+
 ## 0.22.0 — 2026-12-08
 
 ### 🎉 Features
