@@ -5,8 +5,8 @@ import type { FlowNameSite } from '../../layout/to-flow-elements.ts';
 /** How much of the canvas's text is drawn at a zoom: all of it, only the 14px text, or none, leaving shapes. */
 export type DetailLevel = 'all-text' | 'large-text' | 'shapes';
 
-// Text is drawn while it renders at 9px or more on screen at 100% browser zoom: 14px text from this on-screen zoom, 12px
-// text from the next.
+// Text is drawn while it renders at 9px or more on screen at 100% browser zoom: 14px text from this on-screen zoom,
+// 12px text from the next.
 export const LARGE_TEXT_MIN_ZOOM = 9 / 14;
 export const SMALL_TEXT_MIN_ZOOM = 9 / 12;
 
