@@ -21,13 +21,20 @@ export const FIT_PADDING: NonNullable<FitViewOptions['padding']> = {
   left: '16px',
 };
 
+// The ratios that a 2x display reports at 80% and 90% browser zoom, which no 1x browser zoom preset or OS display scale
+// produces.
+const TWO_X_ZOOMED_OUT_RATIOS = [1.6, 1.8];
+
 /**
  * Estimates the browser zoom from the device pixel ratio, which is the display's scale times the browser zoom, by
- * assuming a display scale of 2 when the ratio is 2 or more and 1 otherwise. A 1x display at 200% or more therefore
- * reads as unzoomed, and a fractional display scale reads as browser zoom.
+ * assuming a display scale of 2 when the ratio is 2 or more or is one that only a zoomed-out 2x display reports, and 1
+ * otherwise. A 1x display at 200% or more therefore reads as unzoomed, a 2x display at 75% or less reads as a 1x
+ * display zoomed in, and a fractional display scale reads as browser zoom.
  */
 export function estimateBrowserZoom(devicePixelRatio: number): number {
-  return devicePixelRatio >= 2 ? devicePixelRatio / 2 : devicePixelRatio;
+  const isTwoX =
+    devicePixelRatio >= 2 || TWO_X_ZOOMED_OUT_RATIOS.some((ratio) => Math.abs(devicePixelRatio - ratio) < 0.01);
+  return isTwoX ? devicePixelRatio / 2 : devicePixelRatio;
 }
 
 /** Returns the detail level at an on-screen zoom: the canvas zoom times the browser zoom. */

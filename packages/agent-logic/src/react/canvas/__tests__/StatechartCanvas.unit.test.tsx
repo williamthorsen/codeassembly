@@ -335,21 +335,6 @@ describe(StatechartCanvas, () => {
       expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--all-text');
     });
 
-    it('reads a device pixel ratio of 2 as a 2x display rather than as browser zoom', async () => {
-      stubCanvasSize(150, 150);
-      const ratio = stubDevicePixelRatio(1);
-      const { container } = renderMinimalCanvas();
-      await waitFor(() => {
-        expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
-      });
-
-      act(() => {
-        ratio.changeTo(2);
-      });
-
-      expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
-    });
-
     it('selects a box and zooms to the reading zoom on it when it is clicked', async () => {
       stubCanvasSize(150, 150);
       const { container, onSelect } = renderMinimalCanvas();

@@ -19,12 +19,15 @@ describe(estimateBrowserZoom, () => {
     [0.9, 0.9],
     [1, 1],
     [1.1, 1.1],
+    [1.5, 1.5],
+    [1.6000000238418579, 0.8],
     [1.75, 1.75],
+    [1.8, 0.9],
     [2, 1],
     [2.2, 1.1],
     [3, 1.5],
     [4, 2],
-  ])('estimates a ratio of %d as a browser zoom of %d', (ratio, zoom) => {
+  ])('estimates a ratio of %s as a browser zoom of %s', (ratio, zoom) => {
     expect(estimateBrowserZoom(ratio)).toBeCloseTo(zoom);
   });
 });
