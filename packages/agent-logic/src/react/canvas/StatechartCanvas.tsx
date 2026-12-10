@@ -52,7 +52,9 @@ export interface StatechartCanvasProps {
   onViewportChange?: (() => void) | undefined;
   /** Renders the key below the chart from the marks that the chart draws; the canvas renders no key without it. */
   renderKey?: ((marks: ReadonlySet<ChartMark>) => ReactNode) | undefined;
-  /** The app's zoom control, rendered for zoom in, zoom out, and fit view; the canvas renders React Flow's without it. */
+  /**
+   * The app's zoom control, rendered for zoom in, zoom out, and fit view; the canvas renders React Flow's without it.
+   */
   ZoomControl?: ComponentType<ZoomControlProps> | undefined;
 }
 
