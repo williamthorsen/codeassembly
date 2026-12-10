@@ -208,12 +208,28 @@ describe(validateConfig, () => {
     expect(validateConfig(config)).toStrictEqual({ ok: true, config });
   });
 
+  it('accepts a config whose conversion record marks a simulated conversion', () => {
+    const config = buildMinimalConfig();
+    config.meta.conversion = {
+      startedAt: '2026-11-16T12:00:00.000Z',
+      endedAt: '2026-11-16T12:01:30.000Z',
+      simulated: true,
+    };
+
+    expect(validateConfig(config)).toStrictEqual({ ok: true, config });
+  });
+
   it.each<[condition: string, conversion: unknown, path: string]>([
     ['lacks its end', { startedAt: '2026-11-16T12:00:00.000Z' }, 'meta.conversion.endedAt'],
     [
       'contains an unknown key',
       { startedAt: '2026-11-16T12:00:00.000Z', endedAt: '2026-11-16T12:01:30.000Z', model: 'x' },
       'meta.conversion',
+    ],
+    [
+      'marks a real conversion as not simulated',
+      { startedAt: '2026-11-16T12:00:00.000Z', endedAt: '2026-11-16T12:01:30.000Z', simulated: false },
+      'meta.conversion.simulated',
     ],
     [
       'states a time that is not ISO 8601',

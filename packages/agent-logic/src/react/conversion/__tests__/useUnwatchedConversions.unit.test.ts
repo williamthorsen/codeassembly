@@ -79,6 +79,16 @@ describe(useUnwatchedConversions, () => {
     });
   });
 
+  it('marks the record of the chart that a simulated conversion writes', async () => {
+    const client = createFakeConversionClient();
+    settleDone(client);
+
+    const { memory, writeChart } = renderFollower({ client, simulated: true });
+
+    await waitFor(() => expect(memory.read('review.md')).toBeUndefined());
+    expect(writeChart).toHaveBeenCalledExactlyOnceWith('review', CHART_TEXT, { ...STAMP, simulated: true });
+  });
+
   it('keeps a conversion whose chart the store refused as ended, announces it, and does not finish it again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const client = createFakeConversionClient();
@@ -184,10 +194,12 @@ function renderFollower({
   client = createFakeConversionClient(),
   memory,
   writeChart = vi.fn<NamedChartWriter>().mockResolvedValue(undefined),
+  simulated,
 }: {
   client?: FakeConversionClient;
   memory?: ConversionMemory;
   writeChart?: ReturnType<typeof vi.fn<NamedChartWriter>>;
+  simulated?: boolean;
 } = {}) {
   const resolvedMemory = memory ?? rememberReview();
   const announce = vi.fn<(text: string) => void>();
@@ -202,6 +214,7 @@ function renderFollower({
         writeChart,
         announce,
         describeReport: (base: string, report: ConversionReport) => `${base}: ${report.kind}`,
+        simulated,
       }),
     { wrapper },
   );

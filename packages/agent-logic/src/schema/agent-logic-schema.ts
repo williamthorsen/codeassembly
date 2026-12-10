@@ -125,16 +125,20 @@ export const stateSchema: z.ZodType<StateConfig> = z
   })
   .meta({ id: 'State' });
 
-/** When the conversion that produced the file started and ended, in ISO 8601. */
+/** The record of the conversion that produced the file: when it started and ended, and whether it was simulated. */
 export const conversionRecordSchema = z
   .strictObject({
     startedAt: z.iso.datetime(),
     endedAt: z.iso.datetime(),
+    simulated: z.literal(true).optional().meta({
+      description:
+        "Marks a simulated conversion, whose chart is a bundled example's chart rather than a chart of its prompt. Absent for a real conversion.",
+    }),
   })
   .meta({
     id: 'Conversion',
     description:
-      'When the conversion that produced this file started and ended, in ISO 8601. The client that writes the file sets it.',
+      'The record of the conversion that produced this file: when it started and ended, in ISO 8601, and whether it was simulated. The client that writes the file sets it.',
   });
 
 export const unconvertedSpanSchema = spanSchema.extend({ reason: z.string().min(1).optional() });

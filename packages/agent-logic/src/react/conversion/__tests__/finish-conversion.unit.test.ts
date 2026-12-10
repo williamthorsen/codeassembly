@@ -15,6 +15,7 @@ import type { ChartWriter } from '../usePromptConversion.ts';
 const CHARGE: Charge = { payer: 'own-account', basis: 'usage' };
 const CHART_TEXT = '{"id":"review"}';
 const STAMP: ConversionRecord = { startedAt: FAKE_STARTED_AT, endedAt: FAKE_ENDED_AT };
+const SIMULATED_STAMP: ConversionRecord = { ...STAMP, simulated: true };
 const STORE_FAILURE: LoadFailure = { kind: 'store', problems: [{ path: '', message: 'The store is full.' }] };
 const STORAGE_KEY = 'test-app:conversion:';
 
@@ -129,6 +130,33 @@ describe(finishConversion, () => {
       type: 'visualization-saved',
       subjects: ['review'],
       data: { name: 'review', outcome: 'stored' },
+    });
+  });
+
+  describe('when the conversion is simulated', () => {
+    it('marks the record of the chart that it writes', async () => {
+      const { finishing, writeChart } = setUp({ simulated: true });
+
+      await finishConversion({ kind: 'ended', id: 'conversion-1', conversion: done() }, finishing);
+
+      expect(writeChart).toHaveBeenCalledWith(CHART_TEXT, SIMULATED_STAMP);
+    });
+
+    it('keeps the mark on a chart that the store refused, for Save again', async () => {
+      const { finishing, writeChart } = setUp({ simulated: true });
+      writeChart.mockResolvedValue(STORE_FAILURE);
+
+      const finished = await finishConversion({ kind: 'ended', id: 'conversion-1', conversion: done() }, finishing);
+
+      expect(finished).toEqual({ kind: 'unsaved', text: CHART_TEXT, failure: STORE_FAILURE, record: SIMULATED_STAMP });
+    });
+
+    it('marks the record that Save again writes', async () => {
+      const { finishing, writeChart } = setUp({ simulated: true });
+
+      await finishConversion({ kind: 'save-again', text: CHART_TEXT, record: STAMP }, finishing);
+
+      expect(writeChart).toHaveBeenCalledWith(CHART_TEXT, SIMULATED_STAMP);
     });
   });
 });

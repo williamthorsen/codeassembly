@@ -98,6 +98,11 @@ interface RunMeasures {
   charge?: Charge | undefined;
 }
 
+/** Returns the record marked as simulated when the conversion was, and the record unchanged otherwise. */
+function markRecord(record: ConversionRecord | undefined, simulated: boolean): ConversionRecord | undefined {
+  return record !== undefined && simulated ? { ...record, simulated: true } : record;
+}
+
 /** Records the end of a conversion with its outcome and measures. */
 function recordEnd(
   { record, simulated }: Pick<ConversionFinishing, 'record' | 'simulated'>,
@@ -122,10 +127,11 @@ function recordSave(record: RecordJournalEvent, name: string, outcome: 'failed' 
 async function writeChart(
   text: string,
   ended: EndedRun | undefined,
-  conversionRecord: ConversionRecord | undefined,
+  unmarkedRecord: ConversionRecord | undefined,
   finishing: ConversionFinishing,
 ): Promise<ConversionFinish> {
   const { memory, promptFileName, name } = finishing;
+  const conversionRecord = markRecord(unmarkedRecord, finishing.simulated);
   const failure = await finishing.writeChart(text, conversionRecord);
   const durationMs = conversionRecord === undefined ? undefined : measureRecord(conversionRecord);
   if (failure?.kind === 'store') {

@@ -183,6 +183,20 @@ describe(usePromptConversion, () => {
     );
   });
 
+  it('marks the record of a simulated conversion, and keeps the mark for Save again', async () => {
+    const { client, result, onLoaded } = await renderRunning({ failures: [STORE_FAILURE], simulated: true });
+
+    act(() => client.settle('conversion-1', doneOutcome('review', STAMP)));
+    await waitFor(() => expect(result.current.state.status).toBe('unsaved'));
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(onLoaded).toHaveBeenCalledTimes(2));
+    expect(onLoaded.mock.calls).toEqual([
+      [CHART_TEXT, { ...STAMP, simulated: true }],
+      [CHART_TEXT, { ...STAMP, simulated: true }],
+    ]);
+  });
+
   it('saves again after the store failed, and stays unsaved while it fails', async () => {
     const { client, result, onLoaded } = await renderRunning({ failures: [STORE_FAILURE, STORE_FAILURE] });
     act(() => client.settle('conversion-1', doneOutcome('review')));
@@ -486,6 +500,7 @@ interface RenderOptions {
   memory?: ConversionMemory;
   failures?: LoadFailure[];
   isPageUpdate?: ((report: ConversionReport) => boolean) | undefined;
+  simulated?: boolean;
 }
 
 /**
@@ -497,6 +512,7 @@ function renderConversion({
   memory = createConversionMemory({ storageKey: STORAGE_KEY }),
   failures = [],
   isPageUpdate,
+  simulated,
 }: RenderOptions = {}) {
   const pending = [...failures];
   const onLoaded = vi.fn<ChartWriter>(() => Promise.resolve(pending.shift()));
@@ -513,6 +529,7 @@ function renderConversion({
         announce,
         describeReport: (base, report) => `${base}: ${report.kind}`,
         isPageUpdate,
+        simulated,
       }),
     { wrapper },
   );
