@@ -35,6 +35,7 @@ import { type ChartMark, listChartMarks } from './list-chart-marks.ts';
 import { ArrowheadDefs } from './marks.tsx';
 import { StateNode } from './StateNode.tsx';
 import { TransitionEdge } from './TransitionEdge.tsx';
+import { useBrowserZoom } from './useBrowserZoom.ts';
 import { useNewLayout } from './useNewLayout.ts';
 import { findDetailLevel, findFitZoom, FIT_PADDING, READING_ZOOM } from './zoom-levels.ts';
 
@@ -181,7 +182,8 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
   );
   const fitZoom = findFitZoom(bounds, width, height);
   const ariaLabelConfig = useMemo(() => buildAriaLabelConfig(), []);
-  const detailLevel = useViewportStore((state) => findDetailLevel(state.transform[2]));
+  const browserZoom = useBrowserZoom();
+  const detailLevel = useViewportStore((state) => findDetailLevel(state.transform[2] * browserZoom));
 
   // Whether the view shows the whole chart as fitted: from the open view until the reader or a selection moves it, and
   // again after Fit View.

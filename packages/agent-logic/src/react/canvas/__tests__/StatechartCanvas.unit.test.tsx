@@ -1,6 +1,6 @@
 /* eslint-disable testing-library/no-container, testing-library/no-node-access -- React Flow draws the chart as positioned elements and SVG whose geometry and classes have no accessible query. */
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ElkNode } from 'elkjs/lib/elk-api.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +18,8 @@ import { renderCanvas } from '../test-utils/render-canvas.tsx';
 import { renderMinimalCanvas } from '../test-utils/render-minimal-canvas.tsx';
 import { renderSelectingCanvas } from '../test-utils/render-selecting-canvas.tsx';
 import { stubCanvasSize } from '../test-utils/stub-canvas-size.ts';
-import { findFitZoom, READING_ZOOM } from '../zoom-levels.ts';
+import { stubDevicePixelRatio } from '../test-utils/stub-device-pixel-ratio.ts';
+import { findFitZoom, READING_ZOOM, SMALL_TEXT_MIN_ZOOM } from '../zoom-levels.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -316,6 +317,22 @@ describe(StatechartCanvas, () => {
       await waitFor(() => {
         expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
       });
+    });
+
+    it('draws all text at the fit level once a browser zoom brings the text to its full size on screen', async () => {
+      stubCanvasSize(150, 150);
+      const ratio = stubDevicePixelRatio(1);
+      const { container } = renderMinimalCanvas();
+      await waitFor(() => {
+        expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+
+      act(() => {
+        // Zoom a 2x display's browser, whose ratio is twice the browser zoom, just past the zoom that the text needs.
+        ratio.changeTo((2 * SMALL_TEXT_MIN_ZOOM * 1.001) / readZoom(container));
+      });
+
+      expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--all-text');
     });
 
     it('selects a box and zooms to the reading zoom on it when it is clicked', async () => {
