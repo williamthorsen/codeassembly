@@ -7,13 +7,16 @@ import {
   getNodesBounds,
   type NodeChange,
   NodeChangeset,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useOptionsStore,
   useReactFlowStoreApi,
   useViewportStore,
 } from '@xyflow/react';
 import {
+  type ComponentType,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -25,6 +28,7 @@ import {
 } from 'react';
 
 import type { FlowElements, StateFlowNode, TransitionFlowEdge } from '../../layout/to-flow-elements.ts';
+import type { ZoomControlProps } from '../slots.ts';
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
 import { buildAriaLabelConfig } from './build-aria-label-config.ts';
 import { DetailLevelContext } from './DetailLevelContext.ts';
@@ -37,6 +41,7 @@ import { StateNode } from './StateNode.tsx';
 import { TransitionEdge } from './TransitionEdge.tsx';
 import { useBrowserZoom } from './useBrowserZoom.ts';
 import { useNewLayout } from './useNewLayout.ts';
+import { buildZoomControlLabels } from './zoom-control-labels.ts';
 import { findDetailLevel, findFitZoom, FIT_PADDING, READING_ZOOM } from './zoom-levels.ts';
 
 export interface StatechartCanvasProps {
@@ -49,6 +54,8 @@ export interface StatechartCanvasProps {
   onViewportChange?: (() => void) | undefined;
   /** Renders the key below the chart from the marks that the chart draws; the canvas renders no key without it. */
   renderKey?: ((marks: ReadonlySet<ChartMark>) => ReactNode) | undefined;
+  /** The app's zoom control, rendered for zoom in, zoom out, and fit view; the canvas renders React Flow's without it. */
+  ZoomControl?: ComponentType<ZoomControlProps> | undefined;
 }
 
 interface SelectionReport {
@@ -168,7 +175,13 @@ function SelectionSync({
 }
 
 /** Returns the canvas's flow, zoomable from the level that fits the whole chart to 200%. */
-function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: StatechartCanvasProps): ReactElement {
+function StatechartFlow({
+  elements,
+  selectedPath,
+  onSelect,
+  onViewportChange,
+  ZoomControl,
+}: StatechartCanvasProps): ReactElement {
   const { fitView, getInternalNode, getViewport, setCenter, zoomTo } = useReactFlow<
     StateFlowNode,
     TransitionFlowEdge
@@ -190,6 +203,9 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
   const isFitted = useRef(true);
   const markMoved = useCallback(() => {
     isFitted.current = false;
+  }, []);
+  const markFitted = useCallback(() => {
+    isFitted.current = true;
   }, []);
 
   // On a resize, fit a fitted view again, since the open view is fitted before the canvas takes its size; raise any
@@ -308,16 +324,18 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
         >
           <Background />
           <ArrowheadDefs />
-          <Controls
-            showInteractive={false}
-            fitViewOptions={fitViewOptions}
-            onFitView={() => {
-              isFitted.current = true;
-            }}
-            // A zoom from these buttons has no event, so `onMoveStart` does not report it.
-            onZoomIn={markMoved}
-            onZoomOut={markMoved}
-          />
+          {/* A zoom from these controls has no event, so `onMoveStart` does not report it. */}
+          {ZoomControl === undefined ? (
+            <Controls
+              showInteractive={false}
+              fitViewOptions={fitViewOptions}
+              onFitView={markFitted}
+              onZoomIn={markMoved}
+              onZoomOut={markMoved}
+            />
+          ) : (
+            <ZoomControls ZoomControl={ZoomControl} onFitView={markFitted} onZoom={markMoved} />
+          )}
           <SelectionSync selectedPath={selectedPath} reportRef={reportRef} onCentre={markMoved} />
           <EdgeDragPan onPan={markMoved} />
           <FocusNavigation onCentre={markMoved} />
@@ -325,6 +343,57 @@ function StatechartFlow({ elements, selectedPath, onSelect, onViewportChange }: 
         </ReactFlow>
       </AmbientSelectionContext.Provider>
     </DetailLevelContext.Provider>
+  );
+}
+
+/** Renders the app's zoom controls in the corner that React Flow's controls take, with their actions and limits. */
+function ZoomControls({
+  ZoomControl,
+  onFitView,
+  onZoom,
+}: {
+  ZoomControl: ComponentType<ZoomControlProps>;
+  onFitView: () => void;
+  onZoom: () => void;
+}): ReactElement {
+  const { fitView, zoomIn, zoomOut } = useReactFlow<StateFlowNode, TransitionFlowEdge>();
+  const minZoom = useOptionsStore((state) => state.minZoom);
+  const maxZoom = useOptionsStore((state) => state.maxZoom);
+  // Select the limits rather than the zoom, so that a pan does not render the controls.
+  const isMinZoom = useViewportStore((state) => state.transform[2] <= minZoom);
+  const isMaxZoom = useViewportStore((state) => state.transform[2] >= maxZoom);
+  const labels = useMemo(() => buildZoomControlLabels(), []);
+
+  return (
+    <Panel position="bottom-left" className="statechart-canvas__zoom-controls">
+      <ZoomControl
+        control="zoom-in"
+        {...labels['zoom-in']}
+        disabled={isMaxZoom}
+        onClick={() => {
+          void zoomIn();
+          onZoom();
+        }}
+      />
+      <ZoomControl
+        control="zoom-out"
+        {...labels['zoom-out']}
+        disabled={isMinZoom}
+        onClick={() => {
+          void zoomOut();
+          onZoom();
+        }}
+      />
+      <ZoomControl
+        control="fit-view"
+        {...labels['fit-view']}
+        disabled={false}
+        onClick={() => {
+          void fitView(fitViewOptions);
+          onFitView();
+        }}
+      />
+    </Panel>
   );
 }
 

@@ -8,7 +8,7 @@ import { describeConfig } from '../../../layout/describe-config.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
 import type { StatechartCanvasProps } from '../../canvas/StatechartCanvas.tsx';
 import type { ChartLayout } from '../../hooks/useChartLayout.ts';
-import { TestLink } from '../../test-utils/slots.tsx';
+import { TestLink, TestZoomControl } from '../../test-utils/slots.tsx';
 import { Workspace, type WorkspaceProps } from '../Workspace.tsx';
 
 const CONFIG = buildMinimalConfig();
@@ -50,6 +50,12 @@ describe(Workspace, () => {
     expect(screen.getByText('No messages')).toBeInTheDocument();
   });
 
+  it("passes the app's zoom control to the canvas", () => {
+    renderWorkspace({ ZoomControl: TestZoomControl });
+
+    expect(screen.getByRole('button', { name: 'Fit view' })).toHaveAttribute('data-test-control', 'fit-view');
+  });
+
   it("renders the inspector and the prompt within the app's frames", () => {
     renderWorkspace({ selectedPath: 'states.greeting', SourcePaneFrame: SourceFrame, PromptFrame });
 
@@ -62,13 +68,16 @@ describe(Workspace, () => {
 });
 
 // region | Helpers
-/** Stands in for the canvas, with a button that reports a pan. */
-function FakeCanvas({ onViewportChange }: StatechartCanvasProps): ReactElement {
+/** Stands in for the canvas, with a button that reports a pan and the app's fit-view control when it has one. */
+function FakeCanvas({ onViewportChange, ZoomControl }: StatechartCanvasProps): ReactElement {
   return (
     <div className="statechart-canvas">
       <button type="button" onClick={() => onViewportChange?.()}>
         Pan
       </button>
+      {ZoomControl === undefined ? undefined : (
+        <ZoomControl control="fit-view" label="Fit view" disabled={false} onClick={vi.fn()} />
+      )}
     </div>
   );
 }
