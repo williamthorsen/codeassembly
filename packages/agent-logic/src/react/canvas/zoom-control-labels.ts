@@ -1,3 +1,5 @@
+import type { ZoomControlProps } from '../slots.ts';
+
 /** A zoom control's accessible name, and the pointer shortcut that does the same, when it has one. */
 export interface ZoomControlLabel {
   label: string;
@@ -8,7 +10,7 @@ export interface ZoomControlLabel {
  * Returns the label of each zoom control, naming the zoom shortcut on the zoom buttons. The key is the one that React
  * Flow's default `zoomActivationKeyCode` picks, by the same user-agent test.
  */
-export function buildZoomControlLabels(): Record<'fit-view' | 'zoom-in' | 'zoom-out', ZoomControlLabel> {
+export function buildZoomControlLabels(): Record<ZoomControlProps['control'], ZoomControlLabel> {
   const zoomKey = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac') ? 'Cmd' : 'Ctrl';
   const shortcut = `${zoomKey}+scroll`;
   return {
