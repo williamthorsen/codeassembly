@@ -296,6 +296,42 @@ describe(StateNode, () => {
       expect(await screen.findByRole('tooltip')).toHaveTextContent('greeting');
     });
 
+    it('names itself in a box that holds its name on screen, and greeks the name in one that does not', async () => {
+      // At this size, the 90-unit greeting is tall enough on screen for the name's line, and the 40-unit done is not.
+      stubCanvasSize(150, 150);
+      const { container } = renderMinimalCanvas();
+      const greeting = screen.getByRole('group', { name: /^State greeting/ });
+      await waitFor(() => {
+        expect(greeting.closest('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+      const greetingName = greeting.querySelector('.state-node__box-name');
+      const doneName = screen.getByRole('group', { name: /^State done/ }).querySelector('.state-node__box-name');
+
+      expect(readZoom(container)).toBeLessThan(18 / 40);
+      expect(greetingName).toHaveTextContent('greeting');
+      expect(greetingName).not.toHaveClass('state-node__box-name--greeked');
+      expect(doneName).toHaveTextContent('done');
+      expect(doneName).toHaveClass('state-node__box-name--greeked');
+    });
+
+    it('leaves a flow without a box name', async () => {
+      stubCanvasSize(150, 150);
+      renderMinimalCanvas();
+      const agent = screen.getByRole('group', { name: /^State agent/ });
+      await waitFor(() => {
+        expect(agent.closest('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+
+      expect(agent.querySelector('.state-node__box-name')).toBeNull();
+    });
+
+    it('draws no box name at a zoom that draws its title', () => {
+      renderMinimalCanvas();
+      const greeting = screen.getByRole('group', { name: /^State greeting/ });
+
+      expect(greeting.querySelector('.state-node__box-name')).toBeNull();
+    });
+
     it('shows no tooltip at a zoom that draws its name', async () => {
       renderMinimalCanvas();
 

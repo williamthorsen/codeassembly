@@ -15,14 +15,20 @@ import type { StateFlowNode, StateNodeData } from '../../layout/to-flow-elements
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
 import { DetailLevelContext } from './DetailLevelContext.ts';
 import { FinalGlyph, InitialMark, NoExitGlyph, UnreachableGlyph, WaitGlyph } from './marks.tsx';
-import { type FlowNamePlacement, placeFlowNames } from './zoom-levels.ts';
+import { canFitBoxName, type FlowNamePlacement, measureGlyphRoom, placeFlowNames } from './zoom-levels.ts';
 
 /** A state on the canvas: a container named above its top edge for a compound state, a titled card for any other, each with its kind's marks. */
-export function StateNode({ data }: NodeProps<StateFlowNode>): ReactElement {
+export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const isPointedAt = useIsPointedAt(ref);
   const isBox = useContext(DetailLevelContext) === 'shapes' && !data.isCompound;
   const { shift: nameShift, isShown: isNameShown } = useNamePlacement(data);
+  const glyphRoom = measureGlyphRoom(
+    [data.waitsForUser, data.isFinal, data.hasNoExit, data.isUnreachable].filter(Boolean).length,
+  );
+  const canFitName = useViewportStore((state) =>
+    canFitBoxName({ width: width ?? 0, height: height ?? 0 }, glyphRoom, state.transform[2]),
+  );
   const classNames = [
     'state-node',
     data.isCompound ? 'state-node--compound' : undefined,
@@ -40,6 +46,7 @@ export function StateNode({ data }: NodeProps<StateFlowNode>): ReactElement {
       </NodeToolbar>
       <Handle type="target" position={Position.Top} isConnectable={false} className="state-node__handle" />
       {data.isInitial ? <InitialMark className="state-node__initial-mark" /> : undefined}
+      {isBox ? <BoxName name={data.name} glyphRoom={glyphRoom} isGreeked={!canFitName} /> : undefined}
       {data.isCompound ? (
         <FlowName name={data.name} shift={nameShift} isShown={isNameShown} />
       ) : (
@@ -85,6 +92,32 @@ function ActionList({ heading, actions }: { heading: string; actions: ActionDesc
       {actions.length > MAX_CARD_ACTIONS ? (
         <div className="state-node__more">{describeHiddenActions(actions.slice(MAX_CARD_ACTIONS))}</div>
       ) : undefined}
+    </div>
+  );
+}
+
+/**
+ * A box's name at a fixed screen size beside its glyphs, or, while the box is too small on screen to hold it, a greeked
+ * bar of its length at the title's place. The node's label names the state to assistive technology.
+ */
+function BoxName({
+  name,
+  glyphRoom,
+  isGreeked,
+}: {
+  name: string;
+  glyphRoom: number;
+  isGreeked: boolean;
+}): ReactElement {
+  // `styles.css` sizes the name from the glyphs' room.
+  const style: CSSProperties & Record<`--${string}`, string> = { '--box-name-glyph-room': `${glyphRoom}px` };
+  return (
+    <div
+      className={isGreeked ? 'state-node__box-name state-node__box-name--greeked' : 'state-node__box-name'}
+      aria-hidden="true"
+      style={style}
+    >
+      {name}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canFitBoxName,
   estimateBrowserZoom,
   estimateFlowNameWidth,
   findDetailLevel,
@@ -9,6 +10,7 @@ import {
   FLOW_NAME_HEIGHT,
   type FlowNamePlacement,
   LARGE_TEXT_MIN_ZOOM,
+  measureGlyphRoom,
   placeFlowNames,
   READING_ZOOM,
   SMALL_TEXT_MIN_ZOOM,
@@ -114,6 +116,28 @@ describe(placeFlowNames, () => {
     expect((sibling.x + readShift(placements, sibling.id)) * crowdedZoom).toBeCloseTo(
       root.x * crowdedZoom + estimateFlowNameWidth(root.name) + 12,
     );
+  });
+});
+
+describe(canFitBoxName, () => {
+  it('fits from the zoom at which the box is as tall on screen as the line and its padding', () => {
+    // A 40-unit box is 18px tall on screen, a 14px line and 2px above and below it, at 0.45.
+    expect(canFitBoxName({ width: 240, height: 40 }, 0, 0.45)).toBe(true);
+    expect(canFitBoxName({ width: 240, height: 40 }, 0, 0.44)).toBe(false);
+  });
+
+  it("leaves out the glyphs' room from the width that the name takes", () => {
+    // 60 units are left beside the glyphs, which hold the 40px text and 4px on each side from 0.8.
+    expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.8)).toBe(true);
+    expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.79)).toBe(false);
+  });
+});
+
+describe(measureGlyphRoom, () => {
+  it("reserves the card's padding, each glyph, and a gap between and before them", () => {
+    expect(measureGlyphRoom(0)).toBe(0);
+    expect(measureGlyphRoom(1)).toBe(12 + 16 + 4);
+    expect(measureGlyphRoom(2)).toBe(12 + 2 * 16 + 4 + 4);
   });
 });
 
