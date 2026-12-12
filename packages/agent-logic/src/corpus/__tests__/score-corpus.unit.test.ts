@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { buildMinimalConfig, MINIMAL_PROMPT } from '../../test-utils/minimal-config.ts';
+import { buildRuleTable } from '../../test-utils/rule-table.ts';
 import { scoreChart } from '../score-chart.ts';
 import { readCorpus, renderPromptScore, renderScorecard } from '../score-corpus.ts';
 
@@ -58,6 +59,19 @@ describe('scoreChart with a gated action', () => {
     if (greeting === undefined) throw new Error('fixture lacks greeting');
     // The final period lies outside every other span.
     greeting.entry = [{ type: 'nl', params: { text: 'stop' }, meta: { source: { start: 68, end: 69 }, gate: true } }];
+
+    expect(scoreChart(MINIMAL_PROMPT, config).coverage).toBeGreaterThan(before);
+  });
+});
+
+describe('scoreChart with a rule table', () => {
+  it("counts each of a rule table's passages as covered", () => {
+    const config = buildMinimalConfig();
+    const before = scoreChart(MINIMAL_PROMPT, config).coverage;
+    const table = buildRuleTable();
+    // Place only the default's passage on the final period, which lies outside every other span.
+    table.default = { result: 'stop', source: { start: 68, end: 69 } };
+    config.meta.ruleTables = [table];
 
     expect(scoreChart(MINIMAL_PROMPT, config).coverage).toBeGreaterThan(before);
   });

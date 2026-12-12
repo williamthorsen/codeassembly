@@ -5,6 +5,9 @@ import {
   type ActionDescription,
   buildTransitionLabel,
   type ConfigDescription,
+  formatRuleRow,
+  type RuleRowDescription,
+  type RuleTableDescription,
   type StateDescription,
 } from './describe-config.ts';
 import { COMPOUND_PADDING_LEFT, COMPOUND_PADDING_RIGHT, countWrappedLines } from './layout-metrics.ts';
@@ -31,6 +34,8 @@ const COMPOUND_GAP = 16;
 const GLYPH_COLUMN_WIDTH = 20;
 // The indent of an action's list item, which `styles.css` sets on the list.
 const ACTION_INDENT = 18;
+// The top margin of each section after the first, which `styles.css` sets on a rule table's section.
+const SECTION_GAP = 4;
 
 /** The width below which a flow cannot hold its preamble. */
 export const PREAMBLE_FLOW_WIDTH = COMPOUND_PADDING_LEFT + PREAMBLE_WIDTH + COMPOUND_PADDING_RIGHT;
@@ -118,21 +123,38 @@ export function buildElkGraph(description: ConfigDescription, options: ElkGraphO
 function countActionSectionLines(actions: ActionDescription[]): number {
   if (actions.length === 0) return 0;
   const shown = actions.slice(0, MAX_CARD_ACTIONS).map(({ text, gate }) => (gate ? `gate ${text}` : text));
-  const width = STATE_WIDTH - 2 * STATE_PADDING - ACTION_INDENT;
-  const shownLines = shown.reduce(
-    (count, action) => count + Math.min(MAX_ACTION_LINES, countWrappedLines([action], width, CHARACTER_WIDTH)),
-    0,
-  );
   const moreLine = actions.length > MAX_CARD_ACTIONS ? 1 : 0;
   // One line for the section's heading.
-  return 1 + shownLines + moreLine;
+  return 1 + countClampedLines(shown) + moreLine;
+}
+
+/** Counts the lines of clamped list items as a card wraps them. */
+function countClampedLines(items: string[]): number {
+  const width = STATE_WIDTH - 2 * STATE_PADDING - ACTION_INDENT;
+  return items.reduce(
+    (count, item) => count + Math.min(MAX_ACTION_LINES, countWrappedLines([item], width, CHARACTER_WIDTH)),
+    0,
+  );
+}
+
+/**
+ * Counts the lines of a rule table's section as a card shows it: its heading, its policy line, the clamped rows, and a
+ * line counting the rest.
+ */
+function countRuleSectionLines({ rows }: RuleTableDescription): number {
+  const shown = rows.slice(0, MAX_CARD_ACTIONS).map(writeRuleRowText);
+  const moreLine = rows.length > MAX_CARD_ACTIONS ? 1 : 0;
+  return 2 + countClampedLines(shown) + moreLine;
 }
 
 /** Estimates the height of a state's card without its title: its padding, its "inferred" line, and its actions. */
 function estimateStateBodyHeight(state: StateDescription): number {
   const inferredHeight = state.inferred ? LINE_HEIGHT : 0;
-  const actionLines = countActionSectionLines(state.entry) + countActionSectionLines(state.exit);
-  const actionsHeight = actionLines === 0 ? 0 : actionLines * LINE_HEIGHT + 8;
+  const actionLines =
+    countActionSectionLines(state.entry) +
+    countActionSectionLines(state.exit) +
+    state.ruleTables.reduce((count, table) => count + countRuleSectionLines(table), 0);
+  const actionsHeight = actionLines === 0 ? 0 : actionLines * LINE_HEIGHT + 8 + state.ruleTables.length * SECTION_GAP;
   return STATE_PADDING_TOP + inferredHeight + actionsHeight + STATE_PADDING;
 }
 
@@ -145,5 +167,10 @@ function estimateStateHeight(state: StateDescription): number {
     TITLE_CHARACTER_WIDTH,
   );
   return titleLines * STATE_TITLE_LINE_HEIGHT + estimateStateBodyHeight(state);
+}
+/** Writes a row of a rule table as a card shows it, its override tag and its inferred placement included. */
+function writeRuleRowText(row: RuleRowDescription): string {
+  const marks = row.kind === 'override' ? ['Override', ...(row.inferred ? ['placement inferred'] : [])] : [];
+  return [...marks, formatRuleRow(row)].join(' ');
 }
 // endregion | Helpers

@@ -3,6 +3,9 @@ import type {
   AgentLogicConfig,
   Finding,
   FindingKind,
+  RuleDefault,
+  RuleOverride,
+  RuleTable,
   Span,
   TransitionConfig,
 } from '../schema/agent-logic-schema.ts';
@@ -45,6 +48,31 @@ export interface StateDescription {
   isUnreachable: boolean;
   entry: ActionDescription[];
   exit: ActionDescription[];
+  /** The state's rule tables, in the order of its list. */
+  ruleTables: RuleTableDescription[];
+  inferred: boolean;
+  source: Span;
+}
+
+/** What the viewer shows of a rule table: its match policy and its rows in evaluation order. */
+export interface RuleTableDescription {
+  /** Formatted path into the config, unique among rule tables. */
+  path: string;
+  match: 'first' | 'all';
+  /** The overrides placed before the rules, the rules, the overrides placed after them, then the default. */
+  rows: RuleRowDescription[];
+  source: Span;
+}
+
+/** What the viewer shows of a row of a rule table. */
+export interface RuleRowDescription {
+  kind: 'default' | 'override' | 'rule';
+  /** The rule's position in evaluation order, from 1; absent for an override and the default. */
+  number: number | undefined;
+  /** Absent for the default. */
+  condition: string | undefined;
+  result: string;
+  /** Whether the row is an override whose placement the prompt does not state. */
   inferred: boolean;
   source: Span;
 }
@@ -118,7 +146,10 @@ export interface ConfigDescription {
   transitions: TransitionDescription[];
   /** Ambient instructions, grouped by container in the order of `states`, each group in span order. */
   ambient: AmbientDescription[];
-  /** Findings in the order of `states`, each state's own before those of its transitions, the root's first. */
+  /**
+   * Findings in the order of `states`, each state's own before those of its rule tables and then of its transitions,
+   * the root's first.
+   */
   findings: FindingDescription[];
 }
 
@@ -172,13 +203,19 @@ export function describeConfig(config: AgentLogicConfig): ConfigDescription {
       isUnreachable: isOutermostUnentered(state.id, parentId, enteredIds),
       entry: describeActions(state.entry),
       exit: describeActions(state.exit),
+      ruleTables: describeRuleTables(state.meta.ruleTables, path),
       inferred: 'inferred' in state.meta && state.meta.inferred === true,
       source: state.meta.source,
     };
     states.push(stateDescription);
-    findings.push(
-      ...describeFindings(state.meta.findings, path, parentId === undefined ? undefined : stateDescription),
-    );
+    const findingElement = parentId === undefined ? undefined : stateDescription;
+    findings.push(...describeFindings(state.meta.findings, [...path, 'meta', 'findings'], findingElement));
+    const tables = state.meta.ruleTables ?? [];
+    for (const [index, table] of tables.entries()) {
+      findings.push(
+        ...describeFindings(table.findings, [...path, 'meta', 'ruleTables', index, 'findings'], findingElement),
+      );
+    }
 
     ambient.push(...describeAmbient(path, state, nameState(state.id), config.meta.prompt));
 
@@ -204,7 +241,9 @@ export function describeConfig(config: AgentLogicConfig): ConfigDescription {
         source: transition.meta.source,
       };
       transitions.push(transitionDescription);
-      findings.push(...describeFindings(transition.meta.findings, fullPath, transitionDescription));
+      findings.push(
+        ...describeFindings(transition.meta.findings, [...fullPath, 'meta', 'findings'], transitionDescription),
+      );
     }
   }
 
@@ -232,12 +271,27 @@ export function buildTransitionLabel(transition: TransitionDescription): Transit
   };
 }
 
+/**
+ * Formats a row of a rule table as the viewer shows it after the row's marks: a numbered rule, an override's condition
+ * and result, or the default.
+ */
+export function formatRuleRow({ kind, number, condition, result }: RuleRowDescription): string {
+  if (kind === 'default') return `Otherwise → ${result}`;
+  const rule = `when ${condition ?? ''} → ${result}`;
+  return kind === 'rule' ? `${number ?? ''}. ${rule}` : rule;
+}
+
 /** Lists the states and transitions that have a gap, each state before its own transitions, in document order. */
 export function listGaps({ states, transitions }: ConfigDescription): (StateDescription | TransitionDescription)[] {
   return states.flatMap((state) => [
     ...(state.hasNoExit || state.isUnreachable ? [state] : []),
     ...transitions.filter(({ sourceId, lacksAlternative }) => sourceId === state.id && lacksAlternative),
   ]);
+}
+
+/** Lists the passages of rule tables: each table's own, then each of its rows'. */
+export function listRuleTableSpans(tables: RuleTableDescription[]): Span[] {
+  return tables.flatMap(({ source, rows }) => [source, ...rows.map((row) => row.source)]);
 }
 
 /** Lists the kinds that a state shows, in the order in which the viewer names them. */
@@ -299,18 +353,77 @@ function describeAmbient(
   }));
 }
 
-/** Describes the findings of an element, or of the root when `element` is absent, in the order of its list. */
+/** Describes a rule table's default as its last row; absent when the table has none. */
+function describeDefault(fallback: RuleDefault | undefined): RuleRowDescription[] {
+  if (fallback === undefined) return [];
+  return [
+    {
+      kind: 'default',
+      number: undefined,
+      condition: undefined,
+      result: fallback.result,
+      inferred: false,
+      source: fallback.source,
+    },
+  ];
+}
+
+/**
+ * Describes a list of findings at a path, of an element or of the root when `element` is absent, in the order of the
+ * list.
+ */
 function describeFindings(
   findings: Finding[] | undefined,
-  path: PropertyKey[],
+  listPath: PropertyKey[],
   element: StateDescription | TransitionDescription | undefined,
 ): FindingDescription[] {
   return (findings ?? []).map(({ kind, sources, reason }, index) => ({
     kind,
-    path: formatPath([...path, 'meta', 'findings', index]),
+    path: formatPath([...listPath, index]),
     reason,
     sources,
     element,
+  }));
+}
+
+/** Describes overrides of a rule table as rows, in the order of their list. */
+function describeOverrides(overrides: RuleOverride[]): RuleRowDescription[] {
+  return overrides.map(({ condition, result, source, inferred }) => ({
+    kind: 'override',
+    number: undefined,
+    condition,
+    result,
+    inferred: inferred === true,
+    source,
+  }));
+}
+
+/** Describes the rows of a rule table in display order. */
+function describeRuleRows(table: RuleTable): RuleRowDescription[] {
+  const overrides = table.overrides ?? [];
+  const rules = table.rules.map(({ condition, result, source }, index): RuleRowDescription => ({
+    kind: 'rule',
+    number: index + 1,
+    condition,
+    result,
+    inferred: false,
+    source,
+  }));
+  return [
+    ...describeOverrides(overrides.filter(({ placement }) => placement === 'before')),
+    ...rules,
+    ...describeOverrides(overrides.filter(({ placement }) => placement === 'after')),
+    ...describeDefault(table.default),
+  ];
+}
+
+/** Describes the rule tables of a state, in the order of its list. */
+function describeRuleTables(tables: RuleTable[] | undefined, path: PropertyKey[]): RuleTableDescription[] {
+  return (tables ?? []).map((table, index) => ({
+    path: formatPath([...path, 'meta', 'ruleTables', index]),
+    match: table.match,
+    rows: describeRuleRows(table),
+    source: table.source,
   }));
 }
 

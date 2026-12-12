@@ -1,4 +1,4 @@
-import type { ConfigDescription, ElementDescription } from '../layout/describe-config.ts';
+import { type ConfigDescription, type ElementDescription, listRuleTableSpans } from '../layout/describe-config.ts';
 import type { Span, UnconvertedSpan } from '../schema/agent-logic-schema.ts';
 import { findCommentSpans } from './find-comment-spans.ts';
 import { findStructureSpans } from './find-structure-spans.ts';
@@ -42,6 +42,10 @@ export function buildPromptSegments(
         .map(({ source }) => source)
         .filter((source) => source !== undefined)
         .map(({ start, end }) => ({ path: element.path, start, end })),
+    ),
+    // A rule table's passages belong to the state that applies it, the root included.
+    ...description.states.flatMap(({ path, ruleTables }) =>
+      listRuleTableSpans(ruleTables).map(({ start, end }) => ({ path, start, end })),
     ),
   ];
   const ambientSpans = description.ambient.map(({ source }) => source);
@@ -87,7 +91,13 @@ export function listElementWords(element: ElementDescription): Set<string> {
   if (element.kind === 'ambient') return new Set();
   const texts =
     element.kind === 'state'
-      ? [element.id, ...[...element.entry, ...element.exit].map(({ text }) => text)]
+      ? [
+          element.id,
+          ...[...element.entry, ...element.exit].map(({ text }) => text),
+          ...element.ruleTables.flatMap(({ rows }) =>
+            rows.flatMap(({ condition, result }) => [condition ?? '', result]),
+          ),
+        ]
       : [element.event ?? '', element.guard ?? '', ...element.actions.map(({ text }) => text)];
   return new Set(texts.flatMap(splitWords));
 }

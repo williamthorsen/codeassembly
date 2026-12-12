@@ -99,6 +99,50 @@ describe('buildPromptSegments with a gated action', () => {
   });
 });
 
+describe('buildPromptSegments with rule tables', () => {
+  it("marks a table's passages as used by the state that applies it, and a root table's by the root", () => {
+    const prompt = 'Greet.\n\nIf new, wave. Else nod.\n\nIf late, hurry.';
+    const config = buildMinimalConfig();
+    config.meta.prompt = prompt;
+    config.states = {
+      greeting: {
+        id: 'greeting',
+        type: 'final',
+        meta: {
+          source: { start: 0, end: 6 },
+          ruleTables: [
+            {
+              source: { start: 8, end: 31 },
+              match: 'first',
+              rules: [{ condition: 'new', result: 'wave', source: { start: 8, end: 21 } }],
+              default: { result: 'nod', source: { start: 22, end: 31 } },
+            },
+          ],
+        },
+      },
+    };
+    config.meta.ruleTables = [
+      {
+        source: { start: 33, end: 48 },
+        match: 'all',
+        rules: [{ condition: 'late', result: 'hurry', source: { start: 33, end: 48 } }],
+      },
+    ];
+
+    const segments = buildPromptSegments(prompt, describeConfig(config), []);
+
+    expect(segments.map(({ text, coverage, paths }) => [text, coverage, paths[0]])).toEqual([
+      ['Greet.', 'used', 'states.greeting'],
+      ['\n\n', 'unused', undefined],
+      ['If new, wave.', 'used', 'states.greeting'],
+      [' ', 'used', 'states.greeting'],
+      ['Else nod.', 'used', 'states.greeting'],
+      ['\n\n', 'unused', undefined],
+      ['If late, hurry.', 'used', ''],
+    ]);
+  });
+});
+
 describe('buildPromptSegments with Markdown structure', () => {
   // Headings at 0 and 9, list markers at 19 and 38, and a comment at 47.
   const PROMPT = '# Agent\n\n## Steps\n\n1. Greet the user.\n2. Wait. <!-- note -->\n';

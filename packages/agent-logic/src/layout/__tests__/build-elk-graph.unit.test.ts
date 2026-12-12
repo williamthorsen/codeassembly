@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
+import { buildRuleTable } from '../../test-utils/rule-table.ts';
 import { buildElkGraph } from '../build-elk-graph.ts';
 import { describeConfig } from '../describe-config.ts';
 
@@ -139,6 +140,36 @@ describe(buildElkGraph, () => {
     const inferred = buildElkGraph(describeConfig(config)).children?.[0]?.children?.[1]?.height ?? 0;
 
     expect(inferred).toBeGreaterThan(stated);
+  });
+
+  it("gives a leaf card and a flow's body room for a rule table, clamped as actions are", () => {
+    const measure = (rowCount: number): { leaf: number; flowTop: number } => {
+      const config = buildMinimalConfig();
+      const table = buildRuleTable();
+      table.overrides = [];
+      table.default = undefined;
+      table.rules = Array.from({ length: rowCount }, (_, index) => ({
+        condition: `condition ${index}`,
+        result: 'result',
+        source: { start: 0, end: 5 },
+      }));
+      const greeting = config.states['greeting'];
+      if (greeting === undefined) throw new Error('The fixture lacks its waiting state.');
+      greeting.meta.ruleTables = rowCount === 0 ? undefined : [table];
+      config.meta.ruleTables = rowCount === 0 ? undefined : [table];
+      const [root] = buildElkGraph(describeConfig(config)).children ?? [];
+      return {
+        leaf: root?.children?.[0]?.height ?? 0,
+        flowTop: readPadding(root?.layoutOptions?.['elk.padding'], 'top'),
+      };
+    };
+    const none = measure(0);
+    const two = measure(2);
+
+    expect(two.leaf).toBeGreaterThan(none.leaf);
+    expect(two.flowTop).toBeGreaterThan(none.flowTop);
+    expect(measure(3).leaf - two.leaf).toBe(18);
+    expect(measure(7).leaf).toBe(measure(3).leaf);
   });
 });
 
