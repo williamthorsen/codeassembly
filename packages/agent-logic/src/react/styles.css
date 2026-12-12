@@ -476,7 +476,8 @@
   font-size: 12px;
 }
 
-/* A rule table's rows carry their numbers in their text, so the list draws no marker. Sizes match `build-elk-graph.ts`. */
+/* A rule table's rows carry their numbers in their text, so the list draws no marker. Sizes match
+   `build-elk-graph.ts`. */
 .state-node__rule-policy {
   color: var(--_agent-logic-text-subtle);
   font-size: 12px;
