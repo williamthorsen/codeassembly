@@ -24,6 +24,15 @@ describe(findStructureSpans, () => {
     ]);
   });
 
+  it('finds the header and separator rows of a table without leading pipes', () => {
+    const prompt = 'Intro.\n\nField | Meaning\n--- | ---\na | b';
+
+    expect(findStructureSpans(prompt).map(({ kind, start, end }) => [kind, prompt.slice(start, end)])).toStrictEqual([
+      ['line', 'Field | Meaning'],
+      ['line', '--- | ---'],
+    ]);
+  });
+
   it("finds the marker of each list item with its indent, without the space after it or the item's prose", () => {
     const prompt = '1. Ask.\n2) Wait.\n   - Nested.\n* Star.';
 
