@@ -44,6 +44,24 @@ export function findDetailLevel(zoom: number): DetailLevel {
   return 'shapes';
 }
 
+// The screen metrics of a box's name in `styles.css`, which holds it at a fixed screen size: its line, its padding, and
+// the narrowest text worth drawing, a few characters and the ellipsis.
+const BOX_NAME_LINE_HEIGHT = 14;
+const BOX_NAME_PADDING_BLOCK = 2;
+const BOX_NAME_PADDING_INLINE = 4;
+const BOX_NAME_MIN_TEXT_WIDTH = 24;
+
+/**
+ * Reports whether a box's name fits inside the box at a zoom: whether the box's screen height holds a line of the name
+ * and its padding, and whether its screen width, less the room that its glyphs take in canvas units, holds the padding
+ * and the narrowest text worth drawing.
+ */
+export function canFitBoxName(box: { width: number; height: number }, glyphRoom: number, zoom: number): boolean {
+  const fitsHeight = box.height * zoom >= BOX_NAME_LINE_HEIGHT + 2 * BOX_NAME_PADDING_BLOCK;
+  const fitsWidth = (box.width - glyphRoom) * zoom >= BOX_NAME_MIN_TEXT_WIDTH + 2 * BOX_NAME_PADDING_INLINE;
+  return fitsHeight && fitsWidth;
+}
+
 /** The screen height of a flow's name, its padding included, which `styles.css` holds at every zoom. */
 export const FLOW_NAME_HEIGHT = 24;
 
