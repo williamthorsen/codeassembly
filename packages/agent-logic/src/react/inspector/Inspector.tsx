@@ -186,12 +186,9 @@ function RuleTableFact({ table: { match, rows } }: { table: RuleTableDescription
           <li key={row.path}>
             {row.kind === 'override' ? (
               <>
-                <span className="statechart-inspector__rule-tag">Override</span>{' '}
-                {row.inferred ? (
-                  <>
-                    <em className="statechart-inspector__aside">placement inferred</em>{' '}
-                  </>
-                ) : undefined}
+                <span className="statechart-inspector__rule-tag">
+                  {row.inferred ? 'Override, placement inferred' : 'Override'}
+                </span>{' '}
               </>
             ) : undefined}
             {formatRuleRow(row)}

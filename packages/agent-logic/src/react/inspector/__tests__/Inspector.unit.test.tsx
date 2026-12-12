@@ -280,10 +280,11 @@ describe(Inspector, () => {
       'Override when it is a holiday → mention it',
       '1. when the user is new → greet them by name',
       '2. when the user returns → welcome them back',
-      'Override placement inferred when the user is upset → apologize',
+      'Override, placement inferred when the user is upset → apologize',
       'Otherwise → say hello',
     ]);
-    expect(rules.getAllByText('Override')).toHaveLength(2);
+    expect(rules.getByText('Override')).toBeInTheDocument();
+    expect(rules.getByText('Override, placement inferred')).toBeInTheDocument();
     expectGloss('Rules', 'The conditions that the agent checks in this state, and the result of each');
   });
 

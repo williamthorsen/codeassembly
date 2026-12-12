@@ -493,11 +493,6 @@
   -webkit-box-orient: vertical;
 }
 
-.state-node__rule-inferred {
-  color: var(--_agent-logic-text-subtle);
-  font-size: 12px;
-}
-
 /* The tag that marks an override, in the information style; it fits inside the row's line. */
 .state-node__rule-tag,
 .statechart-inspector__rule-tag {

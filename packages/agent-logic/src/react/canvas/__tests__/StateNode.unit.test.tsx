@@ -158,7 +158,7 @@ describe(StateNode, () => {
     expect(root.getByText('All matches apply')).toBeInTheDocument();
     expect(root.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       '1. when the user is new → greet them by name',
-      'Override placement inferred when the user is upset → apologize',
+      'Override, placement inferred when the user is upset → apologize',
       '1. when the user returns → welcome them back',
       'Otherwise → say hello',
     ]);

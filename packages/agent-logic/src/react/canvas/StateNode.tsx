@@ -181,21 +181,16 @@ function Preamble({
   );
 }
 
-/** The tag that marks an override, and the note that its placement is inferred, each followed by a space. */
+/** The tag that marks an override, which also says when its placement is inferred, followed by a space. */
 function RuleOverrideMarks({ isInferred }: { isInferred: boolean }): ReactElement {
   return (
     <>
-      <span className="state-node__rule-tag">Override</span>{' '}
-      {isInferred ? (
-        <>
-          <i className="state-node__rule-inferred">placement inferred</i>{' '}
-        </>
-      ) : undefined}
+      <span className="state-node__rule-tag">{isInferred ? 'Override, placement inferred' : 'Override'}</span>{' '}
     </>
   );
 }
 
-/** A row of a rule table, an override led by its tag and, when its placement is inferred, a note that says so. */
+/** A row of a rule table; an override is led by its tag. */
 function RuleRow({ row }: { row: RuleRowDescription }): ReactElement {
   return (
     <li className="state-node__rule" style={{ WebkitLineClamp: MAX_ACTION_LINES }}>
