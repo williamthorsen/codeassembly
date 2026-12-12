@@ -5,6 +5,7 @@ import type {
   ElementMeta,
   Finding,
   NlEntry,
+  RuleTable,
   StateConfig,
   StateMeta,
   TransitionConfig,
@@ -102,6 +103,7 @@ export function normalizeConfig(config: AgentLogicConfig): AgentLogicConfig {
       unconverted: config.meta.unconverted.toSorted(compareSpans).map(normalizeUnconverted),
       ambient: normalizeAmbient(config.meta.ambient),
       findings: normalizeFindings(config.meta.findings),
+      ruleTables: normalizeRuleTables(config.meta.ruleTables),
     }),
   });
 }
@@ -152,7 +154,9 @@ function normalizeAction({ params, meta }: Action): Action {
   return omitUndefined({
     ...normalizeEntry({ type: 'nl', params }),
     meta:
-      meta === undefined ? undefined : { source: { start: meta.source.start, end: meta.source.end }, gate: meta.gate },
+      meta === undefined
+        ? undefined
+        : omitUndefined({ source: { start: meta.source.start, end: meta.source.end }, gate: meta.gate }),
   });
 }
 
@@ -189,8 +193,37 @@ function normalizeMeta({ source, inferred, gate, ambient, findings }: ElementMet
   });
 }
 
-function normalizeStateMeta({ name, ...meta }: StateMeta): StateMeta {
-  return omitUndefined({ name, ...normalizeMeta(meta) });
+/**
+ * Rebuilds each rule table with its members in a fixed order. The tables, their rules, and their overrides keep their
+ * order, because the prompt states them in that order; the findings take the order that other findings take.
+ */
+function normalizeRuleTables(ruleTables: RuleTable[] | undefined): RuleTable[] | undefined {
+  return ruleTables?.map((table) =>
+    omitUndefined({
+      source: { start: table.source.start, end: table.source.end },
+      match: table.match,
+      rules: table.rules.map(({ condition, result, source }) => ({
+        condition,
+        result,
+        source: { start: source.start, end: source.end },
+      })),
+      default:
+        table.default === undefined
+          ? undefined
+          : {
+              result: table.default.result,
+              source: { start: table.default.source.start, end: table.default.source.end },
+            },
+      overrides: table.overrides?.map(({ condition, result, source, placement, inferred }) =>
+        omitUndefined({ condition, result, source: { start: source.start, end: source.end }, placement, inferred }),
+      ),
+      findings: normalizeFindings(table.findings),
+    }),
+  );
+}
+
+function normalizeStateMeta({ name, ruleTables, ...meta }: StateMeta): StateMeta {
+  return omitUndefined({ name, ...normalizeMeta(meta), ruleTables: normalizeRuleTables(ruleTables) });
 }
 
 function normalizeUnconverted({ start, end, reason }: UnconvertedSpan): UnconvertedSpan {

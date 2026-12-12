@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { examples } from '../../examples/examples.ts';
-import type { AgentLogicConfig, Finding } from '../../schema/agent-logic-schema.ts';
+import type { AgentLogicConfig, Finding, RuleTable } from '../../schema/agent-logic-schema.ts';
 import { validateConfig } from '../../schema/validate-config.ts';
 import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
 import { normalizeConfig, slugifyStateText } from '../normalize-config.ts';
@@ -147,6 +147,49 @@ describe(normalizeConfig, () => {
       { type: 'nl', params: { text: 'greet' }, meta: { source: { start: 6, end: 10 }, gate: true } },
     ]);
     expect(state?.on?.['user.replied']).toMatchObject({ meta: { gate: true } });
+  });
+
+  it('keeps the rule tables of the root and of a state, with their members in order', () => {
+    const table: RuleTable = {
+      source: { start: 0, end: 38 },
+      match: 'first',
+      rules: [
+        { condition: 'the user is new', result: 'greet', source: { start: 6, end: 10 } },
+        { condition: 'the user is back', result: 'wave', source: { start: 0, end: 5 } },
+      ],
+      default: { result: 'finish', source: { start: 62, end: 68 } },
+      overrides: [
+        {
+          condition: 'the user replies',
+          result: 'finish',
+          source: { start: 39, end: 60 },
+          placement: 'before',
+          inferred: true,
+        },
+      ],
+      findings: [{ kind: 'inferred-resolution', sources: [{ start: 39, end: 60 }], reason: 'x' }],
+    };
+    const config = buildMinimalConfig();
+    config.meta.ruleTables = [table];
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.ruleTables = [table];
+
+    const normalized = normalizeConfig(config);
+
+    expect(normalized.meta.ruleTables).toStrictEqual([table]);
+    expect(normalized.states['greet_the_user_then']?.meta.ruleTables).toStrictEqual([table]);
+  });
+
+  it('keeps the quote of an action without a gate, without adding a gate flag', () => {
+    const config = buildMinimalConfig();
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.entry = [{ type: 'nl', params: { text: 'greet' }, meta: { source: { start: 6, end: 10 } } }];
+
+    expect(normalizeConfig(config).states['greet_the_user_then']?.entry).toStrictEqual([
+      { type: 'nl', params: { text: 'greet' }, meta: { source: { start: 6, end: 10 } } },
+    ]);
   });
 
   it('keeps the names of the root and of each state, ahead of their other meta members', () => {

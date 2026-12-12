@@ -4,6 +4,7 @@ import type {
   AmbientSpan,
   ElementMeta,
   Finding,
+  RuleTable,
   Span,
   StateConfig,
   TransitionConfig,
@@ -11,7 +12,15 @@ import type {
 import { formatPath, type Problem } from '../schema/validate-config.ts';
 import { findCommentSpans } from '../source/find-comment-spans.ts';
 import { findOccurrences } from '../source/find-occurrences.ts';
-import type { Draft, DraftAction, DraftFinding, DraftMeta, DraftState, DraftTransition } from './draft-schema.ts';
+import type {
+  Draft,
+  DraftAction,
+  DraftFinding,
+  DraftMeta,
+  DraftRuleTable,
+  DraftState,
+  DraftTransition,
+} from './draft-schema.ts';
 import { findGateSpans } from './find-gate-spans.ts';
 import { formatStateName } from './format-state-name.ts';
 
@@ -81,11 +90,11 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
     });
   }
 
-  function resolveFindings(findings: DraftFinding[] | undefined, path: PropertyKey[]): Finding[] | undefined {
+  function resolveFindings(findings: DraftFinding[] | undefined, findingsPath: PropertyKey[]): Finding[] | undefined {
     return findings?.map(({ kind, quotes, reason }, index) => ({
       kind,
       sources: quotes.map((quote, quoteIndex) =>
-        resolveSpan(quote, [...path, 'meta', 'findings', index, 'quotes', quoteIndex], 'meta.findings'),
+        resolveSpan(quote, [...findingsPath, index, 'quotes', quoteIndex], 'meta.findings'),
       ),
       reason,
     }));
@@ -95,15 +104,16 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
     return actions?.map(({ meta, ...action }, index) => {
       if (meta === undefined) return action;
       const source = resolveSpan(meta.quote, [...path, index, 'meta', 'quote']);
+      if (meta.gate !== true) return { ...action, meta: { source } };
       flagged.push({ span: source, path: [...path, index, 'meta', 'gate'] });
-      return { ...action, meta: { source, gate: meta.gate } };
+      return { ...action, meta: { source, gate: true } };
     });
   }
 
   function resolveMeta(meta: DraftMeta, path: PropertyKey[]): ElementMeta {
     const source = resolveSpan(meta.quote, [...path, 'meta', 'quote']);
     const ambient = resolveAmbient(meta.ambient, path);
-    const findings = resolveFindings(meta.findings, path);
+    const findings = resolveFindings(meta.findings, [...path, 'meta', 'findings']);
     if (meta.gate === true) flagged.push({ span: source, path: [...path, 'meta', 'gate'] });
     return {
       source,
@@ -112,6 +122,35 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
       ...(ambient !== undefined && { ambient }),
       ...(findings !== undefined && { findings }),
     };
+  }
+
+  /** Resolves the quote of each rule table and of each of its members, which count as quoting a gate body. */
+  function resolveRuleTables(ruleTables: DraftRuleTable[] | undefined, path: PropertyKey[]): RuleTable[] | undefined {
+    return ruleTables?.map((table, tableIndex) => {
+      const tablePath = [...path, 'meta', 'ruleTables', tableIndex];
+      const findings = resolveFindings(table.findings, [...tablePath, 'findings']);
+      return {
+        source: resolveSpan(table.quote, [...tablePath, 'quote']),
+        match: table.match,
+        rules: table.rules.map(({ quote, ...rule }, index) => ({
+          ...rule,
+          source: resolveSpan(quote, [...tablePath, 'rules', index, 'quote']),
+        })),
+        ...(table.default !== undefined && {
+          default: {
+            result: table.default.result,
+            source: resolveSpan(table.default.quote, [...tablePath, 'default', 'quote']),
+          },
+        }),
+        ...(table.overrides !== undefined && {
+          overrides: table.overrides.map(({ quote, ...override }, index) => ({
+            ...override,
+            source: resolveSpan(quote, [...tablePath, 'overrides', index, 'quote']),
+          })),
+        }),
+        ...(findings !== undefined && { findings }),
+      };
+    });
   }
 
   function resolveTransition({ actions, ...transition }: DraftTransition, path: PropertyKey[]): TransitionConfig {
@@ -152,6 +191,7 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
   function resolveState(key: string, state: DraftState, path: PropertyKey[]): StateConfig {
     const { on, always, states, entry, exit, meta, ...rest } = state;
     const name = formatStateName(key);
+    const ruleTables = resolveRuleTables(meta.ruleTables, path);
     return {
       ...rest,
       id: key,
@@ -160,7 +200,11 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
       on: on === undefined ? undefined : resolveEvents(on, path),
       always: always === undefined ? undefined : resolveTransitions(always, [...path, 'always']),
       states: states === undefined ? undefined : resolveChildren(states, path),
-      meta: { ...(name !== undefined && { name }), ...resolveMeta(meta, path) },
+      meta: {
+        ...(name !== undefined && { name }),
+        ...resolveMeta(meta, path),
+        ...(ruleTables !== undefined && { ruleTables }),
+      },
     };
   }
 
@@ -182,7 +226,10 @@ export function resolveQuotes(draft: Draft, prompt: string, rootId: string): Res
         reason,
       })),
       ...(draft.meta.ambient !== undefined && { ambient: resolveAmbient(draft.meta.ambient, []) }),
-      ...(draft.meta.findings !== undefined && { findings: resolveFindings(draft.meta.findings, []) }),
+      ...(draft.meta.findings !== undefined && {
+        findings: resolveFindings(draft.meta.findings, ['meta', 'findings']),
+      }),
+      ...(draft.meta.ruleTables !== undefined && { ruleTables: resolveRuleTables(draft.meta.ruleTables, []) }),
     },
   };
 
