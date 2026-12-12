@@ -126,9 +126,9 @@ describe(canFitBoxName, () => {
   });
 
   it("leaves out the glyphs' room from the width that the name takes", () => {
-    // 40 units are left beside the glyphs, which hold the 24px text and 4px on each side from 0.8.
-    expect(canFitBoxName({ width: 240, height: 80 }, 200, 0.8)).toBe(true);
-    expect(canFitBoxName({ width: 240, height: 80 }, 200, 0.79)).toBe(false);
+    // 60 units are left beside the glyphs, which hold the 40px text and 4px on each side from 0.8.
+    expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.8)).toBe(true);
+    expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.79)).toBe(false);
   });
 });
 
