@@ -230,7 +230,9 @@
 .statechart-canvas__flow--large-text .state-node__more,
 .statechart-canvas__flow--large-text .state-node__rule-policy,
 .statechart-canvas__flow--large-text .transition-edge__label,
-.statechart-canvas__flow--shapes .state-node > :not(.state-node__flow-name, .state-node__preamble),
+.statechart-canvas__flow--shapes
+  .state-node
+  > :not(.state-node__box-name, .state-node__flow-name, .state-node__preamble),
 .statechart-canvas__flow--shapes .transition-edge__label {
   visibility: hidden;
 }
@@ -525,7 +527,44 @@
   white-space: nowrap;
 }
 
-/* A state drawn as a box names itself here, at a fixed screen size. */
+/*
+ * Kept at 12px on screen by scaling against the zoom, as a flow's name is, and as wide on screen as the box less its
+ * glyphs' room, which `StateNode` sets as `--box-name-glyph-room`.
+ */
+.state-node__box-name {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: calc((100% - var(--box-name-glyph-room, 0px)) * var(--canvas-zoom, 1));
+  padding: 2px 4px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  transform: scale(calc(1 / var(--canvas-zoom, 1)));
+  transform-origin: top left;
+  white-space: nowrap;
+}
+
+/* Too small on screen to read, a box's name is a bar at the title's place and size, as long as the title's one line. */
+.state-node__box-name--greeked {
+  inset-block-start: 14px;
+  inset-inline-start: 12px;
+  inline-size: auto;
+  max-inline-size: calc(100% - 12px - max(var(--box-name-glyph-room, 0px), 12px));
+  block-size: 8px;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--_agent-logic-border-strong);
+  color: transparent;
+  font-size: 14px;
+  line-height: 8px;
+  transform: none;
+}
+
+/* A state drawn as a box names itself in full here, at a fixed screen size. */
 .state-node__tooltip {
   max-inline-size: 240px;
   padding: 2px 6px;

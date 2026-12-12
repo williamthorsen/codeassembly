@@ -272,6 +272,26 @@ describe('styles.css', () => {
     expect(style.getPropertyValue('text-decoration')).toBe('none');
   });
 
+  it("keeps a box's name at 12px on screen on one clamped line", () => {
+    const style = readElementStyle('state-node__box-name', { ancestorStyle: '--canvas-zoom: 0.5' });
+
+    expect(style.getPropertyValue('font-size')).toBe('12px');
+    expect(style.getPropertyValue('transform')).toBe('scale(calc(1 / 0.5))');
+    expect(style.getPropertyValue('white-space')).toBe('nowrap');
+    expect(style.getPropertyValue('text-overflow')).toBe('ellipsis');
+  });
+
+  it("greeks a box's name as a bar at canvas size", () => {
+    const style = readCanvasElementStyle('state-node__box-name state-node__box-name--greeked', '');
+
+    expect(style.getPropertyValue('transform')).toBe('none');
+    expect(style.getPropertyValue('color')).toBe('transparent');
+    // happy-dom drops a `background` that reads a custom property, so the declaration is read from the source.
+    expect(STYLESHEET).toMatch(
+      /\.state-node__box-name--greeked \{[^}]*background: var\(--_agent-logic-border-strong\);/,
+    );
+  });
+
   it('leaves used text in the prompt pane unmarked at rest', () => {
     const style = readElementStyle('prompt-pane__passage prompt-pane__passage--used', { isInCanvas: false });
 
