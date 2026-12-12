@@ -260,8 +260,8 @@ function RuleSection({ table: { match, rows } }: { table: RuleTableDescription }
 }
 
 /**
- * Returns the width, in canvas units, that a card's glyphs take at its right edge: the card's padding, the glyphs, and a
- * gap before them; none without glyphs.
+ * Returns the width, in canvas units, that a card's glyphs take at its right edge: the card's padding, the glyphs, and
+ * a gap before them; none without glyphs.
  */
 function measureGlyphRoom(glyphCount: number): number {
   if (glyphCount === 0) return 0;
