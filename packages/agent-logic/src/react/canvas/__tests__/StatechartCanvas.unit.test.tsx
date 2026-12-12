@@ -255,9 +255,10 @@ describe(StatechartCanvas, () => {
         expect(readZoom(container)).toBeCloseTo(fitZoom);
       });
 
-      // React Flow tracks the zoom key through key events rather than the wheel event's modifiers.
-      fireEvent.keyDown(document, { key: 'Meta', code: 'MetaLeft' });
-      fireEvent.wheel(findPane(container), { deltaY: -40 });
+      // React Flow tracks the zoom key through key events, and releases it when a key or wheel event reports the
+      // modifier as up, so both events set `metaKey` as a browser does while Cmd is held.
+      fireEvent.keyDown(document, { key: 'Meta', code: 'MetaLeft', metaKey: true });
+      fireWheelWithModifier(findPane(container), -40, 'metaKey');
 
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
@@ -272,7 +273,7 @@ describe(StatechartCanvas, () => {
       });
 
       // A browser reports a pinch as a wheel event with `ctrlKey` set.
-      fireWheelWithCtrl(findPane(container), -40);
+      fireWheelWithModifier(findPane(container), -40, 'ctrlKey');
 
       await waitFor(() => {
         expect(readZoom(container)).toBeGreaterThan(fitZoom);
@@ -510,10 +511,10 @@ describe(StatechartCanvas, () => {
 });
 
 // region | Helpers
-/** Dispatches a wheel event with `ctrlKey` set, which happy-dom's `WheelEvent` drops from its init. */
-function fireWheelWithCtrl(target: HTMLElement, deltaY: number): void {
+/** Dispatches a wheel event with a modifier set, which happy-dom's `WheelEvent` drops from its init. */
+function fireWheelWithModifier(target: HTMLElement, deltaY: number, modifier: 'ctrlKey' | 'metaKey'): void {
   const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY });
-  Object.defineProperty(event, 'ctrlKey', { value: true });
+  Object.defineProperty(event, modifier, { value: true });
   fireEvent(target, event);
 }
 
