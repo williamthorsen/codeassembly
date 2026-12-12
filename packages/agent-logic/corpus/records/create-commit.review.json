@@ -4,8 +4,8 @@
   "rulesBlob": "2db0dd048d7f9f7d55908f3e4b64d2364a2f8de2",
   "recheck": {
     "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
-    "rulesBlob": "515207202adad816e9a2cc57fc35e855d35f383b",
-    "note": "Converted before the rules added findings and the draft check of inputs, which add to no part of the rubric and leave every other rule unchanged. The public skill changes only how the converter runs the package's commands, where it reads the rules, and the name of its output, now a prompt-logic file rather than an agent-logic file, which the corpus files already use. The package's rules change only their links. The verdicts stand; a conversion under the current rules would also record findings."
+    "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
+    "note": "Converted before the rules added findings, the draft check of inputs, rule tables, and quotes on any action. Findings and the inputs check add to no part of the rubric, and an action's quote is optional, so neither changes a verdict. The public skill changes only how the converter runs the package's commands, where it reads the rules, and the name of its output, now a prompt-logic file, which the corpus files already use. The prompt states no rule table: \"Two questions decide it, in order\" is an ordered sequence, which the rules name as such, and the guidance bullets that type a change are neither ordered nor stated to apply together. The verdicts and gaps stand."
   },
   "verdicts": {
     "coverage": "fail",

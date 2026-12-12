@@ -21,10 +21,10 @@ const gateSchema = z.literal(true).optional().meta({
   description: 'Present when the passage is the body of a `<HARD-GATE>`, an absolute instruction, in the prompt.',
 });
 
-/** An action, stated in natural language; a gated action quotes its gate. */
+/** An action, stated in natural language; a gated action quotes its gate, and any other action may quote its source. */
 export const actionSchema = nlEntrySchema
   .extend({
-    meta: z.strictObject({ source: spanSchema, gate: z.literal(true) }).optional(),
+    meta: z.strictObject({ source: spanSchema, gate: gateSchema }).optional(),
   })
   .meta({ id: 'Action' });
 
@@ -57,6 +57,54 @@ const findingsSchema = z.array(findingSchema).optional().meta({
     "The converter's judgment of flaws in the prompt that concern this element, or the prompt as a whole on the root. An `inferred-resolution` finding sits on the inferred element that it explains.",
 });
 
+/** A rule of a rule table: a condition and the result that applies when it holds. */
+export const ruleSchema = z
+  .strictObject({
+    condition: z.string().min(1),
+    result: z.string().min(1),
+    source: spanSchema,
+  })
+  .meta({ id: 'Rule' });
+
+/** The result that a rule table applies when none of its rules matches. */
+export const ruleDefaultSchema = z
+  .strictObject({
+    result: z.string().min(1),
+    source: spanSchema,
+  })
+  .meta({ id: 'RuleDefault' });
+
+/** A rule that a rule table applies apart from its ordered rules, before or after them. */
+export const ruleOverrideSchema = ruleSchema
+  .extend({
+    placement: z.enum(['before', 'after']).meta({
+      description: 'Whether the override applies before or after the ordered rules.',
+    }),
+    inferred: z.literal(true).optional().meta({
+      description: 'Present when the prompt does not state the placement.',
+    }),
+  })
+  .meta({ id: 'RuleOverride' });
+
+/** A set of rules that a state or the root evaluates in order, or of which it applies every one that matches. */
+export const ruleTableSchema = z
+  .strictObject({
+    source: spanSchema,
+    match: z.enum(['first', 'all']).meta({
+      description: '`first` when the first rule that matches decides; `all` when every rule that matches applies.',
+    }),
+    rules: z.array(ruleSchema).min(1).meta({ description: 'The rules in evaluation order.' }),
+    default: ruleDefaultSchema.optional(),
+    overrides: z.array(ruleOverrideSchema).optional(),
+    findings: findingsSchema,
+  })
+  .meta({ id: 'RuleTable' });
+
+/** The rule tables of a state or of the root. */
+const ruleTablesSchema = z.array(ruleTableSchema).optional().meta({
+  description: 'The rule tables that the state applies, in the order that the prompt states them.',
+});
+
 const elementMetaSchema = z
   .strictObject({
     source: spanSchema,
@@ -71,7 +119,9 @@ const stateNameSchema = z.string().min(1).optional().meta({
   description: 'The name that the viewer shows for the state, written as words. Absent, the viewer shows the id.',
 });
 
-const stateMetaSchema = elementMetaSchema.extend({ name: stateNameSchema }).meta({ id: 'StateMeta' });
+const stateMetaSchema = elementMetaSchema
+  .extend({ name: stateNameSchema, ruleTables: ruleTablesSchema })
+  .meta({ id: 'StateMeta' });
 
 export const transitionSchema = z
   .strictObject({
@@ -156,6 +206,7 @@ export const agentLogicConfigSchema = z
       unconverted: z.array(unconvertedSpanSchema),
       ambient: ambientSchema,
       findings: findingsSchema,
+      ruleTables: ruleTablesSchema,
       conversion: conversionRecordSchema.optional(),
     }),
   })
@@ -169,6 +220,10 @@ export type FindingKind = z.output<typeof findingKindSchema>;
 export type AgentLogicConfig = z.output<typeof agentLogicConfigSchema>;
 export type ConversionRecord = z.output<typeof conversionRecordSchema>;
 export type NlEntry = z.output<typeof nlEntrySchema>;
+export type Rule = z.output<typeof ruleSchema>;
+export type RuleDefault = z.output<typeof ruleDefaultSchema>;
+export type RuleOverride = z.output<typeof ruleOverrideSchema>;
+export type RuleTable = z.output<typeof ruleTableSchema>;
 export type Span = z.output<typeof spanSchema>;
 export type StateMeta = z.output<typeof stateMetaSchema>;
 export type TransitionConfig = z.output<typeof transitionSchema>;

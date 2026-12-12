@@ -1,15 +1,10 @@
 {
   "convertRuns": 1,
-  "skillBlob": "8e8aba33395ed9735066082aab046a9755230e12",
-  "rulesBlob": "2db0dd048d7f9f7d55908f3e4b64d2364a2f8de2",
-  "recheck": {
-    "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
-    "rulesBlob": "515207202adad816e9a2cc57fc35e855d35f383b",
-    "note": "Converted before the rules added findings and the draft check of inputs, which add to no part of the rubric and leave every other rule unchanged. The public skill changes only how the converter runs the package's commands, where it reads the rules, and the name of its output, now a prompt-logic file rather than an agent-logic file, which the corpus files already use. The package's rules change only their links. The verdicts stand; a conversion under the current rules would also record findings."
-  },
+  "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
+  "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
   "verdicts": {
     "coverage": "fail",
-    "fidelity": "fail",
+    "fidelity": "pass",
     "placement": "fail",
     "gates": "pass",
     "unconverted": "pass",
@@ -18,27 +13,23 @@
   "gaps": [
     {
       "criterion": "coverage",
-      "text": "The root's ambient instruction for step 4 of the leader check quotes only its heading, \"Re-apply the gate.\", so the instructions after it are off the chart: \"Outside the gated class, a leader marked above every other option means that the field is decided: State the decision in one line, and do not render a menu. Inside the class, render the menu with the leader's marker as the check set it.\" The rules require every rule of the prompt to be an element, an ambient instruction, or unconverted, and an ambient instruction shows only its quote."
+      "text": "The root ambient instruction quoted as \"The gated class is closed. Ask about these decisions whatever the markers say:\" stops at the colon, so the five members of the class (the shape of a public API or a contract, remote shared state, data loss or an irreversible action, spend or budget, and a preference without evidence) are off the chart. The rules require every rule of the prompt to be an element, an ambient instruction, or unconverted, and an ambient instruction shows only its quote."
     },
     {
       "criterion": "coverage",
-      "text": "The root's ambient instruction for \"Proceed provisionally\" quotes only \"When a gated decision has a strong recommendation, build on it\", which leaves off the chart \"mark it 🔲 as \\\"Record what you did not ask\\\" states, and ask at the checkpoint; revise if overruled\" and \"In a skill without a phase structure, treat the skill's own approval gate, or the end of its work, as the checkpoint.\" Neither instruction is an action of report_the_file_path or another ambient instruction, so neither is charted as the rules require."
+      "text": "The root ambient instruction quoted as \"When a gated decision has a strong recommendation, build on it\" leaves off \"mark it 🔲 as \\\"Record what you did not ask\\\" states, and ask at the checkpoint; revise if overruled\", and no element states that a provisional decision is asked at the checkpoint and revised when overruled. The rules require it to be covered with the rest of that standing rule."
     },
     {
       "criterion": "coverage",
-      "text": "The ambient instruction for \"Record what you did not ask\" quotes \"Write every decision that the gate let you take into the plan's `## Decisions taken` section\" and stops there, which drops the fallback \"when the work does not have a plan, write it into the turn's summary\" and \"Always record: A silent decision is worse than an ask.\" No element or ambient instruction states where a decision is recorded when the work does not have a plan."
-    },
-    {
-      "criterion": "coverage",
-      "text": "The ambient instructions for \"Identify each question\" quote \"Prefix them `Q1`, `Q2`, and so on\" and \"use those in place of `Q1`/`Q2`\", but not \"For a single option-style question, omit the identifier.\", which is a rule of its own. The rules require it to be charted as an element, an ambient instruction, or unconverted."
-    },
-    {
-      "criterion": "fidelity",
-      "text": "The final state review_the_plan_for has the action \"clear context, then run `/refine-plan` with the plan and the ticket\", which makes the agent clear its own context and then run the skill. The prompt's \"Clear context, then...\" is invocation guidance on the option line for the user, who clears the context and invokes `/refine-plan` (\"Prepend \\\"Clear context, then...\\\" because the plan artifact is self-contained\"); the rules require each action to state what the prompt states, with the actor resolved."
+      "text": "The root ambient instruction quoted as \"Write every decision that the gate let you take into the plan's `## Decisions taken` section, with a one-line reason\" stops before the fallback \"when the work does not have a plan, write it into the turn's summary\" and \"Always record: A silent decision is worse than an ask.\", which no element or ambient instruction states."
     },
     {
       "criterion": "placement",
-      "text": "The state the_agent_works_the quotes \"the agent works the investigation steps directly\", which starts at the clause's subject rather than at its verb. The Quotes section requires a state to quote its action from the verb (\"works the investigation steps directly\"), and the state's id follows the misplaced quote."
+      "text": "The state the_agent_works_the quotes \"the agent works the investigation steps directly and ends the run with the plan's `## Deliverable`\", which starts at the clause's subject rather than at its verb. The Quotes section requires a state to quote its action from the verb (\"works the investigation steps directly\"), and the state's id follows the misplaced quote."
+    },
+    {
+      "criterion": "placement",
+      "text": "The final state implement_plan_works_the, whose action runs `/implement-plan`, quotes \"`implement-plan` works the same in this session or in a fresh one\", a statement about the skill that starts at its subject, not the instruction that the state represents. The Quotes section requires a state to quote its action from the verb, such as the option's invocation \"/implement-plan with plan: {plan_path}, ticket: {ticket_source}\" lengthened until it occurs once."
     }
   ]
 }

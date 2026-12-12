@@ -3,6 +3,7 @@ import type { core } from 'zod';
 
 import type { AgentLogicConfig } from '../schema/agent-logic-schema.ts';
 import { formatPath, type Problem, validateConfig } from '../schema/validate-config.ts';
+import { addRuleTableFindings } from './add-rule-table-findings.ts';
 import { draftSchema, type OutOfScope, outOfScopeSchema } from './draft-schema.ts';
 import { normalizeConfig } from './normalize-config.ts';
 import { resolveQuotes } from './resolve-quotes.ts';
@@ -43,6 +44,7 @@ export function convertPrompt(prompt: string, draftText: string, promptFileName:
 
   const resolved = resolveQuotes(parsed.data, prompt, deriveRootId(promptFileName));
   if (!resolved.ok) return resolved;
+  addRuleTableFindings(resolved.config);
 
   // Check before normalizing, whose renamed keys would point the problems at paths that the draft does not contain.
   const checked = validateConfig(resolved.config);

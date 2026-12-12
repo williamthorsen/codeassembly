@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { validateConfig } from '../../schema/validate-config.ts';
-import { type Draft, draftSchema } from '../draft-schema.ts';
+import { type Draft, type DraftRuleTable, draftSchema } from '../draft-schema.ts';
 import { resolveQuotes } from '../resolve-quotes.ts';
 
 const PROMPT = 'Be friendly. Greet the user, then wait for a reply. When the user replies, finish. Be friendly.';
@@ -313,6 +313,117 @@ describe('resolveQuotes with findings', () => {
   });
 });
 
+describe('resolveQuotes with rule tables', () => {
+  it('resolves the quote of each member of a rule table on the root and on a state to its span', () => {
+    const draft = buildDraft();
+    draft.meta.ruleTables = [buildRuleTable()];
+    const greeting = draft.states['greeting'];
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.ruleTables = [buildRuleTable()];
+
+    const result = resolveQuotes(draft, PROMPT, 'agent');
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(validateConfig(result.config)).toMatchObject({ ok: true });
+    for (const tables of [result.config.meta.ruleTables, result.config.states['greeting']?.meta.ruleTables]) {
+      const [table] = tables ?? [];
+      if (table === undefined) throw new Error('the config lacks a rule table');
+      expect([
+        table.source,
+        ...table.rules.map(({ source }) => source),
+        table.default?.source,
+        ...(table.overrides ?? []).map(({ source }) => source),
+        ...(table.findings ?? []).flatMap(({ sources }) => sources),
+      ]).toStrictEqual(listRuleTableQuotes(buildRuleTable()).map((quote) => locateQuote(quote)));
+    }
+  });
+
+  type MemberCase = [member: string, edit: (table: DraftRuleTable) => void, path: string];
+
+  it.each<MemberCase>([
+    ['the table', (table) => (table.quote = 'Be friendly.'), 'states.greeting.meta.ruleTables[0].quote'],
+    [
+      'a rule',
+      (table) => setFirst(table.rules, { quote: 'Be rude.' }),
+      'states.greeting.meta.ruleTables[0].rules[0].quote',
+    ],
+    [
+      'the default',
+      (table) => (table.default = { result: 'stop', quote: 'Be friendly.' }),
+      'states.greeting.meta.ruleTables[0].default.quote',
+    ],
+    [
+      'an override',
+      (table) => setFirst(table.overrides ?? [], { quote: 'Be rude.' }),
+      'states.greeting.meta.ruleTables[0].overrides[0].quote',
+    ],
+    [
+      'a finding',
+      (table) => setFirst(table.findings ?? [], { quotes: ['Be friendly.'] }),
+      'states.greeting.meta.ruleTables[0].findings[0].quotes[0]',
+    ],
+  ])('reports the quote of %s that is missing or repeated at its path', (_member, edit, path) => {
+    const draft = buildDraft();
+    const table = buildRuleTable();
+    edit(table);
+    const greeting = draft.states['greeting'];
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.ruleTables = [table];
+
+    const result = resolveQuotes(draft, PROMPT, 'agent');
+
+    expect(result.ok ? [] : result.problems.map((problem) => problem.path)).toStrictEqual([path]);
+  });
+
+  it('accepts a gate body that only a rule quotes', () => {
+    const draft = buildDraft();
+    draft.meta.ruleTables = [
+      { quote: 'Greet the user', match: 'all', rules: [{ condition: 'always', result: 'greet', quote: 'Never skip' }] },
+    ];
+
+    const result = resolveQuotes(
+      draft,
+      'Greet the user, then wait for a reply. <HARD-GATE>Never skip the greeting.</HARD-GATE> When the user replies, finish.',
+      'agent',
+    );
+
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe('resolveQuotes with action quotes', () => {
+  it('resolves the quote of an action without a gate to its span, without a gate flag', () => {
+    const draft = buildDraft();
+    const greeting = draft.states['greeting'];
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.entry = [{ type: 'nl', params: { text: 'greet the user' }, meta: { quote: 'Greet the user' } }];
+
+    const result = resolveQuotes(draft, PROMPT, 'agent');
+
+    expect(result.ok && result.config.states['greeting']?.entry).toStrictEqual([
+      { type: 'nl', params: { text: 'greet the user' }, meta: { source: locateQuote('Greet the user') } },
+    ]);
+  });
+
+  it('reports the quote of an action that is missing or repeated at its path', () => {
+    const draft = buildDraft();
+    const greeting = draft.states['greeting'];
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.entry = [
+      { type: 'nl', params: { text: 'greet the user' }, meta: { quote: 'Greet the guest' } },
+      { type: 'nl', params: { text: 'be friendly' }, meta: { quote: 'Be friendly.' } },
+    ];
+
+    const result = resolveQuotes(draft, PROMPT, 'agent');
+
+    expect(result.ok ? [] : result.problems.map(({ path }) => path)).toStrictEqual([
+      'states.greeting.entry[0].meta.quote',
+      'states.greeting.entry[1].meta.quote',
+    ]);
+  });
+});
+
 // region | Helpers
 function buildDraft(): Draft {
   return draftSchema.parse({
@@ -327,6 +438,42 @@ function buildDraft(): Draft {
     },
     meta: { unconverted: [] },
   });
+}
+
+/** Builds a first-match rule table over `PROMPT` with a member of each kind, each quoting its own passage. */
+function buildRuleTable(): DraftRuleTable {
+  return {
+    quote: 'Greet the user',
+    match: 'first',
+    rules: [{ condition: 'the user is waiting', result: 'wait', quote: 'then wait' }],
+    default: { result: 'reply', quote: 'for a reply' },
+    overrides: [{ condition: 'the user replies', result: 'finish', quote: 'When the user', placement: 'after' }],
+    findings: [{ kind: 'contradiction', quotes: ['replies, finish'], reason: 'x' }],
+  };
+}
+
+/** Lists the quotes of a draft rule table in the order of its members. */
+function listRuleTableQuotes(table: DraftRuleTable): string[] {
+  return [
+    table.quote,
+    ...table.rules.map(({ quote }) => quote),
+    ...(table.default === undefined ? [] : [table.default.quote]),
+    ...(table.overrides ?? []).map(({ quote }) => quote),
+    ...(table.findings ?? []).flatMap(({ quotes }) => quotes),
+  ];
+}
+
+/** Returns the span of a quote's first occurrence in `PROMPT`. */
+function locateQuote(quote: string): { start: number; end: number } {
+  const start = PROMPT.indexOf(quote);
+  return { start, end: start + quote.length };
+}
+
+/** Merges the changes into the first item of a list. */
+function setFirst<T extends object>(items: T[], changes: Partial<T>): void {
+  const [first] = items;
+  if (first === undefined) throw new Error('the list is empty');
+  Object.assign(first, changes);
 }
 
 /** Lists the prompt text of each state's and transition's span. */

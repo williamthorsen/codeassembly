@@ -1,15 +1,10 @@
 {
   "convertRuns": 1,
-  "skillBlob": "8e8aba33395ed9735066082aab046a9755230e12",
-  "rulesBlob": "2db0dd048d7f9f7d55908f3e4b64d2364a2f8de2",
-  "recheck": {
-    "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
-    "rulesBlob": "515207202adad816e9a2cc57fc35e855d35f383b",
-    "note": "Converted before the rules added findings and the draft check of inputs, which add to no part of the rubric and leave every other rule unchanged. The public skill changes only how the converter runs the package's commands, where it reads the rules, and the name of its output, now a prompt-logic file rather than an agent-logic file, which the corpus files already use. The package's rules change only their links. The verdicts stand; a conversion under the current rules would also record findings."
-  },
+  "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
+  "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
   "verdicts": {
     "coverage": "fail",
-    "fidelity": "fail",
+    "fidelity": "pass",
     "placement": "fail",
     "gates": "pass",
     "unconverted": "pass",
@@ -18,63 +13,51 @@
   "gaps": [
     {
       "criterion": "coverage",
-      "text": "The root ambient instruction quoted as \"Format each option\" shows only the paragraph's opening words, so the rule that follows them, \"as marker, then title, then a colon\", is absent from the chart. The rules require every rule of the prompt to be an element, an ambient instruction, or unconverted, so the ambient quote must reach the instruction itself."
+      "text": "The root ambient instruction quoted as \"Re-apply the gate.\" shows only the step's heading, so \"Outside the gated class, a leader marked above every other option means that the field is decided: State the decision in one line, and do not render a menu. Inside the class, render the menu with the leader's marker as the check set it.\" is off the chart. The rules require every rule of the prompt to be an element, an ambient instruction, or unconverted, and an ambient instruction shows only its quote."
     },
     {
       "criterion": "coverage",
-      "text": "The root ambient instruction quoted as \"Identify each question\" leaves off its condition, \"when a single response contains 2 or more option-style questions\", and the ambient \"Prefix them `Q1`, `Q2`, and so on\" does not state it either. The chart therefore shows the identifier rule as unconditional, and the rules require the condition to be covered."
+      "text": "The root ambient instruction quoted as \"Re-mark the options.\" stops before \"When every alternative has a disqualifying `➖`, mark the leader ■■■.\", the rule that the step states, which no other element or ambient instruction states."
     },
     {
       "criterion": "coverage",
-      "text": "The rule of the action-items paragraph \"A soft offer (\"let me know if\", \"say the word and I will\", \"worth knowing\", \"I can also\") is an ask, and leaving it in the narrative is how asks get missed\" does not appear in any element or ambient instruction: The ambient quotes \"Close the turn with an action-items block.\" and \"Before sending, sweep the draft for anything that invites a response\" both stop before it. The rules require it to be listed under `meta.ambient` with the rest of that standing rule."
+      "text": "The root ambient instruction quoted as \"When this skill defines its own canonical block for asks\" contains only the condition; its result, \"use that block: Add the ad-hoc ask to it, keeping the block's own identifiers, and never close a turn with two competing blocks\", is off the chart."
     },
     {
       "criterion": "coverage",
-      "text": "The ambient instructions \"Render every option-style question in this form\" and \"Reserve `👍🏼👎🏼` for confirmation prompts\" leave off the scope that each one defines: \"any numbered list of 2 or more choices with substantive tradeoffs, including templated next-steps menus and yes/no choices in which both paths are concrete actions\" and \"in which a single action has been proposed and \"no\" means \"let's adjust or discuss\" rather than a concrete alternative\". Without them the chart does not say which questions the option format governs, which the rules require it to cover."
+      "text": "The action-items rule \"A soft offer (\\\"let me know if\\\", \\\"say the word and I will\\\", \\\"worth knowing\\\", \\\"I can also\\\") is an ask, and leaving it in the narrative is how asks get missed\" is absent: The ambient quote \"sweep the draft for anything that invites a response\" stops before it. The rules require it to be listed under `meta.ambient` with the rest of that standing rule."
     },
     {
       "criterion": "coverage",
-      "text": "The option-format rule \"Give an option that has three real pros but lacks a real con its three pros, and do not give it a con.\" is absent from the chart: The ambient quotes \"Asymmetry is a report, not a defect.\" and \"Never add a bullet to fill a slot, reach parity between options, or avoid looking one-sided\" surround it without including it. The rules require it to be an ambient instruction."
+      "text": "The root ambient instruction quoted as \"When a gated decision has a strong recommendation, build on it\" leaves off \"mark it 🔲 as \\\"Record what you did not ask\\\" states, and ask at the checkpoint; revise if overruled\", and the one quoted as \"Write every decision that the gate let you take into the plan's `## Decisions taken` section\" leaves off the fallback \"when the work does not have a plan, write it into the turn's summary\". Neither part is an element or another ambient instruction."
     },
     {
       "criterion": "coverage",
-      "text": "The rule \"The recommended option is the one with the strongest marker.\" is absent: The ambient quote \"Mark every option with a strength marker.\" ends before it and the next ambient starts after it. The rules require each standing rule of the option format to be an ambient instruction."
+      "text": "The option-format rule \"Give an option that has three real pros but lacks a real con its three pros, and do not give it a con.\" is absent: The ambient quotes \"Asymmetry is a report, not a defect.\" and \"Never add a bullet to fill a slot\" surround it without including it."
     },
     {
       "criterion": "coverage",
-      "text": "The action-items rule \"A single-list block does not need that prefix.\" is absent: The ambient quote \"When the block presents more than one independently-numbered list ...\" ends at \"`**A1: Remote issue**`\", before it. The rules require it to be covered as part of that ambient instruction."
-    },
-    {
-      "criterion": "fidelity",
-      "text": "The entry action of `report_paths_and_present` that reads \"render the options like the example: 1. 🧠 ■□□ Refine plan ..., 2. ✂️ ■□□ Split the ticket ..., 3. 🚀 ■■□ Implement ...\" turns the prompt's example into an instruction with fixed markers, although the prompt says the example is \"rendered for the default case, in which the recommendation rules below select Implement\". The action contradicts the recommendation rules that the same state lists; the rules require an action to state what its passage states, so it must name the example as the default case only."
+      "text": "The root ambient instruction quoted as \"Easier to answer when possible\" is the reason of the key principle \"Multiple choice preferred\", not the principle, so the chart shows a justification without the rule that it justifies. The quote should cover the principle."
     },
     {
       "criterion": "placement",
-      "text": "The state `this_ticket_may_be` quotes the message \"\"This ticket may be out of date ({N} commits since the last update on {date}). Would you like me to check for staleness and relevancy?\"\" rather than its action, \"prompt the user\". The Quotes section requires a state to quote its action from the verb."
+      "text": "The state `this_ticket_may_be` quotes the message \"\\\"This ticket may be out of date ({N} commits since the last update on {date}). Would you like me to check for staleness and relevancy?\\\"\" rather than its action, \"prompt the user\". The Quotes section requires a state to quote its action from the verb."
     },
     {
       "criterion": "placement",
-      "text": "The state `the_agent_works_the` quotes \"the agent works the investigation steps directly and ends the run with the plan's `## Deliverable`\", which starts at the subject rather than at the verb \"works\". The Quotes section requires a state to quote its action from the verb."
+      "text": "The state `the_questions_cover_purpose` (Form the questions) quotes \"The questions cover purpose and motivation, ...\", which starts at the subject of a description rather than at the step's verb; the passage that states the step, \"Form the questions that the design turns on\", is quoted by the transition into the next state instead. The Quotes section requires a state to quote its action from the verb."
     },
     {
       "criterion": "placement",
-      "text": "The transition `present_the_plan_as` on `user.approves_plan` quotes \"After the plan is approved or drafted\", which starts at the leading connective \"After\". The Quotes section requires a transition to quote its event from the subject, \"the plan is approved\", without a leading connective."
+      "text": "The state `when_the_solution_is` (Choose the approach) quotes \"When the solution is obvious, build on it; ...\", which starts at the leading connective \"When\". The Quotes section requires a quote without leading connectives and a state to quote its action from the verb, such as \"Choose the approach.\""
     },
     {
       "criterion": "placement",
-      "text": "The guarded transition of `run_the_handoff_pass` on `reviewer.replies_without_report` quotes its action, \"Resume that reviewer once, asking only for its report\", rather than its event or condition, such as \"A reply that lacks the `Phase: handoff-review` return block\". The Quotes section requires a transition to quote its condition or event, not its action."
+      "text": "The states `the_design_is_the` (Draft the ticket), `the_draft_ticket_the` (Present the ticket), and `with_its_decisions_taken` (Present the plan) quote \"The design is the draft ticket\", \"the draft ticket, the decisions taken so far ...\", and \"with its `## Decisions taken` section ...\", none of which starts at the step's verb. The passages that state the steps, \"Draft the ticket on the recommended approach, provisionally.\", \"Present the ticket as the first checkpoint\", and \"Present the plan as the second checkpoint\", are quoted by the transitions into those states instead, which the Quotes section does not allow: A state quotes its action from the verb."
     },
     {
       "criterion": "placement",
-      "text": "The inferred transition of `report_paths_and_present` on `user.selects_investigate` quotes \"Render option 3 as 🔬 Investigate\", the agent's rendering of the menu, rather than words that name the user's pick, such as \"on a spike plan the option is 🔬 **Investigate**\". The Quotes section requires an inferred event to quote the words that name what happened and who did it."
-    },
-    {
-      "criterion": "placement",
-      "text": "The inferred fallback of `fold_in_each_item` to `save_both_artifacts` quotes \"Do not dispatch again after the fold-in\", which names a prohibition rather than the move to saving that the transition stands for, such as \"they are saved to the artifact directory only once, after this pass\". The Quotes section requires an inferred element to quote the words of its passage that name that element."
-    },
-    {
-      "criterion": "placement",
-      "text": "The root ambient instruction quoted as \"- a preference for which you do not hold any evidence\" starts at the list marker \"- \" rather than at the clause, although the clause alone occurs once in the prompt. The Quotes section requires a quote to start at the clause that states the element."
+      "text": "The final state `the_agent_works_the` (Investigate) quotes \"the agent works the investigation steps directly and ends the run with the plan's `## Deliverable`\", which starts at the clause's subject rather than at its verb. The Quotes section requires a state to quote its action from the verb (\"works the investigation steps directly\")."
     }
   ]
 }

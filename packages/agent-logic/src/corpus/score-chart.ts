@@ -4,6 +4,7 @@ import {
   type StateDescription,
   type TransitionDescription,
 } from '../layout/describe-config.ts';
+import { listRuleTableSpans } from '../layout/describe-rule-tables.ts';
 import type { AgentLogicConfig, Span } from '../schema/agent-logic-schema.ts';
 import { listStates, listTransitions } from '../schema/config-traversal.ts';
 
@@ -18,8 +19,8 @@ export interface ChartScore {
   /** The gaps that the viewer reports, each as the element and the kind that the viewer shows. */
   reportedGaps: string[];
   /**
-   * The share of the prompt's non-whitespace characters inside a used, ambient, or unconverted span, a gated action's
-   * included, from 0 to 1.
+   * The share of the prompt's non-whitespace characters inside a used, ambient, or unconverted span, a quoted action's
+   * and a rule table's included, from 0 to 1.
    */
   coverage: number;
 }
@@ -49,6 +50,7 @@ export function scoreChart(prompt: string, config: AgentLogicConfig): ChartScore
         ...description.states.flatMap(({ entry, exit }) => [...entry, ...exit]),
         ...description.transitions.flatMap(({ actions }) => actions),
       ].flatMap(({ source }) => (source === undefined ? [] : [source])),
+      ...description.states.flatMap(({ ruleTables }) => listRuleTableSpans(ruleTables)),
       ...description.ambient.map(({ source }) => source),
       ...config.meta.unconverted,
     ]),

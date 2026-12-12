@@ -18,6 +18,34 @@ const draftFindingsSchema = z
   )
   .optional();
 
+/** A quote copied verbatim from the prompt, which must occur in it exactly once. */
+const draftQuoteSchema = z.string().min(1);
+
+/** A rule table of a state or of the root, each member quoting the passage that states it. */
+const draftRuleTableSchema = z.strictObject({
+  quote: draftQuoteSchema,
+  match: z.enum(['first', 'all']),
+  rules: z
+    .array(z.strictObject({ condition: z.string().min(1), result: z.string().min(1), quote: draftQuoteSchema }))
+    .min(1),
+  default: z.strictObject({ result: z.string().min(1), quote: draftQuoteSchema }).optional(),
+  overrides: z
+    .array(
+      z.strictObject({
+        condition: z.string().min(1),
+        result: z.string().min(1),
+        quote: draftQuoteSchema,
+        placement: z.enum(['before', 'after']),
+        inferred: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
+  findings: draftFindingsSchema,
+});
+
+/** The rule tables that a state or the root applies. */
+const draftRuleTablesSchema = z.array(draftRuleTableSchema).optional();
+
 /** Where an element comes from: a passage copied verbatim from the prompt, which must occur in it exactly once. */
 const draftMetaSchema = z.strictObject({
   quote: z.string().min(1),
@@ -27,9 +55,12 @@ const draftMetaSchema = z.strictObject({
   findings: draftFindingsSchema,
 });
 
-/** An action; a gated action quotes the gate that it represents. */
+/** The meta of a state, which may also hold rule tables. */
+const draftStateMetaSchema = draftMetaSchema.extend({ ruleTables: draftRuleTablesSchema });
+
+/** An action; a gated action quotes the gate that it represents, and any other action may quote its passage. */
 const draftActionSchema = nlEntrySchema.extend({
-  meta: z.strictObject({ quote: z.string().min(1), gate: z.literal(true) }).optional(),
+  meta: z.strictObject({ quote: z.string().min(1), gate: z.literal(true).optional() }).optional(),
 });
 
 /** A transition whose `target` is `#` followed by the key of a state in the draft. */
@@ -57,7 +88,7 @@ export interface DraftState {
   always?: DraftTransition | DraftTransition[] | undefined;
   entry?: DraftAction[] | undefined;
   exit?: DraftAction[] | undefined;
-  meta: DraftMeta;
+  meta: DraftStateMeta;
 }
 
 export const draftStateSchema: z.ZodType<DraftState> = z.strictObject({
@@ -67,7 +98,7 @@ export const draftStateSchema: z.ZodType<DraftState> = z.strictObject({
   get states() {
     return z.record(z.string(), draftStateSchema).optional();
   },
-  meta: draftMetaSchema,
+  meta: draftStateMetaSchema,
 });
 
 /**
@@ -82,6 +113,7 @@ export const draftSchema = z.strictObject({
     unconverted: z.array(z.strictObject({ quote: z.string().min(1), reason: z.string().min(1) })),
     ambient: draftAmbientSchema,
     findings: draftFindingsSchema,
+    ruleTables: draftRuleTablesSchema,
   }),
 });
 
@@ -99,5 +131,7 @@ export type Draft = z.output<typeof draftSchema>;
 export type DraftAction = z.output<typeof draftActionSchema>;
 export type DraftFinding = NonNullable<z.output<typeof draftFindingsSchema>>[number];
 export type DraftMeta = z.output<typeof draftMetaSchema>;
+export type DraftRuleTable = z.output<typeof draftRuleTableSchema>;
+export type DraftStateMeta = z.output<typeof draftStateMetaSchema>;
 export type DraftTransition = z.output<typeof draftTransitionSchema>;
 export type OutOfScope = z.output<typeof outOfScopeSchema>['outOfScope'];

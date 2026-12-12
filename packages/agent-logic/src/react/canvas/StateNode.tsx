@@ -3,6 +3,13 @@ import { type CSSProperties, type ReactElement, type RefObject, useContext, useE
 
 import { MAX_ACTION_LINES, MAX_AMBIENT_LINES, MAX_CARD_ACTIONS, PREAMBLE_WIDTH } from '../../layout/card-limits.ts';
 import type { ActionDescription } from '../../layout/describe-config.ts';
+import {
+  describeMatchPolicy,
+  describeRuleRowTag,
+  formatRuleRow,
+  type RuleRowDescription,
+  type RuleTableDescription,
+} from '../../layout/describe-rule-tables.ts';
 import { PREAMBLE_COLUMN_GAP } from '../../layout/pack-preamble.ts';
 import type { StateFlowNode, StateNodeData } from '../../layout/to-flow-elements.ts';
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
@@ -51,6 +58,9 @@ export function StateNode({ data }: NodeProps<StateFlowNode>): ReactElement {
       <Preamble flowName={data.name} ambient={data.ambient} layout={data.preambleLayout} />
       {data.inferred ? <div className="state-node__inferred">inferred</div> : undefined}
       <ActionList heading="Does" actions={data.entry} />
+      {data.ruleTables.map((table) => (
+        <RuleSection key={table.path} table={table} />
+      ))}
       <ActionList heading="On exit" actions={data.exit} />
       <Handle type="source" position={Position.Bottom} isConnectable={false} className="state-node__handle" />
     </div>
@@ -84,6 +94,11 @@ function describeHiddenActions(hidden: ActionDescription[]): string {
   const gates = hidden.filter(({ gate }) => gate).length;
   if (gates === 0) return `${hidden.length} more`;
   return `${hidden.length} more, including ${gates} ${gates === 1 ? 'gate' : 'gates'}`;
+}
+
+/** Counts the rows of a rule table that a card leaves out. */
+function describeHiddenRows(count: number): string {
+  return `+${count} more ${count === 1 ? 'rule' : 'rules'}`;
 }
 
 /** Returns where a flow's name sits at a zoom; absent for a leaf. */
@@ -164,6 +179,45 @@ function Preamble({
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The tag that leads an override's row, followed by a space; absent for any other row. */
+function RuleRowTag({ row }: { row: RuleRowDescription }): ReactElement | undefined {
+  const tag = describeRuleRowTag(row);
+  if (tag === undefined) return undefined;
+  return (
+    <>
+      <span className="state-node__rule-tag">{tag}</span>{' '}
+    </>
+  );
+}
+
+/** A row of a rule table; an override is led by its tag. */
+function RuleRow({ row }: { row: RuleRowDescription }): ReactElement {
+  return (
+    <li className="state-node__rule" style={{ WebkitLineClamp: MAX_ACTION_LINES }}>
+      <RuleRowTag row={row} />
+      {formatRuleRow(row)}
+    </li>
+  );
+}
+
+/** A rule table's section: its heading, its match policy, its first rows, each clamped, and a count of the rest. */
+function RuleSection({ table: { match, rows } }: { table: RuleTableDescription }): ReactElement {
+  return (
+    <div className="state-node__actions state-node__rules">
+      <div className="state-node__actions-heading">Rules</div>
+      <div className="state-node__rule-policy">{describeMatchPolicy(match)}</div>
+      <ul>
+        {rows.slice(0, MAX_CARD_ACTIONS).map((row) => (
+          <RuleRow key={row.path} row={row} />
+        ))}
+      </ul>
+      {rows.length > MAX_CARD_ACTIONS ? (
+        <div className="state-node__more">{describeHiddenRows(rows.length - MAX_CARD_ACTIONS)}</div>
+      ) : undefined}
+    </div>
   );
 }
 

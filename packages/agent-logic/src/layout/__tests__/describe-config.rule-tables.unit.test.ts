@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
+import { buildRuleTable } from '../../test-utils/rule-table.ts';
+import { describeConfig, nameElement } from '../describe-config.ts';
+
+describe('describeConfig with rule tables', () => {
+  it('lists the overrides placed before the rules, the numbered rules, the overrides placed after them, then the default', () => {
+    const config = buildMinimalConfig();
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.ruleTables = [buildRuleTable()];
+
+    const [table] = describeConfig(config).states[1]?.ruleTables ?? [];
+
+    expect(table?.path).toBe('states.greeting.meta.ruleTables[0]');
+    expect(table?.match).toBe('first');
+    expect(table?.rows).toMatchObject([
+      { kind: 'override', result: 'mention it', inferred: false },
+      { kind: 'rule', number: 1, result: 'greet them by name' },
+      { kind: 'rule', number: 2, result: 'welcome them back' },
+      { kind: 'override', result: 'apologize', inferred: true },
+      { kind: 'default', result: 'say hello' },
+    ]);
+    expect(table?.rows[0]).toMatchObject({
+      path: 'states.greeting.meta.ruleTables[0].overrides[1]',
+      source: { start: 26, end: 37 },
+    });
+  });
+
+  it("lists a table's findings after its state's own, with the state as their element, and a root table's without one", () => {
+    const config = buildMinimalConfig();
+    const sources = [{ start: 0, end: 5 }];
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.findings = [{ kind: 'contradiction', sources, reason: 'state' }];
+    greeting.meta.ruleTables = [
+      { ...buildRuleTable(), findings: [{ kind: 'unhandled-case', sources, reason: 'table' }] },
+    ];
+    config.meta.ruleTables = [{ ...buildRuleTable(), findings: [{ kind: 'unhandled-case', sources, reason: 'root' }] }];
+
+    const { findings } = describeConfig(config);
+
+    expect(
+      findings.map(({ path, reason, element }) => [
+        path,
+        reason,
+        element === undefined ? undefined : nameElement(element),
+      ]),
+    ).toStrictEqual([
+      ['meta.ruleTables[0].findings[0]', 'root', undefined],
+      ['states.greeting.meta.findings[0]', 'state', 'greeting'],
+      ['states.greeting.meta.ruleTables[0].findings[0]', 'table', 'greeting'],
+    ]);
+  });
+});

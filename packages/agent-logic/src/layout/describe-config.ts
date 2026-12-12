@@ -8,6 +8,7 @@ import type {
 } from '../schema/agent-logic-schema.ts';
 import { listStates, listTransitions, type StateLike, type TransitionEntry } from '../schema/config-traversal.ts';
 import { formatPath } from '../schema/validate-config.ts';
+import { describeRuleTables, listRuleTableFindings, type RuleTableDescription } from './describe-rule-tables.ts';
 
 /** The key under which an eventless transition's trigger is recorded. */
 const ALWAYS_TRIGGER = 'always';
@@ -17,7 +18,7 @@ export interface ActionDescription {
   text: string;
   /** Whether the action represents a `<HARD-GATE>` of the prompt. */
   gate: boolean;
-  /** The passage of the gate that the action represents; absent for an action that is not a gate. */
+  /** The passage that the action quotes: its gate for a gated action; absent for an action without a quote. */
   source: Span | undefined;
 }
 
@@ -45,6 +46,8 @@ export interface StateDescription {
   isUnreachable: boolean;
   entry: ActionDescription[];
   exit: ActionDescription[];
+  /** The state's rule tables, in the order of its list. */
+  ruleTables: RuleTableDescription[];
   inferred: boolean;
   source: Span;
 }
@@ -118,7 +121,7 @@ export interface ConfigDescription {
   transitions: TransitionDescription[];
   /** Ambient instructions, grouped by container in the order of `states`, each group in span order. */
   ambient: AmbientDescription[];
-  /** Findings in the order of `states`, each state's own before those of its transitions, the root's first. */
+  /** Findings in the order of `states`, the root's first: each state's own, its rule tables', then its transitions'. */
   findings: FindingDescription[];
 }
 
@@ -172,12 +175,17 @@ export function describeConfig(config: AgentLogicConfig): ConfigDescription {
       isUnreachable: isOutermostUnentered(state.id, parentId, enteredIds),
       entry: describeActions(state.entry),
       exit: describeActions(state.exit),
+      ruleTables: describeRuleTables(state.meta.ruleTables, path),
       inferred: 'inferred' in state.meta && state.meta.inferred === true,
       source: state.meta.source,
     };
     states.push(stateDescription);
+    const findingElement = parentId === undefined ? undefined : stateDescription;
     findings.push(
-      ...describeFindings(state.meta.findings, path, parentId === undefined ? undefined : stateDescription),
+      ...describeFindings(state.meta.findings, [...path, 'meta', 'findings'], findingElement),
+      ...listRuleTableFindings(state.meta.ruleTables, path).flatMap(({ listPath, list }) =>
+        describeFindings(list, listPath, findingElement),
+      ),
     );
 
     ambient.push(...describeAmbient(path, state, nameState(state.id), config.meta.prompt));
@@ -204,7 +212,9 @@ export function describeConfig(config: AgentLogicConfig): ConfigDescription {
         source: transition.meta.source,
       };
       transitions.push(transitionDescription);
-      findings.push(...describeFindings(transition.meta.findings, fullPath, transitionDescription));
+      findings.push(
+        ...describeFindings(transition.meta.findings, [...fullPath, 'meta', 'findings'], transitionDescription),
+      );
     }
   }
 
@@ -299,15 +309,15 @@ function describeAmbient(
   }));
 }
 
-/** Describes the findings of an element, or of the root when `element` is absent, in the order of its list. */
+/** Describes a list of findings at a path, of an element or of the root when `element` is absent. */
 function describeFindings(
   findings: Finding[] | undefined,
-  path: PropertyKey[],
+  listPath: PropertyKey[],
   element: StateDescription | TransitionDescription | undefined,
 ): FindingDescription[] {
   return (findings ?? []).map(({ kind, sources, reason }, index) => ({
     kind,
-    path: formatPath([...path, 'meta', 'findings', index]),
+    path: formatPath([...listPath, index]),
     reason,
     sources,
     element,

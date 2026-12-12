@@ -10,6 +10,7 @@ import { buildBranchingConfig } from '../../../test-utils/branching-config.ts';
 import { BRANCHING_LAYOUT } from '../../../test-utils/branching-layout.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
 import { MINIMAL_LAYOUT } from '../../../test-utils/minimal-layout.ts';
+import { buildRuleTable } from '../../../test-utils/rule-table.ts';
 import { StateNode } from '../StateNode.tsx';
 import { readZoom } from '../test-utils/read-zoom.ts';
 import { renderCanvas } from '../test-utils/render-canvas.tsx';
@@ -120,6 +121,48 @@ describe(StateNode, () => {
 
     expect(greetingNode.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual(['one', 'two']);
     expect(greetingNode.getByText('2 more')).toBeInTheDocument();
+  });
+
+  it('shows a rule table under "Rules" with its policy, its first two rows in evaluation order, and a count of the rest', () => {
+    const config = buildMinimalConfig();
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks the greeting state');
+    greeting.entry = undefined;
+    greeting.meta.ruleTables = [buildRuleTable()];
+
+    renderMinimalCanvas(config);
+    const greetingNode = within(screen.getByRole('group', { name: /^State greeting/ }));
+
+    expect(greetingNode.getByText('Rules')).toHaveClass('state-node__actions-heading');
+    expect(greetingNode.getByText('First match wins')).toBeInTheDocument();
+    expect(greetingNode.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Override when it is a holiday → mention it',
+      '1. when the user is new → greet them by name',
+    ]);
+    expect(greetingNode.getByText('Override')).toHaveClass('state-node__rule-tag');
+    expect(greetingNode.getByText('+3 more rules')).toHaveClass('state-node__more');
+  });
+
+  it('shows the root\'s rule table in its body, with an override\'s inferred placement and the default as "Otherwise"', () => {
+    const config = buildMinimalConfig();
+    const table = buildRuleTable();
+    config.meta.ruleTables = [
+      { ...table, match: 'all', rules: table.rules.slice(0, 1), overrides: table.overrides?.slice(0, 1) },
+    ];
+    config.meta.ruleTables.push({ ...table, rules: table.rules.slice(1, 2), overrides: [] });
+
+    renderMinimalCanvas(config);
+    const root = within(screen.getByRole('group', { name: /^State agent/ }));
+
+    expect(root.getAllByText('Rules')).toHaveLength(2);
+    expect(root.getByText('All matches apply')).toBeInTheDocument();
+    expect(root.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      '1. when the user is new → greet them by name',
+      'Override, placement inferred when the user is upset → apologize',
+      '1. when the user returns → welcome them back',
+      'Otherwise → say hello',
+    ]);
+    expect(root.getByText('+1 more rule')).toBeInTheDocument();
   });
 
   it('marks a state that nothing enters with the "Unreachable" glyph', () => {

@@ -10,6 +10,13 @@ import {
   type StateDescription,
   type TransitionDescription,
 } from '../../layout/describe-config.ts';
+import {
+  describeMatchPolicy,
+  describeRuleRowTag,
+  formatRuleRow,
+  type RuleRowDescription,
+  type RuleTableDescription,
+} from '../../layout/describe-rule-tables.ts';
 import { GlossedLabel } from '../gloss/GlossedLabel.tsx';
 import type { LinkButtonProps } from '../slots.ts';
 
@@ -56,6 +63,7 @@ const FACTS = {
   exits: { label: 'Exits', gloss: 'Transitions out of this state' },
   flow: { label: 'Flow', gloss: 'The flow throughout which this instruction applies' },
   promptText: { label: 'Prompt text', gloss: 'The instruction as the prompt states it' },
+  rules: { label: 'Rules', gloss: 'The conditions that the agent checks in this state, and the result of each' },
   stateActions: { label: 'Actions', gloss: 'What the agent does on reaching this state' },
   transitionActions: { label: 'Actions', gloss: 'What the agent does on taking this transition' },
 } satisfies Record<string, FactLabel>;
@@ -174,6 +182,34 @@ function nameTrigger(transition: TransitionDescription): string {
   return transition.event ?? (transition.isFallback ? 'otherwise' : 'always');
 }
 
+/** The tag that leads an override's row, followed by a space; absent for any other row. */
+function RuleRowTag({ row }: { row: RuleRowDescription }): ReactElement | undefined {
+  const tag = describeRuleRowTag(row);
+  if (tag === undefined) return undefined;
+  return (
+    <>
+      <span className="statechart-inspector__rule-tag">{tag}</span>{' '}
+    </>
+  );
+}
+
+/** A rule table's match policy and every row in display order, each override led by its tag. */
+function RuleTableFact({ table: { match, rows } }: { table: RuleTableDescription }): ReactElement {
+  return (
+    <Fact fact={FACTS.rules}>
+      <span className="statechart-inspector__aside">{describeMatchPolicy(match)}</span>
+      <ul className="statechart-inspector__rules">
+        {rows.map((row) => (
+          <li key={row.path}>
+            <RuleRowTag row={row} />
+            {formatRuleRow(row)}
+          </li>
+        ))}
+      </ul>
+    </Fact>
+  );
+}
+
 /** The details of a selected state. */
 function StateDetails({ state, context }: { state: StateDescription; context: InspectorContext }): ReactElement {
   const { description } = context;
@@ -187,6 +223,9 @@ function StateDetails({ state, context }: { state: StateDescription; context: In
     <Details heading={state.name}>
       <KindList kinds={listStateKinds(state)} />
       {state.entry.length > 0 ? <ActionList fact={FACTS.stateActions} actions={state.entry} /> : undefined}
+      {state.ruleTables.map((table) => (
+        <RuleTableFact key={table.path} table={table} />
+      ))}
       {state.exit.length > 0 ? <ActionList fact={FACTS.exitActions} actions={state.exit} /> : undefined}
       {exits.length > 0 ? (
         <Fact fact={FACTS.exits}>

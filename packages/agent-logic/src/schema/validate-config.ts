@@ -6,6 +6,7 @@ import {
   agentLogicConfigSchema,
   type ConversionRecord,
   type Finding,
+  type RuleTable,
   type Span,
 } from './agent-logic-schema.ts';
 import { listStates, listTransitions, type StateEntry, type StateLike } from './config-traversal.ts';
@@ -52,7 +53,7 @@ function describeIssue(issue: core.$ZodIssue): string {
   return `${issue.message}.`;
 }
 
-/** Checks that the span of each gated action lies in the prompt. */
+/** Checks that the span of each action that quotes the prompt lies in the prompt. */
 function checkActionSpans(
   actions: Action[] | undefined,
   promptLength: number,
@@ -120,12 +121,12 @@ function checkFindings(
   findings: Finding[] | undefined,
   isElementInferred: boolean,
   promptLength: number,
-  path: PropertyKey[],
+  findingsPath: PropertyKey[],
   problems: Problem[],
 ): void {
   if (findings === undefined) return;
   for (const [index, finding] of findings.entries()) {
-    const findingPath = [...path, 'meta', 'findings', index];
+    const findingPath = [...findingsPath, index];
     for (const [sourceIndex, span] of finding.sources.entries()) {
       checkSpan(span, promptLength, [...findingPath, 'sources', sourceIndex], problems);
     }
@@ -154,6 +155,35 @@ function checkInitial(path: PropertyKey[], state: StateLike, problems: Problem[]
           ? `"initial" names "${state.initial}", but the state has no children. Remove "initial".`
           : `"initial" names "${state.initial}", which is not a child state. Name one of: ${childKeys.join(', ')}.`,
     });
+  }
+}
+
+/**
+ * Checks that every span of each rule table lies in the prompt; a table counts as inferred for its findings when one of
+ * its overrides has an inferred placement.
+ */
+function checkRuleTables(
+  ruleTables: RuleTable[] | undefined,
+  promptLength: number,
+  path: PropertyKey[],
+  problems: Problem[],
+): void {
+  const tables = (ruleTables ?? []).entries();
+  for (const [tableIndex, table] of tables) {
+    const tablePath = [...path, 'meta', 'ruleTables', tableIndex];
+    checkSpan(table.source, promptLength, [...tablePath, 'source'], problems);
+    for (const [index, rule] of table.rules.entries()) {
+      checkSpan(rule.source, promptLength, [...tablePath, 'rules', index, 'source'], problems);
+    }
+    if (table.default !== undefined) {
+      checkSpan(table.default.source, promptLength, [...tablePath, 'default', 'source'], problems);
+    }
+    const overrides = table.overrides ?? [];
+    for (const [index, override] of overrides.entries()) {
+      checkSpan(override.source, promptLength, [...tablePath, 'overrides', index, 'source'], problems);
+    }
+    const hasInferredOverride = overrides.some((override) => override.inferred === true);
+    checkFindings(table.findings, hasInferredOverride, promptLength, [...tablePath, 'findings'], problems);
   }
 }
 
@@ -212,7 +242,8 @@ function findSemanticProblems(config: AgentLogicConfig): Problem[] {
 
   for (const { path, state } of states) {
     checkSpan(state.meta.source, promptLength, [...path, 'meta', 'source'], problems);
-    checkFindings(state.meta.findings, isInferred(state.meta), promptLength, path, problems);
+    checkFindings(state.meta.findings, isInferred(state.meta), promptLength, [...path, 'meta', 'findings'], problems);
+    checkRuleTables(state.meta.ruleTables, promptLength, path, problems);
     checkActionSpans(state.entry, promptLength, [...path, 'entry'], problems);
     checkActionSpans(state.exit, promptLength, [...path, 'exit'], problems);
     checkInitial(path, state, problems);
@@ -235,7 +266,13 @@ function findSemanticProblems(config: AgentLogicConfig): Problem[] {
     for (const { path: transitionPath, transition } of transitions) {
       const fullPath = [...path, ...transitionPath];
       checkSpan(transition.meta.source, promptLength, [...fullPath, 'meta', 'source'], problems);
-      checkFindings(transition.meta.findings, isInferred(transition.meta), promptLength, fullPath, problems);
+      checkFindings(
+        transition.meta.findings,
+        isInferred(transition.meta),
+        promptLength,
+        [...fullPath, 'meta', 'findings'],
+        problems,
+      );
       checkActionSpans(transition.actions, promptLength, [...fullPath, 'actions'], problems);
       if (transition.target === undefined || ids.has(transition.target.slice(1))) continue;
       const nearestId = findNearestId(transition.target.slice(1), ids);

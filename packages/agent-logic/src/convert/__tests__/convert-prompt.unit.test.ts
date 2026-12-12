@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { AgentLogicConfig, Finding } from '../../schema/agent-logic-schema.ts';
 import { validateConfig } from '../../schema/validate-config.ts';
 import { convertPrompt, deriveRootId } from '../convert-prompt.ts';
 
@@ -17,6 +18,17 @@ const DRAFT = {
   },
   meta: { unconverted: [] },
 };
+
+/** A first-match rule table over `PROMPT` with one rule, and neither a default nor overrides. */
+const RULE_TABLE = {
+  quote: 'Greet the user',
+  match: 'first',
+  rules: [{ condition: 'the user is waiting', result: 'wait', quote: 'then wait' }],
+};
+
+const INFERRED_OVERRIDE = { condition: 'the user replies', result: 'finish', placement: 'after', inferred: true };
+
+const STATED_OVERRIDE = { condition: 'the user replies', result: 'finish', placement: 'before' };
 
 describe(convertPrompt, () => {
   it('returns a normalized, valid config and its file text', () => {
@@ -120,6 +132,37 @@ describe(convertPrompt, () => {
     expect('problems' in result && result.problems.map((problem) => problem.path)).toContain(path);
   });
 
+  it('adds a finding for a rule table without a default and for each override whose placement is inferred', () => {
+    const table = {
+      ...RULE_TABLE,
+      overrides: [
+        { ...INFERRED_OVERRIDE, quote: 'When the user' },
+        { ...INFERRED_OVERRIDE, quote: 'replies, finish' },
+        { ...STATED_OVERRIDE, quote: 'the user replies' },
+      ],
+    };
+
+    const result = convertPrompt(PROMPT, JSON.stringify(buildDraftWithRuleTable(table)), 'greeter.md');
+
+    expect(result.ok && readRuleTableFindings(result.config)).toStrictEqual([
+      { kind: 'unhandled-case', sources: [locateQuote('Greet the user')], reason: expect.any(String) },
+      { kind: 'inferred-resolution', sources: [locateQuote('When the user')], reason: expect.any(String) },
+      { kind: 'inferred-resolution', sources: [locateQuote('replies, finish')], reason: expect.any(String) },
+    ]);
+  });
+
+  it('adds no finding for a rule table with a default and a stated override', () => {
+    const table = {
+      ...RULE_TABLE,
+      default: { result: 'reply', quote: 'for a reply' },
+      overrides: [{ ...STATED_OVERRIDE, quote: 'When the user' }],
+    };
+
+    const result = convertPrompt(PROMPT, JSON.stringify(buildDraftWithRuleTable(table)), 'greeter.md');
+
+    expect(result.ok && readRuleTableFindings(result.config)).toBeUndefined();
+  });
+
   it('returns the verdict of an out-of-scope draft', () => {
     const result = convertPrompt(
       PROMPT,
@@ -156,3 +199,27 @@ describe(deriveRootId, () => {
     expect(deriveRootId(fileName)).toBe(id);
   });
 });
+
+// region | Helpers
+/** Builds the draft with the rule table on its greeting state. */
+function buildDraftWithRuleTable(table: object): object {
+  return {
+    ...DRAFT,
+    states: {
+      ...DRAFT.states,
+      greeting: { ...DRAFT.states.greeting, meta: { ...DRAFT.states.greeting.meta, ruleTables: [table] } },
+    },
+  };
+}
+
+/** Returns the span of a quote's first occurrence in `PROMPT`. */
+function locateQuote(quote: string): { start: number; end: number } {
+  const start = PROMPT.indexOf(quote);
+  return { start, end: start + quote.length };
+}
+
+/** Returns the findings of the greeting state's rule table, which normalization keys by its quote's first words. */
+function readRuleTableFindings(config: AgentLogicConfig): Finding[] | undefined {
+  return config.states['greet_the_user_then']?.meta.ruleTables?.[0]?.findings;
+}
+// endregion | Helpers
