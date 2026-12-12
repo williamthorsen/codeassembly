@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.24.0 — 2026-12-12
+
+### 🎉 Features
+
+- Adds the rule table to the `codeassembly-agent-logic` config schema under a state's or the root's `meta.ruleTables`, with a `match` policy of `first` or `all`, its rules in evaluation order, an optional default, and overrides placed before or after the rules, and states in `agent-logic rules` when a prompt's conditions form a table rather than actions or guards. (#2387)
+- Makes the `convert` script record an `unhandled-case` finding on each rule table without a default and an `inferred-resolution` finding on each override whose placement the prompt does not state. (#2387)
+- Shows each rule table on its state's card as a "Rules" section, with the match policy, the first two rows in evaluation order, an override tagged "Override" or "Override, placement inferred", the default as "Otherwise", and a count of the remaining rows, and lists every row in the inspector. (#2387)
+- Lets any action quote the passage that it paraphrases, so that the chart records the prompt's own words beside a paraphrase that resolves an ambiguity, and makes `gate` optional in an action's `meta`. (#2387)
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `check-coverage` read a pipe table without leading pipes, such as `Field | Meaning` over `--- | ---`, as one paragraph, which hid an uncovered body row; the command now reports each body row on its own, and the prompt pane marks the header and separator rows of such a table. (#2388)
+
+### ♻️ Refactoring
+
+- Moves `EdgeDragPan`, its drag threshold, and its `stopClick` helper from `StatechartCanvas.tsx` into `EdgeDragPan.tsx`, which brings `StatechartCanvas.tsx` within the `max-lines` limit. (#2383)
+
+### 🧪 Tests
+
+- Replaces the literal `1.6000000238418579` in `zoom-levels.unit.test.ts` with `Math.fround(1.6)`, which passes the numeric-separators lint rule and shows that the value is the float32 rounding of 1.6. (#2383)
+
 ## 0.23.0 — 2026-12-10
 
 ### 🎉 Features
