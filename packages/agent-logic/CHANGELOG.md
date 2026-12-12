@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.25.0 — 2026-12-12
+
+### 🎉 Features
+
+- Adds each simple state's name to its box at the `shapes` detail level of `StatechartCanvas`, drawn at a fixed 12px screen size on one line that ends in an ellipsis when cut, and drawn as a bar of the name's length when the box is too small on screen to show about four characters. (#2390)
+
+### 📦 Dependencies
+
+- Upgrades pnpm to 12.29.0, `@williamthorsen/nmr` to 2.6.1, `@xyflow/react` to 13.1.0, and `@types/node`, srvx, `@testing-library/user-event`, and `eslint-plugin-jest-dom` to their latest patch releases, and makes the Cmd+wheel zoom test in `StatechartCanvas.unit.test.tsx` set `metaKey` on both its key and wheel events, which `@xyflow/react` 13.1.0 needs in order to keep the zoom key held. (#2392)
+
 ## 0.24.0 — 2026-12-12
 
 ### 🎉 Features
