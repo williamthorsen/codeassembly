@@ -17,7 +17,7 @@ export interface ActionDescription {
   text: string;
   /** Whether the action represents a `<HARD-GATE>` of the prompt. */
   gate: boolean;
-  /** The passage of the gate that the action represents; absent for an action that is not a gate. */
+  /** The passage that the action quotes: its gate for a gated action; absent for an action without a quote. */
   source: Span | undefined;
 }
 

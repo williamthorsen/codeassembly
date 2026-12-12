@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
-import type { Finding } from '../agent-logic-schema.ts';
+import type { Finding, RuleOverride, RuleTable } from '../agent-logic-schema.ts';
 import { formatPath, validateConfig } from '../validate-config.ts';
 
 type Config = ReturnType<typeof buildMinimalConfig>;
@@ -249,6 +249,76 @@ describe(validateConfig, () => {
     expect(result.ok ? [] : result.problems.map((problem) => problem.path)).toStrictEqual([path]);
   });
 
+  it('accepts a rule table on a leaf state, on a compound state, and on the root', () => {
+    const config = buildMinimalConfig();
+    config.meta.ruleTables = [buildRuleTable()];
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.initial = 'inner';
+    greeting.states = {
+      inner: { id: 'inner', meta: { source: { start: 0, end: 1 }, ruleTables: [buildRuleTable()] } },
+    };
+    greeting.meta.ruleTables = [buildRuleTable()];
+
+    expect(validateConfig(config)).toStrictEqual({ ok: true, config });
+  });
+
+  it('rejects a rule table on a transition', () => {
+    expectProblemAt(
+      setIn(
+        buildMinimalConfig(),
+        ['states', 'greeting', 'on', 'user.replied', 'meta', 'ruleTables'],
+        [buildRuleTable()],
+      ),
+      '["user.replied"].meta',
+    );
+  });
+
+  it.each<[member: string, path: string[]]>([
+    ['the table', ['source']],
+    ['a rule', ['rules', '0', 'source']],
+    ['the default', ['default', 'source']],
+    ['an override', ['overrides', '0', 'source']],
+    ['a finding', ['findings', '0', 'sources', '0']],
+  ])('when the span of %s ends past the prompt, reports it at its path', (_member, memberPath) => {
+    const config = buildMinimalConfig();
+    config.meta.ruleTables = [buildRuleTable()];
+
+    const result = validateConfig(setIn(config, ['meta', 'ruleTables', '0', ...memberPath], { start: 0, end: 999 }));
+
+    expect(result.ok ? [] : result.problems.map(({ path }) => path)).toStrictEqual([
+      formatPath(['meta', 'ruleTables', 0, ...memberPath.map((key) => (/^\d+$/.test(key) ? Number(key) : key))]),
+    ]);
+  });
+
+  it.each<[condition: string, inferred: true | undefined, paths: string[]]>([
+    ['has an override whose placement is inferred, accepts it', true, []],
+    [
+      'lacks an override whose placement is inferred, reports its kind',
+      undefined,
+      ['meta.ruleTables[0].findings[0].kind'],
+    ],
+  ])('when a rule table with an inferred-resolution finding %s', (_condition, inferred, paths) => {
+    const config = buildMinimalConfig();
+    const table = buildRuleTable();
+    table.overrides = [{ ...buildOverride(), ...(inferred && { inferred }) }];
+    table.findings = [{ kind: 'inferred-resolution', sources: [{ start: 40, end: 50 }], reason: 'x' }];
+    config.meta.ruleTables = [table];
+
+    const result = validateConfig(config);
+
+    expect(result.ok ? [] : result.problems.map(({ path }) => path)).toStrictEqual(paths);
+  });
+
+  it('accepts an action that quotes its passage without a gate', () => {
+    const config = buildMinimalConfig();
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.entry = [{ type: 'nl', params: { text: 'greet the user' }, meta: { source: { start: 0, end: 14 } } }];
+
+    expect(validateConfig(config)).toStrictEqual({ ok: true, config });
+  });
+
   it('accepts an inferred-resolution finding on an inferred element', () => {
     const config = buildMinimalConfig();
     const { greeting } = config.states;
@@ -267,6 +337,23 @@ describe(formatPath, () => {
 });
 
 // region | Helpers
+/** Builds an override of the minimal prompt's reply, placed after the rules. */
+function buildOverride(): RuleOverride {
+  return { condition: 'the user replies', result: 'finish', source: { start: 39, end: 60 }, placement: 'after' };
+}
+
+/** Builds a first-match rule table over the minimal prompt, with a member of each kind. */
+function buildRuleTable(): RuleTable {
+  return {
+    source: { start: 0, end: 38 },
+    match: 'first',
+    rules: [{ condition: 'the user is new', result: 'greet the user', source: { start: 0, end: 14 } }],
+    default: { result: 'finish', source: { start: 62, end: 68 } },
+    overrides: [buildOverride()],
+    findings: [{ kind: 'contradiction', sources: [{ start: 0, end: 5 }], reason: 'x' }],
+  };
+}
+
 function expectProblemAt(value: unknown, pathFragment: string): void {
   const result = validateConfig(value);
 

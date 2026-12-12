@@ -121,6 +121,13 @@
             "$ref": "#/$defs/Finding"
           }
         },
+        "ruleTables": {
+          "description": "The rule tables that the state applies, in the order that the prompt states them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleTable"
+          }
+        },
         "conversion": {
           "$ref": "#/$defs/Conversion"
         }
@@ -222,13 +229,13 @@
               "$ref": "#/$defs/Span"
             },
             "gate": {
+              "description": "Present when the passage is the body of a `<HARD-GATE>`, an absolute instruction, in the prompt.",
               "type": "boolean",
               "const": true
             }
           },
           "required": [
-            "source",
-            "gate"
+            "source"
           ],
           "additionalProperties": false
         }
@@ -467,10 +474,138 @@
           "description": "The name that the viewer shows for the state, written as words. Absent, the viewer shows the id.",
           "type": "string",
           "minLength": 1
+        },
+        "ruleTables": {
+          "description": "The rule tables that the state applies, in the order that the prompt states them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleTable"
+          }
         }
       },
       "required": [
         "source"
+      ],
+      "additionalProperties": false
+    },
+    "RuleTable": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Span"
+        },
+        "match": {
+          "type": "string",
+          "enum": [
+            "first",
+            "all"
+          ],
+          "description": "`first` when the first rule that matches decides; `all` when every rule that matches applies."
+        },
+        "rules": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "description": "The rules in evaluation order."
+        },
+        "default": {
+          "$ref": "#/$defs/RuleDefault"
+        },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuleOverride"
+          }
+        },
+        "findings": {
+          "description": "The converter's judgment of flaws in the prompt that concern this element, or the prompt as a whole on the root. An `inferred-resolution` finding sits on the inferred element that it explains.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          }
+        }
+      },
+      "required": [
+        "source",
+        "match",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "Rule": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "condition",
+        "result",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "RuleDefault": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "result",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "RuleOverride": {
+      "type": "object",
+      "properties": {
+        "condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/Span"
+        },
+        "placement": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ],
+          "description": "Whether the override applies before or after the ordered rules."
+        },
+        "inferred": {
+          "description": "Present when the prompt does not state the placement.",
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "condition",
+        "result",
+        "source",
+        "placement"
       ],
       "additionalProperties": false
     },
