@@ -339,7 +339,9 @@ describe('resolveQuotes with rule tables', () => {
     }
   });
 
-  it.each<[member: string, edit: (table: DraftRuleTable) => void, path: string]>([
+  type MemberCase = [member: string, edit: (table: DraftRuleTable) => void, path: string];
+
+  it.each<MemberCase>([
     ['the table', (table) => (table.quote = 'Be friendly.'), 'states.greeting.meta.ruleTables[0].quote'],
     [
       'a rule',
