@@ -15,12 +15,7 @@ import type { StateFlowNode, StateNodeData } from '../../layout/to-flow-elements
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
 import { DetailLevelContext } from './DetailLevelContext.ts';
 import { FinalGlyph, InitialMark, NoExitGlyph, UnreachableGlyph, WaitGlyph } from './marks.tsx';
-import { canFitBoxName, type FlowNamePlacement, placeFlowNames } from './zoom-levels.ts';
-
-// The card's inline padding and its glyphs' size and gap, in canvas units, as `styles.css` draws them.
-const CARD_PADDING_INLINE = 12;
-const GLYPH_SIZE = 16;
-const GLYPH_GAP = 4;
+import { canFitBoxName, type FlowNamePlacement, measureGlyphRoom, placeFlowNames } from './zoom-levels.ts';
 
 /** A state on the canvas: a container named above its top edge for a compound state, a titled card for any other, each with its kind's marks. */
 export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): ReactElement {
@@ -257,15 +252,6 @@ function RuleSection({ table: { match, rows } }: { table: RuleTableDescription }
       ) : undefined}
     </div>
   );
-}
-
-/**
- * Returns the width, in canvas units, that a card's glyphs take at its right edge: the card's padding, the glyphs, and
- * a gap before them; none without glyphs.
- */
-function measureGlyphRoom(glyphCount: number): number {
-  if (glyphCount === 0) return 0;
-  return CARD_PADDING_INLINE + glyphCount * GLYPH_SIZE + (glyphCount - 1) * GLYPH_GAP + GLYPH_GAP;
 }
 
 /** Reports whether the pointer is over, or keyboard focus is on, the canvas node that contains an element. */

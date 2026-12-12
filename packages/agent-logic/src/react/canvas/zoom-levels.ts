@@ -46,10 +46,15 @@ export function findDetailLevel(zoom: number): DetailLevel {
 
 // The screen metrics of a box's name in `styles.css`, which holds it at a fixed screen size: its line, its padding, and
 // the narrowest text worth drawing, about four characters and the ellipsis.
-const BOX_NAME_LINE_HEIGHT = 14;
-const BOX_NAME_PADDING_BLOCK = 2;
-const BOX_NAME_PADDING_INLINE = 4;
+export const BOX_NAME_LINE_HEIGHT = 14;
+export const BOX_NAME_PADDING_BLOCK = 2;
+export const BOX_NAME_PADDING_INLINE = 4;
 const BOX_NAME_MIN_TEXT_WIDTH = 40;
+
+// A card's inline padding and its glyphs' size and gap, in canvas units, as `styles.css` draws them.
+export const CARD_PADDING_INLINE = 12;
+export const GLYPH_SIZE = 16;
+export const GLYPH_GAP = 4;
 
 /**
  * Reports whether a box's name fits inside the box at a zoom: whether the box's screen height holds a line of the name
@@ -62,12 +67,21 @@ export function canFitBoxName(box: { width: number; height: number }, glyphRoom:
   return fitsHeight && fitsWidth;
 }
 
+/**
+ * Returns the width, in canvas units, that a card's glyphs take at its right edge: the card's padding, the glyphs, and a
+ * gap before them; none without glyphs.
+ */
+export function measureGlyphRoom(glyphCount: number): number {
+  if (glyphCount === 0) return 0;
+  return CARD_PADDING_INLINE + glyphCount * GLYPH_SIZE + (glyphCount - 1) * GLYPH_GAP + GLYPH_GAP;
+}
+
 /** The screen height of a flow's name, its padding included, which `styles.css` holds at every zoom. */
 export const FLOW_NAME_HEIGHT = 24;
 
 // The flow name's average character width and maximum width in `styles.css`, at its fixed screen size.
 const FLOW_NAME_CHARACTER_WIDTH = 7.5;
-const FLOW_NAME_MAX_WIDTH = 360;
+export const FLOW_NAME_MAX_WIDTH = 360;
 const FLOW_NAME_GAP = 12;
 
 /** Estimates the screen width of a flow's name. */

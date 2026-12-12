@@ -5,6 +5,16 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  BOX_NAME_LINE_HEIGHT,
+  BOX_NAME_PADDING_BLOCK,
+  BOX_NAME_PADDING_INLINE,
+  CARD_PADDING_INLINE,
+  FLOW_NAME_HEIGHT,
+  FLOW_NAME_MAX_WIDTH,
+  GLYPH_GAP,
+  GLYPH_SIZE,
+} from '../canvas/zoom-levels.ts';
+import {
   composite,
   measureContrast,
   readDeclarations,
@@ -279,6 +289,25 @@ describe('styles.css', () => {
     expect(style.getPropertyValue('transform')).toBe('scale(calc(1 / 0.5))');
     expect(style.getPropertyValue('white-space')).toBe('nowrap');
     expect(style.getPropertyValue('text-overflow')).toBe('ellipsis');
+  });
+
+  it('draws the names and the glyphs at the metrics from which the canvas places them', () => {
+    const boxName = readCanvasElementStyle('state-node__box-name', '');
+    const flowName = readCanvasElementStyle('state-node__flow-name', '');
+
+    expect(boxName.getPropertyValue('line-height')).toBe(`${BOX_NAME_LINE_HEIGHT}px`);
+    expect(boxName.getPropertyValue('padding-top')).toBe(`${BOX_NAME_PADDING_BLOCK}px`);
+    expect(boxName.getPropertyValue('padding-bottom')).toBe(`${BOX_NAME_PADDING_BLOCK}px`);
+    expect(boxName.getPropertyValue('padding-left')).toBe(`${BOX_NAME_PADDING_INLINE}px`);
+    expect(boxName.getPropertyValue('padding-right')).toBe(`${BOX_NAME_PADDING_INLINE}px`);
+    expect(readCanvasElementStyle('state-node', '').getPropertyValue('padding-right')).toBe(`${CARD_PADDING_INLINE}px`);
+    expect(readCanvasElementStyle('state-node__glyphs', '').getPropertyValue('gap')).toBe(`${GLYPH_GAP}px`);
+    expect(readCanvasElementStyle('mark-glyph', '').getPropertyValue('inline-size')).toBe(`${GLYPH_SIZE}px`);
+    expect(
+      Number.parseFloat(flowName.getPropertyValue('line-height')) +
+        Number.parseFloat(flowName.getPropertyValue('padding-block-end')),
+    ).toBe(FLOW_NAME_HEIGHT);
+    expect(flowName.getPropertyValue('max-inline-size')).toBe(`${FLOW_NAME_MAX_WIDTH}px`);
   });
 
   it("greeks a box's name as a bar at canvas size", () => {

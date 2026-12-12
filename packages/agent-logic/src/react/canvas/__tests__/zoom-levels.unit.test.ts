@@ -10,6 +10,7 @@ import {
   FLOW_NAME_HEIGHT,
   type FlowNamePlacement,
   LARGE_TEXT_MIN_ZOOM,
+  measureGlyphRoom,
   placeFlowNames,
   READING_ZOOM,
   SMALL_TEXT_MIN_ZOOM,
@@ -129,6 +130,14 @@ describe(canFitBoxName, () => {
     // 60 units are left beside the glyphs, which hold the 40px text and 4px on each side from 0.8.
     expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.8)).toBe(true);
     expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.79)).toBe(false);
+  });
+});
+
+describe(measureGlyphRoom, () => {
+  it("reserves the card's padding, each glyph, and a gap between and before them", () => {
+    expect(measureGlyphRoom(0)).toBe(0);
+    expect(measureGlyphRoom(1)).toBe(12 + 16 + 4);
+    expect(measureGlyphRoom(2)).toBe(12 + 2 * 16 + 4 + 4);
   });
 });
 
