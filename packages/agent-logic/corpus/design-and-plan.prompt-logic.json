@@ -5,56 +5,97 @@
     "resolve_the_task_source": {
       "id": "resolve_the_task_source",
       "always": {
-        "target": "#determine_whether_the_ticket",
+        "target": "#assess_relevancy",
         "meta": {
           "source": {
-            "start": 4636,
-            "end": 4652
-          },
-          "inferred": true
+            "start": 4656,
+            "end": 4738
+          }
         }
       },
       "entry": [
         {
           "type": "nl",
           "params": {
-            "text": "announce at start: \"Using design-and-plan to explore requirements and produce a ticket + implementation plan.\""
+            "text": "announce \"Using design-and-plan to explore requirements and produce a ticket + implementation plan.\""
+          },
+          "meta": {
+            "source": {
+              "start": 471,
+              "end": 560
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "resolve the task source (an issue URL, a shorthand reference, a file path, or a description of what to build) using the ticket source resolution table"
+            "text": "resolve the task source using the ticket source resolution table"
+          },
+          "meta": {
+            "source": {
+              "start": 3477,
+              "end": 3513
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "request the `updatedAt` field for use in the relevancy check"
+          },
+          "meta": {
+            "source": {
+              "start": 3604,
+              "end": 3665
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "store the resolved metadata for use in the relevancy check and Phase 5's optional remote update"
+          },
+          "meta": {
+            "source": {
+              "start": 3666,
+              "end": 3762
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the source resolves to a URL, persist it to the branch manifest per Stored ticket URL so that a later session does not need a ticket argument"
+            "text": "when the source resolves to a URL, persist it to the branch manifest per Stored ticket URL"
+          },
+          "meta": {
+            "source": {
+              "start": 3763,
+              "end": 3831
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "report the ticket's open blockers per Open blockers, whether or not the relevancy check runs, and continue: a blocker does not stop design"
+            "text": "report the ticket's open blockers per Open blockers, whether or not the relevancy check runs, and continue, because a blocker does not stop design"
+          },
+          "meta": {
+            "source": {
+              "start": 4019,
+              "end": 4072
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "check the branch per branch currency before exploring the codebase, reading `branch_name` and `default_branch` from the manifest that the derive-session-context script emits, and passing the paths that the ticket names"
+            "text": "before exploring the codebase, check the branch per branch currency, reading `branch_name` and `default_branch` from the manifest that derive-session-context emits and passing the paths that the ticket names"
+          },
+          "meta": {
+            "source": {
+              "start": 4263,
+              "end": 4301
+            }
           }
         }
       ],
@@ -66,8 +107,8 @@
         "name": "Resolve the task source"
       }
     },
-    "determine_whether_the_ticket": {
-      "id": "determine_whether_the_ticket",
+    "assess_relevancy": {
+      "id": "assess_relevancy",
       "always": [
         {
           "target": "#invoke_the_assess_ticket",
@@ -88,7 +129,7 @@
           "meta": {
             "source": {
               "start": 4786,
-              "end": 4882
+              "end": 4816
             }
           }
         },
@@ -103,7 +144,7 @@
           "meta": {
             "source": {
               "start": 4888,
-              "end": 4953
+              "end": 4917
             }
           }
         },
@@ -118,7 +159,7 @@
           "meta": {
             "source": {
               "start": 5664,
-              "end": 5804
+              "end": 5729
             }
           }
         },
@@ -133,7 +174,7 @@
           "meta": {
             "source": {
               "start": 5312,
-              "end": 5447
+              "end": 5420
             }
           }
         },
@@ -151,27 +192,55 @@
         {
           "type": "nl",
           "params": {
-            "text": "when neither override argument was passed and the task source is a remote ticket with a last-updated date, evaluate the heuristic"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "retrieve the ticket's last-updated date from the resolved metadata, such as GitHub's `updatedAt` field"
+            "text": "when neither override argument was passed and the source is a remote ticket, retrieve the ticket's last-updated date from the resolved metadata"
+          },
+          "meta": {
+            "source": {
+              "start": 5111,
+              "end": 5177
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "count the commits since that date with `git rev-list --count --after=\"{last-updated date}\" HEAD`"
+          },
+          "meta": {
+            "source": {
+              "start": 5217,
+              "end": 5246
+            }
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 4656,
-          "end": 4738
+          "start": 4636,
+          "end": 4652
         },
+        "findings": [
+          {
+            "kind": "unhandled-case",
+            "sources": [
+              {
+                "start": 4742,
+                "end": 4776
+              }
+            ],
+            "reason": "The prompt does not say which override wins when both `--check-staleness` and `--skip-staleness` are passed."
+          },
+          {
+            "kind": "unhandled-case",
+            "sources": [
+              {
+                "start": 5025,
+                "end": 5104
+              }
+            ],
+            "reason": "The prompt does not say whether to run the relevancy check for a remote ticket whose metadata lacks a last-updated date."
+          }
+        ],
         "name": "Assess relevancy"
       }
     },
@@ -192,7 +261,7 @@
           "meta": {
             "source": {
               "start": 5618,
-              "end": 5659
+              "end": 5658
             }
           }
         }
@@ -201,7 +270,7 @@
         {
           "type": "nl",
           "params": {
-            "text": "prompt the user: \"This ticket may be out of date ({N} commits since the last update on {date}). Would you like me to check for staleness and relevancy?\""
+            "text": "ask the user: \"This ticket may be out of date ({N} commits since the last update on {date}). Would you like me to check for staleness and relevancy?\""
           }
         }
       ],
@@ -215,54 +284,62 @@
     },
     "invoke_the_assess_ticket": {
       "id": "invoke_the_assess_ticket",
-      "on": {
-        "skill.returns_drift_verdict": [
-          {
-            "target": "#check_relevant_files_docs",
-            "guard": {
-              "type": "nl",
-              "params": {
-                "text": "the drift verdict is 🟢 `none`"
-              }
-            },
-            "actions": [
-              {
-                "type": "nl",
-                "params": {
-                  "text": "continue silently into Phase 2"
-                }
-              }
-            ],
-            "meta": {
-              "source": {
-                "start": 6028,
-                "end": 6070
-              }
+      "always": [
+        {
+          "target": "#check_relevant_files_docs",
+          "guard": {
+            "type": "nl",
+            "params": {
+              "text": "the drift verdict is `none`"
             }
           },
-          {
-            "target": "#present_the_assessment_findings",
-            "meta": {
-              "source": {
-                "start": 6073,
-                "end": 6100
-              }
+          "meta": {
+            "source": {
+              "start": 6031,
+              "end": 6070
             }
           }
-        ]
-      },
+        },
+        {
+          "target": "#present_the_assessment_findings",
+          "guard": {
+            "type": "nl",
+            "params": {
+              "text": "the drift verdict is `partial` or `severe`"
+            }
+          },
+          "meta": {
+            "source": {
+              "start": 6076,
+              "end": 6100
+            }
+          }
+        }
+      ],
       "entry": [
         {
           "type": "nl",
           "params": {
             "text": "invoke the `/assess-ticket` skill with the resolved ticket source and mode `drift`"
           }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "interpret the drift verdict"
+          },
+          "meta": {
+            "source": {
+              "start": 5996,
+              "end": 6023
+            }
+          }
         }
       ],
       "meta": {
         "source": {
           "start": 5890,
-          "end": 5973
+          "end": 5972
         },
         "name": "Run the relevancy check"
       }
@@ -270,13 +347,13 @@
     "present_the_assessment_findings": {
       "id": "present_the_assessment_findings",
       "on": {
-        "user.adjusts_scope": {
+        "user.chooses_to_adjust_the_scope": {
           "target": "#check_relevant_files_docs",
           "actions": [
             {
               "type": "nl",
               "params": {
-                "text": "adjust the scope of the task"
+                "text": "adjust the scope as the user directs"
               }
             }
           ],
@@ -285,10 +362,22 @@
               "start": 6177,
               "end": 6193
             },
-            "inferred": true
+            "inferred": true,
+            "findings": [
+              {
+                "kind": "inferred-resolution",
+                "sources": [
+                  {
+                    "start": 6147,
+                    "end": 6203
+                  }
+                ],
+                "reason": "The prompt does not say where adjusting the scope leads: it could continue into Phase 2 with the adjusted scope or return to the relevancy check, and the chart continues into Phase 2 because that is where proceeding leads."
+              }
+            ]
           }
         },
-        "user.proceeds_as_is": {
+        "user.chooses_to_proceed_as_is": {
           "target": "#check_relevant_files_docs",
           "meta": {
             "source": {
@@ -298,11 +387,11 @@
             "inferred": true
           }
         },
-        "user.stops": {
+        "user.chooses_to_stop": {
           "target": "#or_stop",
           "meta": {
             "source": {
-              "start": 6195,
+              "start": 6177,
               "end": 6202
             },
             "inferred": true
@@ -320,13 +409,19 @@
           "type": "nl",
           "params": {
             "text": "ask whether to proceed as-is, adjust the scope, or stop"
+          },
+          "meta": {
+            "source": {
+              "start": 6147,
+              "end": 6203
+            }
           }
         }
       ],
       "meta": {
         "source": {
           "start": 6102,
-          "end": 6146
+          "end": 6145
         },
         "name": "Present the drift findings"
       }
@@ -340,19 +435,18 @@
           "end": 6202
         },
         "inferred": true,
-        "name": "Stop the design"
+        "name": "Stop at the drift check"
       }
     },
     "check_relevant_files_docs": {
       "id": "check_relevant_files_docs",
       "always": {
-        "target": "#evaluate_the_ticket_on",
+        "target": "#apply_the_criteria_in",
         "meta": {
           "source": {
             "start": 6615,
             "end": 6648
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
@@ -365,28 +459,33 @@
         {
           "type": "nl",
           "params": {
-            "text": "read the project's declared stage from the manifest's `project_maturity`, `project_sensitivity`, and `project_audience` fields, which the derive-session-context script emits"
+            "text": "read the project's declared stage from the manifest's `project_maturity`, `project_sensitivity`, and `project_audience` fields, which derive-session-context emits"
+          },
+          "meta": {
+            "source": {
+              "start": 6363,
+              "end": 6416
+            }
           }
         }
       ],
       "meta": {
         "source": {
           "start": 6271,
-          "end": 6362
+          "end": 6361
         },
         "name": "Explore project context"
       }
     },
-    "evaluate_the_ticket_on": {
-      "id": "evaluate_the_ticket_on",
+    "apply_the_criteria_in": {
+      "id": "apply_the_criteria_in",
       "always": {
-        "target": "#form_the_questions_that",
+        "target": "#the_questions_cover_purpose",
         "meta": {
           "source": {
             "start": 7260,
-            "end": 7303
-          },
-          "inferred": true
+            "end": 7346
+          }
         }
       },
       "entry": [
@@ -400,39 +499,56 @@
           "type": "nl",
           "params": {
             "text": "when evaluation reveals a divergence from the ticket as written, recommend a disposition, build the design on it, and present the divergence at the ticket checkpoint"
+          },
+          "meta": {
+            "source": {
+              "start": 6836,
+              "end": 6936
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "raise a divergence earlier only when the design cannot proceed without the answer"
+          },
+          "meta": {
+            "source": {
+              "start": 6938,
+              "end": 7009
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "treat scope that should grow as divergence: by default, fold work that the problem requires into this change rather than into a follow-up, per scope-and-deferral"
+            "text": "by default, fold work that the problem requires into this change rather than into a follow-up"
+          },
+          "meta": {
+            "source": {
+              "start": 7067,
+              "end": 7148
+            }
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 6615,
-          "end": 6648
+          "start": 6652,
+          "end": 6693
         },
         "name": "Evaluate the ticket"
       }
     },
-    "form_the_questions_that": {
-      "id": "form_the_questions_that",
+    "the_questions_cover_purpose": {
+      "id": "the_questions_cover_purpose",
       "always": {
-        "target": "#choose_the_approach",
+        "target": "#when_the_solution_is",
         "meta": {
           "source": {
             "start": 11274,
             "end": 11294
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
@@ -446,48 +562,96 @@
           "type": "nl",
           "params": {
             "text": "answer each question from the codebase, the ticket, and the option format gate when you can, and record the answer as a decision taken, with its reason"
+          },
+          "meta": {
+            "source": {
+              "start": 7464,
+              "end": 7564
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "defer the asks that survive the gate to the ticket checkpoint in Phase 3"
+          },
+          "meta": {
+            "source": {
+              "start": 7626,
+              "end": 7698
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "ask earlier only when the design cannot proceed without the answer, and prefer multiple choice when you do"
+          },
+          "meta": {
+            "source": {
+              "start": 7700,
+              "end": 7806
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "treat the declared stage as the premise of every security, availability, and infrastructure question, per project stage"
+          },
+          "meta": {
+            "source": {
+              "start": 7808,
+              "end": 7908
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "treat a step that a person must run on each machine as a defect of the design, per who applies the change: prefer a design that the agent applies and verifies itself"
+            "text": "treat a step that a person must run on each machine as a defect of the design, and prefer a design that the agent applies and verifies itself"
+          },
+          "meta": {
+            "source": {
+              "start": 8003,
+              "end": 8080
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a step that a person must run on each machine stays, have the ticket's `## Proposed solution` name the rung of that ladder that shapes it"
+            "text": "when a per-machine step stays, name in the ticket's `## Proposed solution` the rung of the who-applies-the-change ladder that shapes it"
+          },
+          "meta": {
+            "source": {
+              "start": 8275,
+              "end": 8376
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "ask for each undeclared stage value: in this step when the design has such a question, and otherwise at the ticket checkpoint"
+          },
+          "meta": {
+            "source": {
+              "start": 8378,
+              "end": 8413
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "state in the ticket's `## Context` each premise that decided such a question, and include in the plan a task that declares each answered value"
+          },
+          "meta": {
+            "source": {
+              "start": 8534,
+              "end": 8608
+            }
           }
         },
         {
@@ -499,22 +663,21 @@
       ],
       "meta": {
         "source": {
-          "start": 7260,
-          "end": 7346
+          "start": 7349,
+          "end": 7463
         },
         "name": "Form the questions"
       }
     },
-    "choose_the_approach": {
-      "id": "choose_the_approach",
+    "when_the_solution_is": {
+      "id": "when_the_solution_is",
       "always": {
-        "target": "#draft_the_ticket_on",
+        "target": "#the_design_is_the",
         "meta": {
           "source": {
             "start": 11998,
-            "end": 12042
-          },
-          "inferred": true
+            "end": 12058
+          }
         }
       },
       "entry": [
@@ -528,12 +691,36 @@
           "type": "nl",
           "params": {
             "text": "when the solution is not obvious, weigh 2-3 approaches, ranked per design priorities, in which a design that needs a person to act on each machine ranks below one that the agent applies itself"
+          },
+          "meta": {
+            "source": {
+              "start": 11415,
+              "end": 11467
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "apply the gate: present a fork whose two strongest options are both ■■□ at the checkpoint with its trade-offs; otherwise record the choice in the draft as \"X, not Y\" with its reason"
+            "text": "apply the gate: present a fork whose two strongest options are both ■■□ at the ticket checkpoint with its trade-offs"
+          },
+          "meta": {
+            "source": {
+              "start": 11673,
+              "end": 11777
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "otherwise record the choice in the draft as \"X, not Y\" with its reason"
+          },
+          "meta": {
+            "source": {
+              "start": 11779,
+              "end": 11847
+            }
           }
         },
         {
@@ -545,165 +732,364 @@
       ],
       "meta": {
         "source": {
-          "start": 11274,
-          "end": 11294
+          "start": 11297,
+          "end": 11390
         },
         "name": "Choose the approach"
       }
     },
-    "draft_the_ticket_on": {
-      "id": "draft_the_ticket_on",
+    "the_design_is_the": {
+      "id": "the_design_is_the",
       "always": {
-        "target": "#present_the_ticket_as",
+        "target": "#the_draft_ticket_the",
         "meta": {
           "source": {
             "start": 20448,
             "end": 20490
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
         {
           "type": "nl",
           "params": {
-            "text": "write the design as the draft ticket: its `## Proposed solution` states the design, scaled to complexity, and a fork that survived the gate is written on its recommended branch until the checkpoint settles it"
+            "text": "state the design in the draft ticket's `## Proposed solution`, scaled to complexity, writing a fork that survived the gate on its recommended branch until the checkpoint settles it"
+          },
+          "meta": {
+            "source": {
+              "start": 12165,
+              "end": 12263
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "if this is a spike, use the spike ticket template in spike conventions in place of the skeleton"
+          },
+          "meta": {
+            "source": {
+              "start": 12302,
+              "end": 12331
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "if the source ticket already covers problem, context, proposed solution, and acceptance criteria adequately and the design did not reveal any changes, propose adopting it as-is at the checkpoint and skip the rewrite"
+          },
+          "meta": {
+            "source": {
+              "start": 12659,
+              "end": 12702
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "only add or revise sections for which the design revealed gaps or shifts in understanding"
+          },
+          "meta": {
+            "source": {
+              "start": 12722,
+              "end": 12812
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the ticket needs work, produce or update it to state the proposed approach, from the skeleton: a title, `## Problem` (what needs to be solved and why), `## Context` (background, constraints, prior art, related systems), `## Proposed solution` (the shape of the approach, outcome-shaped, with \"X, not Y\" when a rejected option is worth recording), and `## Acceptance criteria` with `### Must have`, `### Should have`, and `### Nice to have` tiers, including only the tiers that have criteria and never emitting an empty tier header"
+            "text": "when the ticket needs work, produce or update it from the skeleton (Problem, Context, Proposed solution, Acceptance criteria in Must have, Should have, and Nice to have tiers) to state the proposed approach"
+          },
+          "meta": {
+            "source": {
+              "start": 12842,
+              "end": 12893
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "start from the skeleton, and add a section only when it adds signal on which the reader must act"
+            "text": "include only the acceptance-criteria tiers that have criteria, and do not emit an empty tier header"
+          },
+          "meta": {
+            "source": {
+              "start": 13375,
+              "end": 13417
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "always include **Problem** and **Acceptance criteria (Must have)**; add **Context**, **Proposed solution**, and **Should have / Nice to have** only when the reader needs them, and omit empty tiers, applying the concision principle to tickets"
+            "text": "add a section only when it adds signal on which the reader must act"
+          },
+          "meta": {
+            "source": {
+              "start": 13692,
+              "end": 13760
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "write the tightened ticket, not a draft to be tightened later: compose the maximally tight version that still keeps the full meaning, with length coming from content, not from a completeness instinct"
+            "text": "always include Problem and Acceptance criteria (Must have)"
+          },
+          "meta": {
+            "source": {
+              "start": 13764,
+              "end": 13832
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "state conclusions, not the journey to them: name a chosen approach, including \"X, not Y\", and drop the design back-and-forth, the false starts, restated context, and motivating episodes"
+            "text": "add Context, Proposed solution, and Should have / Nice to have only when the reader needs them"
+          },
+          "meta": {
+            "source": {
+              "start": 13930,
+              "end": 13976
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "write the tightened ticket, not a draft to be tightened later, composing the maximally tight version that still keeps the full meaning"
+          },
+          "meta": {
+            "source": {
+              "start": 14118,
+              "end": 14180
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "state conclusions, not the journey to them, and drop the design back-and-forth, the false starts, restated context, and motivating episodes"
+          },
+          "meta": {
+            "source": {
+              "start": 14523,
+              "end": 14566
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "self-check before presenting: for each sentence, cut it if removing it would not change what the reader does or how the work gets executed"
+          },
+          "meta": {
+            "source": {
+              "start": 14814,
+              "end": 14843
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "state each acceptance criterion once, and do not restate it in surrounding prose"
+          },
+          "meta": {
+            "source": {
+              "start": 14963,
+              "end": 15044
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "add a design-narrative section (rationale, alternatives explored) only when the user explicitly asks for it"
+            "text": "add a design-narrative section only when the user explicitly asks for it"
+          },
+          "meta": {
+            "source": {
+              "start": 15046,
+              "end": 15154
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "place ticket content by kind, not by volume: the ticket states the change's subject and key non-obvious details, and the mechanism (internal wiring, files as a diff-list, step sequences, deletion lists, a dependency's internal props or config) belongs with the implementation, the plan artifact"
+            "text": "place ticket content by kind: the change's subject and key non-obvious details in the ticket, and the mechanism in the implementation plan"
+          },
+          "meta": {
+            "source": {
+              "start": 15846,
+              "end": 15890
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "draw the line at subject vs. mechanism, not code vs. prose: keep a code name when it is the subject, as in bug and refactoring tickets that name existing code, and leave the fix procedure to the implementation"
+            "text": "keep existing code names in bug and refactoring tickets, where that code is the subject, and leave the fix procedure to the implementation"
+          },
+          "meta": {
+            "source": {
+              "start": 16737,
+              "end": 16821
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the ticket changes testable behavior, include a test criterion that asks for coverage at the cheapest tier that observes the behavior, per the placement rules in the `testing-conventions` skill, and omit it when the change falls within that skill's carve-outs or when the only tests that it would require fail that skill's bar for earning a place"
+            "text": "record in the plan the mechanism that the ticket omits, rather than dropping it"
+          },
+          "meta": {
+            "source": {
+              "start": 17437,
+              "end": 17500
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "when the ticket changes testable behavior, include a test criterion that asks for coverage at the cheapest tier that observes it, per testing-conventions, unless the change falls within its carve-outs or the only tests would fail its bar"
+          },
+          "meta": {
+            "source": {
+              "start": 17587,
+              "end": 17709
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when the ticket adds, removes, or renames user-facing surface, include in its acceptance criteria the updates to documentation, help text, and usage examples, including removal of references to anything that no longer exists"
+          },
+          "meta": {
+            "source": {
+              "start": 18278,
+              "end": 18386
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when writing an umbrella ticket, list \"Every child is closed\" as an acceptance criterion alongside any requirement of its own"
+          },
+          "meta": {
+            "source": {
+              "start": 18552,
+              "end": 18644
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the split is decided, create a child for every planned piece, link each child to the umbrella as a sub-issue and through blocked-by relations to the pieces that must be merged before it, specify the current piece fully, and keep each later piece short: its outcome, a few must-have criteria, and a note that it is refined when its work starts"
+            "text": "when the split is decided, create a child for every planned piece, linked to the umbrella as a sub-issue and through blocked-by relations to the pieces that must merge before it"
+          },
+          "meta": {
+            "source": {
+              "start": 18704,
+              "end": 18769
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "never leave a planned piece as an outline in the umbrella's body; to defer a planned piece, close its child as not planned"
+            "text": "specify the current piece fully, and keep each later piece short: its outcome, a few must-have criteria, and a note that it is refined when its work starts"
+          },
+          "meta": {
+            "source": {
+              "start": 18962,
+              "end": 19026
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the ticket changes the shape of persisted data or writes to shared state, consult /consult-shared-data-conventions, scope the ticket to one step of the expand, migrate, contract sequence, and include a criterion that deployed code keeps working whichever happens first, the deploy or the migration"
+            "text": "never leave a planned piece as an outline in the umbrella's body, and defer a planned piece by closing its child as not planned"
+          },
+          "meta": {
+            "source": {
+              "start": 19119,
+              "end": 19184
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the ticket adds or changes a skill that writes to shared state, include a criterion that the skill runs against the real data before merge and stops before the write, and when a verdict from an agent decides that write, a criterion that a script checks the verdict's evidence before the write"
+            "text": "when the ticket changes the shape of persisted data or writes to shared state, consult /consult-shared-data-conventions and scope the ticket to one step of the expand, migrate, contract sequence"
+          },
+          "meta": {
+            "source": {
+              "start": 19414,
+              "end": 19484
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "for such a ticket, include a criterion that deployed code keeps working whichever happens first, the deploy or the migration"
+          },
+          "meta": {
+            "source": {
+              "start": 19490,
+              "end": 19566
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "when the ticket adds or changes a skill that writes to shared state, include a criterion that the skill runs against the real data before merge and stops before the write, and, when an agent's verdict decides that write, a criterion that a script checks the verdict's evidence before the write"
+          },
+          "meta": {
+            "source": {
+              "start": 19666,
+              "end": 19767
+            }
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 11998,
-          "end": 12058
+          "start": 12061,
+          "end": 12091
         },
         "name": "Draft the ticket"
       }
     },
-    "present_the_ticket_as": {
-      "id": "present_the_ticket_as",
+    "the_draft_ticket_the": {
+      "id": "the_draft_ticket_the",
       "on": {
         "user.approves_ticket": {
           "target": "#produce_a_plan_that",
+          "actions": [
+            {
+              "type": "nl",
+              "params": {
+                "text": "treat the approval of the ticket as approval of the design"
+              },
+              "meta": {
+                "source": {
+                  "start": 20659,
+                  "end": 20708
+                }
+              }
+            }
+          ],
           "meta": {
             "source": {
               "start": 21544,
@@ -713,18 +1099,11 @@
           }
         },
         "user.requests_ticket_revisions": {
-          "actions": [
-            {
-              "type": "nl",
-              "params": {
-                "text": "revise the ticket"
-              }
-            }
-          ],
+          "target": "#the_design_is_the",
           "meta": {
             "source": {
-              "start": 20636,
-              "end": 20708
+              "start": 20609,
+              "end": 20657
             },
             "inferred": true
           }
@@ -740,228 +1119,412 @@
       ],
       "meta": {
         "source": {
-          "start": 20448,
-          "end": 20490
+          "start": 20507,
+          "end": 20634
         },
+        "findings": [
+          {
+            "kind": "unhandled-case",
+            "sources": [
+              {
+                "start": 20712,
+                "end": 20749
+              }
+            ],
+            "reason": "The prompt does not say when or how the tickets of a split decided at the ticket checkpoint are created, although Phase 5 assumes that `/create-ticket` has saved the child ticket."
+          }
+        ],
         "name": "Present the ticket"
       }
     },
     "produce_a_plan_that": {
       "id": "produce_a_plan_that",
       "always": {
-        "target": "#present_the_plan_as",
+        "target": "#with_its_decisions_taken",
         "meta": {
           "source": {
             "start": 30486,
             "end": 30527
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
         {
           "type": "nl",
           "params": {
-            "text": "when the checkpoint split the ticket, plan one piece: with two pieces, the originating ticket, which keeps the first piece; with an umbrella, the first child, whose work belongs in that child's own worktree"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "produce a plan that gives a competent coder everything they need, and enough context to adapt when the codebase doesn't match expectations"
+            "text": "when the ticket checkpoint split the ticket, plan the piece with which the session continues: with two pieces, the originating ticket, which keeps the first piece; with an umbrella, the first child"
+          },
+          "meta": {
+            "source": {
+              "start": 20753,
+              "end": 20789
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "if this is a spike, use the spike plan template in spike conventions in place of the plan template"
+          },
+          "meta": {
+            "source": {
+              "start": 22037,
+              "end": 22064
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "include enough detail that a competent engineer, reading only the plan and ticket, would make the same architectural decisions, omit details that they'd arrive at independently, and compose at this altitude from the outset"
+            "text": "include enough detail that a competent engineer, reading only the plan and ticket, would make the same architectural decisions, and omit details that they would arrive at independently"
+          },
+          "meta": {
+            "source": {
+              "start": 22263,
+              "end": 22400
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "write the plan from the template: `# Implementation plan: {Title}`, `## Context` linking the plan to the ticket, `## Approach` in 2-3 sentences, `## Decisions taken` (each decision taken without asking, with its one-line reason, marked 🔲 while it awaits the checkpoint), `## Tasks` (each with **Files:** to create, modify, and test, **What:**, **Key decisions:**, and **Acceptance criteria:**), `## Risks`, and `## Verification` (the checks that the agent runs to verify the whole plan is complete)"
+            "text": "compose at this altitude from the outset rather than paring down a fuller plan"
+          },
+          "meta": {
+            "source": {
+              "start": 22451,
+              "end": 22491
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "insert `## Dependencies` between `## Risks` and `## Verification` only when the plan has external blockers, and omit it otherwise"
+            "text": "write the plan from the template: Context, Approach, Decisions taken, Tasks with files, what, key decisions, and acceptance criteria, Risks, and Verification"
+          },
+          "meta": {
+            "source": {
+              "start": 22650,
+              "end": 22680
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a task creates or modifies testable behavior, include in its acceptance criteria a test criterion that asks for coverage at the cheapest tier that observes the behavior, per the `testing-conventions` skill, omitting it within that skill's carve-outs or when the only tests required fail its bar"
+            "text": "insert `## Dependencies` between `## Risks` and `## Verification` only when the plan has external blockers"
+          },
+          "meta": {
+            "source": {
+              "start": 23552,
+              "end": 23667
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "when a task creates or modifies testable behavior, include in its acceptance criteria a test criterion that asks for coverage at the cheapest tier that observes the behavior, unless the change falls within testing-conventions' carve-outs or the only tests would fail its bar"
+          },
+          "meta": {
+            "source": {
+              "start": 23749,
+              "end": 23846
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when a task adds, removes, or renames user-facing surface, include in its acceptance criteria updating documentation, help text, and usage examples, including removal of references to anything that no longer exists"
+          },
+          "meta": {
+            "source": {
+              "start": 24410,
+              "end": 24500
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when a task writes or revises a README, consult /consult-readme-conventions while planning it, and name in its key decisions the rulebook, the table row that fits the README, and what that row says the README leads with, keeps, and omits"
+          },
+          "meta": {
+            "source": {
+              "start": 24640,
+              "end": 24699
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a task writes or revises guidance or documentation, name in its key decisions the source that defines each fact that it documents, and have the task write a pointer to that source rather than a copy"
+            "text": "when a task writes or revises guidance or documentation, name in its key decisions the source that defines each fact that it documents, and have it write a pointer to that source rather than a copy"
+          },
+          "meta": {
+            "source": {
+              "start": 25021,
+              "end": 25101
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a task defines colour tokens, styles or writes interface text, or builds a page, a prototype, or a UI component, consult /consult-accessibility-conventions and /consult-ui-copy-conventions while planning it, and state in its key decisions the contrast and size floors and the contrast check, the interaction states of each interactive element, and the copy rules and the copy budget"
+            "text": "when a task defines colour tokens, styles or writes interface text, or builds a page, a prototype, or a UI component, consult /consult-accessibility-conventions and /consult-ui-copy-conventions while planning it, and state in its key decisions the contrast and size floors and the contrast check, the interaction states of each interactive element, and the copy rules and copy budget"
+          },
+          "meta": {
+            "source": {
+              "start": 25396,
+              "end": 25495
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when the plan changes a visible component, include in `## Verification` the rulebook's browser check of each new or changed interactive element"
+          },
+          "meta": {
+            "source": {
+              "start": 25805,
+              "end": 25907
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the work changes the shape of persisted data or writes to shared state, consult /consult-shared-data-conventions, scope the plan to one step of the expand, migrate, contract sequence, and name that step in the key decisions of each task that touches the data"
+            "text": "when the work changes the shape of persisted data or writes to shared state, consult /consult-shared-data-conventions while planning, scope the plan to one step of the expand, migrate, contract sequence, and name that step in the key decisions of each task that touches the data"
+          },
+          "meta": {
+            "source": {
+              "start": 26070,
+              "end": 26138
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "do not have a task or verification check run a migration or another write against shared state before merge"
+            "text": "do not let a task or verification check run a migration or another write against shared state before merge"
+          },
+          "meta": {
+            "source": {
+              "start": 26216,
+              "end": 26321
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a verdict from an agent decides such a write, name in the acceptance criteria of the task that implements the verdict the evidence and the script that checks it before the write"
+            "text": "when an agent's verdict decides such a write, name in the acceptance criteria of the task that implements the verdict the evidence and the script that checks it before the write"
+          },
+          "meta": {
+            "source": {
+              "start": 26373,
+              "end": 26501
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when the work adds or changes a skill that writes to shared state, have `## Verification` run the skill against the real data up to its approval checkpoint or as a dry run, and review each verdict that the run would act on"
+          },
+          "meta": {
+            "source": {
+              "start": 26570,
+              "end": 26670
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when a task invokes a skill, read that skill while planning the task and record in its key decisions what the skill declares about its ordering relative to other skills, its default target, and its preconditions, recording a skill declaring none of the three as declaring none and a skill that cannot be read as unread"
+            "text": "when a task invokes a skill, read that skill while planning the task and record in the task's key decisions its ordering relative to other skills, its default target, and its stated preconditions"
+          },
+          "meta": {
+            "source": {
+              "start": 26791,
+              "end": 26914
+            }
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "read every skill that the plan's tasks name, record a skill declaring none of the three as declaring none, and record a skill that cannot be read as unread"
+          },
+          "meta": {
+            "source": {
+              "start": 27053,
+              "end": 27096
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when an ordering constraint names a skill that the plan's tasks do not invoke, add the task rather than record the constraint alone"
+          },
+          "meta": {
+            "source": {
+              "start": 27304,
+              "end": 27436
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "name the agent as the actor of every task and every `## Verification` check"
+          },
+          "meta": {
+            "source": {
+              "start": 27463,
+              "end": 27537
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "write a part that only the developer can perform as a `**Residue:**` line under the task, after **What:**, in the form \"**Residue:** {what the developer alone can do}: {why the agent cannot}\", and keep the task's other parts the agent's"
+            "text": "write a part that only the developer can perform as a `**Residue:**` line under the task, after **What:**, in the form \"**Residue:** {what the developer alone can do}: {why the agent cannot}\""
+          },
+          "meta": {
+            "source": {
+              "start": 27538,
+              "end": 27631
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "write a residue that a person must perform on each machine as one script per machine, run once, which checks its own result and prints only the facts that the agent needs, and which the agent writes and commits"
+            "text": "make a residue that a person must perform on each machine one script per machine, run once, which checks its own result and prints only the facts that the agent needs, and write and commit the script"
+          },
+          "meta": {
+            "source": {
+              "start": 27828,
+              "end": 27906
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "never make a record of the work, such as a log entry or a ticket comment, a residue, and never ship the residue as documentation for a person to follow"
+            "text": "never make a record of the work residue, and never ship the residue as documentation for a person to follow"
+          },
+          "meta": {
+            "source": {
+              "start": 28035,
+              "end": 28114
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "check a resource's availability before naming it as a risk; when a step needs something that only the developer can supply, have the step state the ask for that resource, never a degraded fallback and never the step as the developer's"
+            "text": "check a resource's availability before naming it as a risk, and when a step needs something that only the developer can supply, state the ask for that resource in the step, never a degraded fallback and never the step as the developer's"
+          },
+          "meta": {
+            "source": {
+              "start": 28190,
+              "end": 28248
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "cut a manual check when an automated test or a check in `## Verification` asserts the same observable outcome, and keep it, as the agent's, when it would show something that the tests do not assert"
+            "text": "cut a manual check when an automated test or a `## Verification` check asserts the same observable outcome, and keep it as the agent's when it would show something that the tests do not assert"
+          },
+          "meta": {
+            "source": {
+              "start": 28465,
+              "end": 28577
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "account for a `live` worktree, which runs the merged tree rather than the branch, in a check proposed against a deployed branch"
+            "text": "account for a `live` worktree in a check proposed against a deployed branch"
+          },
+          "meta": {
+            "source": {
+              "start": 28665,
+              "end": 28738
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "include in the plan the task decomposition with ordering and dependencies, file-level decisions, key decisions that state design choices, the decisions ledger (every call that the agent took in place of an ask, its reason, and whether it is provisional), acceptance criteria per task, and risks and unknowns"
+            "text": "include task decomposition with ordering and dependencies, file-level decisions, key decisions, the decisions ledger, acceptance criteria per task, and risks and unknowns"
+          },
+          "meta": {
+            "source": {
+              "start": 29778,
+              "end": 29827
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "include code only when it records a decision that isn't obvious from prose, such as an interface that constrains how components interact or an algorithm whose shape isn't implied by the description"
+            "text": "include code only when it records a decision that isn't obvious from prose"
+          },
+          "meta": {
+            "source": {
+              "start": 30086,
+              "end": 30172
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "leave out of the plan commit messages, shell commands, TDD step-by-step ceremony, and implementation code for straightforward logic"
+            "text": "leave out commit messages, shell commands, TDD step-by-step ceremony, and implementation code for straightforward logic"
+          },
+          "meta": {
+            "source": {
+              "start": 30309,
+              "end": 30341
+            }
           }
         }
       ],
       "meta": {
         "source": {
           "start": 21642,
-          "end": 21706
+          "end": 21781
         },
         "name": "Generate the plan"
       }
     },
-    "present_the_plan_as": {
-      "id": "present_the_plan_as",
+    "with_its_decisions_taken": {
+      "id": "with_its_decisions_taken",
       "on": {
         "user.approves_plan": {
           "target": "#sweep_the_artifacts_for",
           "meta": {
             "source": {
               "start": 30807,
-              "end": 30844
+              "end": 30833
             },
             "inferred": true
           }
         },
         "user.requests_plan_revisions": {
-          "actions": [
-            {
-              "type": "nl",
-              "params": {
-                "text": "revise the plan"
-              }
-            }
-          ],
+          "target": "#produce_a_plan_that",
           "meta": {
             "source": {
-              "start": 30571,
-              "end": 30655
+              "start": 30602,
+              "end": 30654
             },
             "inferred": true
           }
@@ -971,14 +1534,14 @@
         {
           "type": "nl",
           "params": {
-            "text": "present the plan as the second checkpoint, with its `## Decisions taken` section and any ask that survived the gate since the ticket was approved"
+            "text": "present the plan with its `## Decisions taken` section and any ask that survived the gate since the ticket was approved"
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 30486,
-          "end": 30527
+          "start": 30529,
+          "end": 30631
         },
         "name": "Present the plan"
       }
@@ -986,74 +1549,73 @@
     "sweep_the_artifacts_for": {
       "id": "sweep_the_artifacts_for",
       "always": {
-        "target": "#classify_the_plan_once",
+        "target": "#read_the_plan_against",
         "meta": {
           "source": {
             "start": 32805,
             "end": 32859
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
         {
           "type": "nl",
           "params": {
-            "text": "before the artifacts are saved, re-read them against the conversation and apply the handoff test: could a competent developer, reading only the ticket and plan without access to this conversation, achieve the intended result and make the same decisions? Treat whatever fails that test as a gap"
+            "text": "before the artifacts are saved, re-read them against the conversation and apply the handoff test: could a competent developer, reading only the ticket and plan, achieve the intended result and make the same decisions"
+          },
+          "meta": {
+            "source": {
+              "start": 30878,
+              "end": 30942
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "treat the sweep as the completeness counterpart of the concision self-check: an artifact that drops a settled decision isn't concise, it's incomplete"
+            "text": "run the sweep in the main session, because only the session knows what the conversation settled"
+          },
+          "meta": {
+            "source": {
+              "start": 31605,
+              "end": 31693
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "run the sweep in the main session, which alone knows what the conversation settled, and leave the check that the artifacts stand alone to the handoff pass in a subagent"
+            "text": "sweep for settled decisions including the rejected alternatives, decisions taken without asking (each in `## Decisions taken` with its reason, marked 🔲 when it awaits this checkpoint), agreed constraints and scope boundaries, edge cases and success criteria missing from the acceptance criteria, and tacit context that the artifacts leave the reader to rediscover"
+          },
+          "meta": {
+            "source": {
+              "start": 31912,
+              "end": 31922
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "sweep for settled decisions, including the rejected alternatives"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "sweep for decisions that the agent took without asking: every one is in the plan's `## Decisions taken` section, with its reason, marked 🔲 when it awaits this checkpoint"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "sweep for constraints and scope boundaries on which the conversation agreed"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "sweep for edge cases and success criteria raised in discussion but missing from the acceptance criteria"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "sweep for tacit context that the conversation established as known and the artifacts leave the reader to rediscover"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "place each gap by kind: fold the change's subject and outcomes into the ticket and the mechanism into the plan, whatever the place where the gap came up in conversation"
+            "text": "place each gap by kind: fold the change's subject and outcomes into the ticket and the mechanism into the plan"
+          },
+          "meta": {
+            "source": {
+              "start": 32477,
+              "end": 32499
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "when the invocation does not produce a ticket artifact, fold a subject-level gap into the plan's context section"
+          },
+          "meta": {
+            "source": {
+              "start": 32688,
+              "end": 32801
+            }
           }
         }
       ],
@@ -1065,11 +1627,11 @@
         "name": "Sweep the artifacts"
       }
     },
-    "classify_the_plan_once": {
-      "id": "classify_the_plan_once",
+    "read_the_plan_against": {
+      "id": "read_the_plan_against",
       "always": [
         {
-          "target": "#save_both_artifacts",
+          "target": "#then_save_both_artifacts",
           "guard": {
             "type": "nl",
             "params": {
@@ -1080,7 +1642,13 @@
             {
               "type": "nl",
               "params": {
-                "text": "skip the handoff pass, and report the skip in one line that names the level"
+                "text": "report the skip in one line that names the level"
+              },
+              "meta": {
+                "source": {
+                  "start": 33135,
+                  "end": 33183
+                }
               }
             }
           ],
@@ -1093,6 +1661,12 @@
         },
         {
           "target": "#run_the_handoff_pass",
+          "guard": {
+            "type": "nl",
+            "params": {
+              "text": "the plan is at level 3–4"
+            }
+          },
           "meta": {
             "source": {
               "start": 33206,
@@ -1106,19 +1680,31 @@
           "type": "nl",
           "params": {
             "text": "read the plan against the complexity rubric inline, without dispatching `classify-complexity`, classifying a spike plan by its investigation steps"
+          },
+          "meta": {
+            "source": {
+              "start": 33000,
+              "end": 33041
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "apply the rubric's tie rule, so that a plan on the border gets the handoff pass"
+            "text": "apply the rubric's tie rule, so that a plan on the border gets the pass"
+          },
+          "meta": {
+            "source": {
+              "start": 33268,
+              "end": 33302
+            }
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 32805,
-          "end": 32859
+          "start": 32862,
+          "end": 32907
         },
         "name": "Classify the plan"
       }
@@ -1126,96 +1712,177 @@
     "run_the_handoff_pass": {
       "id": "run_the_handoff_pass",
       "on": {
-        "reviewer.replies_without_report": [
-          {
-            "guard": {
-              "type": "nl",
-              "params": {
-                "text": "the reviewer has not been resumed yet, and the harness can resume a subagent"
-              }
-            },
-            "actions": [
-              {
-                "type": "nl",
-                "params": {
-                  "text": "resume that reviewer once, asking only for its report; on Claude Code, send it a message with `SendMessage`, addressed by the agent ID that its dispatch returned"
-                }
-              }
-            ],
-            "meta": {
-              "source": {
-                "start": 34228,
-                "end": 34281
-              }
-            }
-          },
-          {
-            "target": "#save_both_artifacts",
-            "actions": [
-              {
-                "type": "nl",
-                "params": {
-                  "text": "do not dispatch again"
-                }
-              },
-              {
-                "type": "nl",
-                "params": {
-                  "text": "save the drafts without the pass, and report that the handoff pass did not return a report, even when the sweep found nothing"
-                }
-              }
-            ],
-            "meta": {
-              "source": {
-                "start": 34496,
-                "end": 34588
-              }
-            }
-          }
-        ],
         "reviewer.returns_report": {
           "target": "#fold_in_each_item",
           "meta": {
             "source": {
-              "start": 34144,
-              "end": 34184
+              "start": 34751,
+              "end": 34784
             },
             "inferred": true
           }
         }
       },
-      "entry": [
-        {
-          "type": "nl",
-          "params": {
-            "text": "write the ticket and the plan as drafts to a scratch directory created with `mktemp -d \"${TMPDIR:-/tmp}/handoff.XXXXXX\"`, using the absolute path that the call prints, and save them to the artifact directory only once, after this pass"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "when the invocation does not produce a ticket artifact, use the ticket's URL or reference as `ticket-source`"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "dispatch the `handoff-reviewer` subagent via the Task tool with a `dispatch` block that contains `ticket-source` (the ticket draft path, or the ticket URL or reference), `plan` (the plan draft path), and `root` (the repository root)"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "put only scalars and only these keys in the block, and do not compose any prose into it"
-          }
-        }
-      ],
+      "initial": "dispatch_the_handoff_reviewer",
       "meta": {
         "source": {
           "start": 33307,
           "end": 33341
         },
-        "name": "Run the handoff pass"
+        "name": "Handoff pass"
+      },
+      "states": {
+        "dispatch_the_handoff_reviewer": {
+          "id": "dispatch_the_handoff_reviewer",
+          "on": {
+            "reviewer.returns_without_report": [
+              {
+                "target": "#then_save_both_artifacts",
+                "guard": {
+                  "type": "nl",
+                  "params": {
+                    "text": "the harness cannot resume a subagent"
+                  }
+                },
+                "actions": [
+                  {
+                    "type": "nl",
+                    "params": {
+                      "text": "save the drafts without the pass, and report that the handoff pass did not return a report, even when the sweep found nothing"
+                    },
+                    "meta": {
+                      "source": {
+                        "start": 34613,
+                        "end": 34645
+                      }
+                    }
+                  }
+                ],
+                "meta": {
+                  "source": {
+                    "start": 34496,
+                    "end": 34532
+                  }
+                }
+              },
+              {
+                "target": "#resume_that_reviewer_once",
+                "meta": {
+                  "source": {
+                    "start": 34125,
+                    "end": 34225
+                  }
+                }
+              }
+            ]
+          },
+          "entry": [
+            {
+              "type": "nl",
+              "params": {
+                "text": "write the ticket and the plan as drafts to a scratch directory created with `mktemp -d \"${TMPDIR:-/tmp}/handoff.XXXXXX\"`, using the absolute path that the call prints"
+              },
+              "meta": {
+                "source": {
+                  "start": 33344,
+                  "end": 33406
+                }
+              }
+            },
+            {
+              "type": "nl",
+              "params": {
+                "text": "when the invocation does not produce a ticket artifact, set `ticket-source` to the ticket's URL or reference"
+              },
+              "meta": {
+                "source": {
+                  "start": 33637,
+                  "end": 33685
+                }
+              }
+            },
+            {
+              "type": "nl",
+              "params": {
+                "text": "dispatch the `handoff-reviewer` subagent via the Task tool with the dispatch block of `ticket-source`, `plan`, and `root`"
+              }
+            },
+            {
+              "type": "nl",
+              "params": {
+                "text": "put only scalars and only these keys in the block, and do not compose any prose into it"
+              },
+              "meta": {
+                "source": {
+                  "start": 33892,
+                  "end": 33945
+                }
+              }
+            }
+          ],
+          "meta": {
+            "source": {
+              "start": 33687,
+              "end": 33761
+            },
+            "name": "Dispatch the handoff reviewer"
+          }
+        },
+        "resume_that_reviewer_once": {
+          "id": "resume_that_reviewer_once",
+          "on": {
+            "reviewer.returns_without_report": {
+              "target": "#then_save_both_artifacts",
+              "actions": [
+                {
+                  "type": "nl",
+                  "params": {
+                    "text": "save the drafts without the pass, and report that the handoff pass did not return a report, even when the sweep found nothing"
+                  },
+                  "meta": {
+                    "source": {
+                      "start": 34651,
+                      "end": 34738
+                    }
+                  }
+                }
+              ],
+              "meta": {
+                "source": {
+                  "start": 34537,
+                  "end": 34588
+                }
+              }
+            }
+          },
+          "entry": [
+            {
+              "type": "nl",
+              "params": {
+                "text": "resume the reviewer once, asking only for its report; on Claude Code, send it a message with `SendMessage`, addressed by the agent ID that its dispatch returned"
+              }
+            },
+            {
+              "type": "nl",
+              "params": {
+                "text": "do not dispatch again"
+              },
+              "meta": {
+                "source": {
+                  "start": 34590,
+                  "end": 34611
+                }
+              }
+            }
+          ],
+          "meta": {
+            "source": {
+              "start": 34228,
+              "end": 34281
+            },
+            "name": "Resume the reviewer"
+          }
+        }
       }
     },
     "fold_in_each_item": {
@@ -1226,7 +1893,7 @@
           "guard": {
             "type": "nl",
             "params": {
-              "text": "the reader asks a question that the conversation never settled"
+              "text": "the reader returned a question that the conversation never settled"
             }
           },
           "meta": {
@@ -1237,13 +1904,12 @@
           }
         },
         {
-          "target": "#save_both_artifacts",
+          "target": "#then_save_both_artifacts",
           "meta": {
             "source": {
-              "start": 35115,
-              "end": 35154
-            },
-            "inferred": true
+              "start": 35301,
+              "end": 35338
+            }
           }
         }
       ],
@@ -1251,19 +1917,37 @@
         {
           "type": "nl",
           "params": {
-            "text": "fold each item that the reader returns into the drafts: place a missing fact by kind, and correct a claim that the repository contradicts"
+            "text": "fold each item that the reader returns into the drafts, placing a missing fact by kind and correcting a claim that the repository contradicts"
+          },
+          "meta": {
+            "source": {
+              "start": 34805,
+              "end": 34912
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "answer in the artifact a question that the conversation settled"
+          },
+          "meta": {
+            "source": {
+              "start": 34913,
+              "end": 34982
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "do not dispatch again after the fold-in: the pass runs once"
+            "text": "do not dispatch again after the fold-in, because the pass runs once"
+          },
+          "meta": {
+            "source": {
+              "start": 35115,
+              "end": 35175
+            }
           }
         }
       ],
@@ -1278,13 +1962,13 @@
     "is_asked_of_the": {
       "id": "is_asked_of_the",
       "on": {
-        "user.answers_question": {
-          "target": "#save_both_artifacts",
+        "user.answers_questions": {
+          "target": "#then_save_both_artifacts",
           "actions": [
             {
               "type": "nl",
               "params": {
-                "text": "fold the answer in like any other item"
+                "text": "fold each answer into the drafts like any other item"
               }
             }
           ],
@@ -1300,7 +1984,7 @@
         {
           "type": "nl",
           "params": {
-            "text": "ask the user the question that the conversation never settled, before saving"
+            "text": "ask the user each question that the conversation never settled, before saving"
           }
         }
       ],
@@ -1309,87 +1993,134 @@
           "start": 35030,
           "end": 35064
         },
-        "name": "Ask the reader question"
+        "name": "Ask the unsettled questions"
       }
     },
-    "save_both_artifacts": {
-      "id": "save_both_artifacts",
+    "then_save_both_artifacts": {
+      "id": "then_save_both_artifacts",
       "always": {
         "target": "#report_paths_and_present",
         "meta": {
           "source": {
-            "start": 37990,
-            "end": 38026
-          },
-          "inferred": true
+            "start": 38007,
+            "end": 38025
+          }
         }
       },
       "entry": [
         {
           "type": "nl",
           "params": {
-            "text": "when the sweep or the handoff pass finds gaps, fold them in, report the amendments as a brief list, then save the drafts as the artifacts"
+            "text": "when the sweep or the handoff pass found gaps, report the amendments as a brief list, which is informational and does not open an approval gate"
+          },
+          "meta": {
+            "source": {
+              "start": 35262,
+              "end": 35299
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "treat the report as informational: it does not open an approval gate"
+            "text": "when neither pass found anything, save silently"
+          },
+          "meta": {
+            "source": {
+              "start": 35593,
+              "end": 35640
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when neither pass finds anything, save silently, except for the skip line of a pass that was not run"
+            "text": "run derive-session-context via Bash to obtain `ticket_id`, `project_slug`, and `artifact_base_dir`, auto-generating the ticket ID as `{YYYYMMDD}-{4 random hex}` if none is found"
+          },
+          "meta": {
+            "source": {
+              "start": 35987,
+              "end": 36058
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "resolve the artifact directory using `save-artifact` conventions: run the derive-session-context script via Bash to obtain `ticket_id`, `project_slug`, and `artifact_base_dir`, auto-generating the ticket ID as `{YYYYMMDD}-{4 random hex}` if none is found"
+            "text": "target `{artifact_base_dir}/projects/{project_slug}/tickets/{ticket_id}/` and `mkdir -p` it"
+          },
+          "meta": {
+            "source": {
+              "start": 36176,
+              "end": 36250
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "target `{artifact_base_dir}/projects/{project_slug}/tickets/{ticket_id}/`, and `mkdir -p` it"
+            "text": "after an umbrella split, save the plan in the planned child's directory, `tickets/{child_id}/`, instead"
+          },
+          "meta": {
+            "source": {
+              "start": 36293,
+              "end": 36372
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "after an umbrella split, save the plan in the planned child's directory, `tickets/{child_id}/`, beside the ticket artifact that `/create-ticket` saved there"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "resolve the frontmatter of both artifacts to the universal artifact frontmatter schema by running `~/.claude/scripts/resolve-frontmatter.sh --skill design-and-plan --interactive true` via Bash, and prepend its output verbatim to each artifact body"
+            "text": "run `~/.claude/scripts/resolve-frontmatter.sh --skill design-and-plan --interactive true` via Bash and prepend its output verbatim to each artifact body"
+          },
+          "meta": {
+            "source": {
+              "start": 36796,
+              "end": 36846
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "for a plan saved in a child's directory, append `--override ticket_id=\"{child_id}\" --override ticket_ref=\"{child_ref}\"` to the plan's invocation"
+          },
+          "meta": {
+            "source": {
+              "start": 36847,
+              "end": 36886
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "append `--extra copies_remote=true` to the ticket artifact's invocation alone when the source was a remote ticket and the refined ticket does not differ from its body; when the remote-issue offer is made, omit it on both outcomes"
+            "text": "append `--extra copies_remote=true` to the ticket artifact's invocation alone when the source was a remote ticket and the refined ticket does not differ from its body, and omit it when the remote-issue offer is made"
+          },
+          "meta": {
+            "source": {
+              "start": 37078,
+              "end": 37149
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "save the ticket as `{YYYYMMDD-HHMMSSZ}_{slug}_ticket.md` and the plan as `{YYYYMMDD-HHMMSSZ}_{slug}_plan.md`, following `save-artifact` naming conventions, with the resolved frontmatter prepended"
+            "text": "save the ticket as `{YYYYMMDD-HHMMSSZ}_{slug}_ticket.md` and the plan as `{YYYYMMDD-HHMMSSZ}_{slug}_plan.md`, each with the resolved frontmatter prepended"
+          },
+          "meta": {
+            "source": {
+              "start": 37912,
+              "end": 37985
+            }
           }
         }
       ],
       "meta": {
         "source": {
-          "start": 35783,
-          "end": 35803
+          "start": 35778,
+          "end": 35802
         },
         "name": "Save the artifacts"
       }
@@ -1397,12 +2128,18 @@
     "report_paths_and_present": {
       "id": "report_paths_and_present",
       "on": {
-        "user.consents_to_update": {
+        "user.consents_to_remote_update": {
           "actions": [
             {
               "type": "nl",
               "params": {
-                "text": "write the refined ticket per platform-specific write, replacing the remote body outright with the whole body approved by the user"
+                "text": "write the refined ticket per platform-specific write, replacing the remote body outright"
+              },
+              "meta": {
+                "source": {
+                  "start": 39912,
+                  "end": 39948
+                }
               }
             }
           ],
@@ -1414,11 +2151,11 @@
           }
         },
         "user.selects_implement": {
-          "target": "#stop",
+          "target": "#beyond_the_remote_issue",
           "meta": {
             "source": {
-              "start": 46579,
-              "end": 46615
+              "start": 41843,
+              "end": 41910
             },
             "inferred": true
           }
@@ -1427,18 +2164,18 @@
           "target": "#the_agent_works_the",
           "meta": {
             "source": {
-              "start": 44502,
-              "end": 44535
+              "start": 46647,
+              "end": 46693
             },
             "inferred": true
           }
         },
         "user.selects_refine_plan": {
-          "target": "#stop",
+          "target": "#beyond_the_remote_issue",
           "meta": {
             "source": {
-              "start": 46462,
-              "end": 46497
+              "start": 41641,
+              "end": 41708
             },
             "inferred": true
           }
@@ -1457,59 +2194,84 @@
         {
           "type": "nl",
           "params": {
-            "text": "report the paths: \"Design and plan complete:\" followed by `Ticket: {ticket_path}` and `Plan: {plan_path}`"
+            "text": "report the ticket and plan paths under \"Design and plan complete:\""
+          },
+          "meta": {
+            "source": {
+              "start": 38143,
+              "end": 38168
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "after a split at the ticket checkpoint, end with the launch prompts that Splitting the ticket defines, with each ticket's entry point chosen by its **Report.** rule, and the planned piece's prompt naming its saved plan"
+            "text": "after a split at the ticket checkpoint, end with the launch prompts that Splitting the ticket defines: with two pieces, keep the next-steps menu for the originating ticket and add to its prompt heading that this session continues with it; with an umbrella, let the launch prompts replace the `Next action` menu"
+          },
+          "meta": {
+            "source": {
+              "start": 38027,
+              "end": 38094
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "with two pieces, keep the next-steps menu for the originating ticket, and add to that ticket's prompt heading that this session continues with it at the menu"
+            "text": "offer to update the remote issue only when the source was a remote ticket and the refined ticket differs from the remote body, without updating it before explicit consent and without opening a turn of its own for the ask"
+          },
+          "meta": {
+            "source": {
+              "start": 38245,
+              "end": 38318
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "with an umbrella, replace the `Next action` menu with the launch prompts, so that nothing offers to implement a child in the current worktree"
+            "text": "render the offer inside the next-steps block as its own labelled sub-block above the options, under the same `Next steps:` header, with `**A1: Remote issue**` and `**A2: Next action**` prefixes and each list keeping its own numbering"
+          },
+          "meta": {
+            "source": {
+              "start": 38670,
+              "end": 38762
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "offer to update the remote issue only when the source was a remote ticket and the refined ticket differs from the remote body; do not make the offer when the remote is already current"
+            "text": "recommend the update at ■■■ when the refined ticket plainly supersedes the remote body and ■■□ when the delta is real but arguable, with Leave as-is at ■□□"
+          },
+          "meta": {
+            "source": {
+              "start": 39221,
+              "end": 39288
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "do not update the remote issue without explicit consent, and never open a turn of its own for the ask"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "render the offer inside the next-steps block as its own labelled sub-block above the options, under the same `Next steps:` header, with each select showing its bold `A1: Remote issue` / `A2: Next action` identifier and its own 1-based numbering, keeping the next-action options in their order"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "recommend the update: mark it ■■■ when the refined ticket plainly supersedes the remote body, ■■□ when the delta is real but arguable, and mark Leave as-is ■□□"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "follow the options, output format, and recommendation rules in next-steps options exactly, and do not improvise the options"
+            "text": "follow the options, output format, and recommendation rules in next-steps options exactly"
           },
           "meta": {
             "source": {
               "start": 39963,
+              "end": 40076
+            },
+            "gate": true
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "do not improvise the options"
+          },
+          "meta": {
+            "source": {
+              "start": 40077,
               "end": 40106
             },
             "gate": true
@@ -1518,12 +2280,12 @@
         {
           "type": "nl",
           "params": {
-            "text": "use the `A1: Remote issue` and `A2: Next action` sub-block labels as the sanctioned wrapper when the remote offer is shown, without adding or reordering any option"
+            "text": "treat the `**A1: Remote issue**` and `**A2: Next action**` labels as the sanctioned wrapper, which adds or reorders no option"
           },
           "meta": {
             "source": {
-              "start": 40107,
-              "end": 40280
+              "start": 40242,
+              "end": 40279
             },
             "gate": true
           }
@@ -1531,12 +2293,12 @@
         {
           "type": "nl",
           "params": {
-            "text": "after an umbrella split at the ticket checkpoint, put the launch prompts in place of the `Next action` menu"
+            "text": "after an umbrella split at the ticket checkpoint, let the launch prompts take the place of the `Next action` menu"
           },
           "meta": {
             "source": {
-              "start": 40281,
-              "end": 40433
+              "start": 40331,
+              "end": 40390
             },
             "gate": true
           }
@@ -1548,8 +2310,8 @@
           },
           "meta": {
             "source": {
-              "start": 40434,
-              "end": 40567
+              "start": 40532,
+              "end": 40566
             },
             "gate": true
           }
@@ -1570,115 +2332,145 @@
         {
           "type": "nl",
           "params": {
-            "text": "beyond the remote-issue update, do not invoke any skill, and do not begin implementation"
+            "text": "present all three options, Refine plan, Split the ticket, and Implement, as a numbered list per option format, each with a strength marker"
+          },
+          "meta": {
+            "source": {
+              "start": 41948,
+              "end": 42029
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "present all three options as a numbered list per option format: 1. 🧠 Refine plan (review the plan for completeness and correctness), 2. ✂️ Split the ticket (cut the plan at a seam into tickets that each ship on their own), 3. 🚀 Implement (work the plan's tasks, then choose a review pass)"
+            "text": "omit pros and cons by default, adding a `➕` or `➖` line only for a plan-specific tradeoff that survives the option-format tests, and never a generic option property"
+          },
+          "meta": {
+            "source": {
+              "start": 42165,
+              "end": 42201
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "give each option a strength marker, the strongest on the option that the recommendation rules select"
+            "text": "include all known paths in each option line, `~/`-relative when possible and absolute otherwise, and render every subordinate line as a nested list item"
+          },
+          "meta": {
+            "source": {
+              "start": 42594,
+              "end": 42652
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "omit pros and cons by default, adding a `➕` or `➖` line only when the specific plan presents a tradeoff that survives the option-format tests, and omit generic option properties"
+            "text": "never cite the conversation or session-held context in a pro, a con, or invocation guidance, and add a session-only fact to the ticket or the plan before rendering the menu"
+          },
+          "meta": {
+            "source": {
+              "start": 43159,
+              "end": 43255
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "include all known paths (plan, ticket) in each option line, omitting paths that are not available, with `~/`-relative paths when possible and absolute paths otherwise"
+            "text": "when Refine plan is selected, include a `➕` line naming the specific unsettled decision that the pass would raise, never a reassurance"
+          },
+          "meta": {
+            "source": {
+              "start": 43589,
+              "end": 43656
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "make every line subordinate to an option a nested list item, never a whitespace-indented continuation"
+            "text": "when Split the ticket is selected, include a `➕` line naming the plan's size and the pieces"
+          },
+          "meta": {
+            "source": {
+              "start": 43935,
+              "end": 44007
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "treat the ticket and plan as the complete handoff: never cite the conversation, session-held context, or what is \"already in context\" in a pro, a con, or any invocation guidance, and add a fact that exists only in the session to the ticket or the plan before rendering the menu"
+            "text": "if the mandatory `➕` line cannot be written, treat the rule as not matched and continue the cascade"
+          },
+          "meta": {
+            "source": {
+              "start": 44103,
+              "end": 44183
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when Refine plan is selected, include a mandatory `➕` line naming the specific unsettled decision that the pass would raise, never a reassurance about work already done"
+            "text": "for a spike plan, render option 3 as 🔬 Investigate without invoking a skill, option 1 unchanged, and option 2 at □□□ with the `➖` that a spike produces findings rather than pieces that ship"
+          },
+          "meta": {
+            "source": {
+              "start": 44502,
+              "end": 44561
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when Split the ticket is selected, include a mandatory `➕` line naming the plan's size and the pieces; if the line cannot be written, the rule did not match and the cascade continues"
+            "text": "prepend \"Clear context, then...\" to Refine plan; give Split the ticket neither that prefix nor a pasted invocation line; give Implement no \"Clear context\" prefix"
+          },
+          "meta": {
+            "source": {
+              "start": 45101,
+              "end": 45162
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "on a spike plan, render option 3 as 🔬 Investigate without invoking a skill, render option 1 unchanged, and render option 2 at □□□ with the `➖` that a spike produces findings rather than pieces that ship; rule 2 never matches on a spike plan"
+            "text": "set the selected option's marker by how cleanly its rule matched, and Implement's by how squarely rules 1 and 2 failed"
+          },
+          "meta": {
+            "source": {
+              "start": 50681,
+              "end": 50746
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "prepend \"Clear context, then...\" to Refine plan; give Split the ticket no \"Clear context\" prefix and no pasted invocation line, since the split runs in this session from the saved plan; give Implement no \"Clear context\" prefix"
+            "text": "mark the unselected options ■□□ by default, and □□□ when one has a clear drawback in the current context"
+          },
+          "meta": {
+            "source": {
+              "start": 51143,
+              "end": 51248
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "render the options like the example: 1. 🧠 ■□□ Refine plan with \"Clear context, then /refine-plan with plan: {plan_path}, ticket: {ticket_source}\", 2. ✂️ ■□□ Split the ticket with \"Selection runs the split in this session\", 3. 🚀 ■■□ Implement with \"/implement-plan with plan: {plan_path}, ticket: {ticket_source}\""
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "select the recommended option by checking the recommendation rules in order and stopping at the first match"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "rule 1: recommend Refine plan only when you can name a load-bearing, analytical decision that the plan leaves unsettled (invented by the plan and unchallenged, not ratified interactively, taken from prior design work, verified against source, or copied from an established pattern) and that a refine pass would raise; empirical unknowns and \"the plan might have a flaw I missed\" do not count"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "weigh as evidence for rule 1, none matching on its own: changes to dependency boundaries, to the shape or semantics of behavioral contracts or data structures, far-reaching downstream consequences, changes to control flow, state management, or execution order, new interfaces, modules, or subsystems, and a prior `refine-plan` round that significantly altered the plan"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "rule 2: recommend Split the ticket only when the plan is too large for one implement-and-review pass and contains two or more pieces that can each be merged and verified on their own, and name the size and the pieces with their tasks on the `➕` line; structural properties are evidence to weigh, none matching on its own"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "rule 3: recommend Implement in all other cases, whatever the number of modules or packages that the plan touches"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "when the work is trivial enough that a review pass would catch nothing meaningful (complexity levels 1–2), add a `➕` line to Implement noting that the follow-up review can be skipped at `implement-plan`'s closing menu"
-          }
-        },
-        {
-          "type": "nl",
-          "params": {
-            "text": "set the selected option's marker by how cleanly its rule matched (■■■ squarely, ■■□ when an alternative stays defensible, ■□□ when little separates them), and for rule 3 by how squarely rules 1 and 2 failed; give the unselected options ■□□ by default, and □□□ when one has a clear drawback in the current context"
+            "text": "when Implement is recommended and the work is at complexity level 1–2, add a `➕` line noting that the follow-up review can be skipped at `implement-plan`'s closing menu"
+          },
+          "meta": {
+            "source": {
+              "start": 50394,
+              "end": 50491
+            }
           }
         }
       ],
@@ -1687,17 +2479,99 @@
           "start": 37990,
           "end": 38026
         },
-        "name": "Report next steps"
+        "name": "Present next steps",
+        "ruleTables": [
+          {
+            "source": {
+              "start": 46721,
+              "end": 46816
+            },
+            "match": "first",
+            "rules": [
+              {
+                "condition": "you can name a load-bearing, analytical decision that the plan leaves unsettled and that a refine pass would raise",
+                "result": "recommend Refine plan, naming that decision on a `➕` line",
+                "source": {
+                  "start": 46838,
+                  "end": 46961
+                }
+              },
+              {
+                "condition": "the plan is too large for one implement-and-review pass and contains two or more pieces that can each be merged and verified on their own",
+                "result": "recommend Split the ticket, naming the size and the pieces on a `➕` line",
+                "source": {
+                  "start": 48784,
+                  "end": 48946
+                }
+              }
+            ],
+            "default": {
+              "result": "recommend Implement",
+              "source": {
+                "start": 49812,
+                "end": 49904
+              }
+            },
+            "overrides": [
+              {
+                "condition": "the plan is a spike plan",
+                "result": "rule 2 never matches, and Investigate takes the place of Implement as the fallthrough when rule 1 does not match",
+                "source": {
+                  "start": 44961,
+                  "end": 45099
+                },
+                "placement": "after",
+                "inferred": true
+              }
+            ],
+            "findings": [
+              {
+                "kind": "inferred-resolution",
+                "sources": [
+                  {
+                    "start": 44961,
+                    "end": 45099
+                  }
+                ],
+                "reason": "The prompt does not say whether this override applies before or after the rules."
+              }
+            ]
+          }
+        ]
       }
     },
-    "stop": {
-      "id": "stop",
+    "beyond_the_remote_issue": {
+      "id": "beyond_the_remote_issue",
+      "entry": [
+        {
+          "type": "nl",
+          "params": {
+            "text": "do not invoke any skill beyond the remote-issue update, and do not begin implementation"
+          }
+        }
+      ],
       "type": "final",
       "meta": {
         "source": {
-          "start": 40667,
-          "end": 40672
+          "start": 40675,
+          "end": 40766
         },
+        "findings": [
+          {
+            "kind": "contradiction",
+            "sources": [
+              {
+                "start": 40675,
+                "end": 40737
+              },
+              {
+                "start": 52812,
+                "end": 52861
+              }
+            ],
+            "reason": "The STOP rule forbids invoking any skill beyond the remote-issue update, while the Split option invokes `/create-ticket` once per piece in this session, and the prompt does not say which governs."
+          }
+        ],
         "name": "Stop"
       }
     },
@@ -1707,7 +2581,19 @@
         {
           "type": "nl",
           "params": {
-            "text": "work the investigation steps directly, and end the run with the plan's `## Deliverable`, which includes offering the closing post on the ticket and making it on consent"
+            "text": "work the spike plan's investigation steps directly and end the run with the plan's `## Deliverable`"
+          }
+        },
+        {
+          "type": "nl",
+          "params": {
+            "text": "offer the closing post on the ticket, and make it on consent"
+          },
+          "meta": {
+            "source": {
+              "start": 44678,
+              "end": 44705
+            }
           }
         }
       ],
@@ -1717,7 +2603,7 @@
           "start": 44563,
           "end": 44661
         },
-        "name": "Work the investigation steps"
+        "name": "Investigate"
       }
     },
     "compose_a_ticket_body": {
@@ -1728,17 +2614,10 @@
           "source": {
             "start": 52247,
             "end": 52260
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
-        {
-          "type": "nl",
-          "params": {
-            "text": "create nothing before the selection, and give the bodies one confirmation before anything is created"
-          }
-        },
         {
           "type": "nl",
           "params": {
@@ -1748,34 +2627,52 @@
         {
           "type": "nl",
           "params": {
-            "text": "compose the originating ticket's new body: with two pieces, rewrite it to the first piece; with three or more, make it an umbrella that keeps its problem and context, lists the children, and has \"Every child is closed\" as its acceptance criterion"
+            "text": "with two pieces, rewrite the originating ticket's body to the first piece; with three or more, make it an umbrella that keeps its problem and context, lists the children, and has \"Every child is closed\" as its acceptance criterion"
+          },
+          "meta": {
+            "source": {
+              "start": 51858,
+              "end": 51904
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "when the work does not have a governing ticket, make every piece a new ticket, with nothing to rewrite"
+            "text": "when the work does not have a governing ticket, make every piece a new ticket"
+          },
+          "meta": {
+            "source": {
+              "start": 52135,
+              "end": 52243
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "apply rule 2's seam test, from the ticketing preferences: a piece gets its own ticket when it can be merged and verified on its own"
+            "text": "create nothing before the confirmation"
+          },
+          "meta": {
+            "source": {
+              "start": 51566,
+              "end": 51606
+            }
           }
         }
       ],
       "meta": {
         "source": {
           "start": 51686,
-          "end": 51717
+          "end": 51806
         },
-        "name": "Compose the piece bodies"
+        "name": "Compose the piece tickets"
       }
     },
     "show_every_body_every": {
       "id": "show_every_body_every",
       "on": {
-        "user.confirms_split": {
+        "user.confirms_the_split": {
           "target": "#cut_a_plan_per",
           "meta": {
             "source": {
@@ -1790,7 +2687,7 @@
         {
           "type": "nl",
           "params": {
-            "text": "show every body, every relationship, and everything that the steps below create or change in one block, and confirm once, in place of the per-ticket confirmation that `/create-ticket` would otherwise raise for each piece"
+            "text": "show every body, every relationship, and everything that the later steps create or change in one block, and confirm once, in place of the per-ticket confirmation of `/create-ticket`"
           }
         }
       ],
@@ -1799,6 +2696,18 @@
           "start": 52263,
           "end": 52384
         },
+        "findings": [
+          {
+            "kind": "unhandled-case",
+            "sources": [
+              {
+                "start": 52263,
+                "end": 52384
+              }
+            ],
+            "reason": "The prompt does not say what to do when the developer does not confirm the bodies of the split."
+          }
+        ],
         "name": "Confirm the split"
       }
     },
@@ -1810,8 +2719,7 @@
           "source": {
             "start": 52790,
             "end": 52809
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
@@ -1824,14 +2732,20 @@
         {
           "type": "nl",
           "params": {
-            "text": "keep each piece's plan in context when its ticket is created, so that `/create-ticket` saves the plan beside the ticket artifact and posts it on the ticket"
+            "text": "keep each piece's plan in context when its ticket is created, so that `/create-ticket` saves it beside the ticket artifact and posts it on the ticket"
+          },
+          "meta": {
+            "source": {
+              "start": 52630,
+              "end": 52690
+            }
           }
         }
       ],
       "meta": {
         "source": {
           "start": 52532,
-          "end": 52575
+          "end": 52629
         },
         "name": "Cut the plans"
       }
@@ -1844,8 +2758,7 @@
           "source": {
             "start": 53077,
             "end": 53108
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
@@ -1859,12 +2772,24 @@
           "type": "nl",
           "params": {
             "text": "with three or more pieces, pass `--parent` naming the originating ticket"
+          },
+          "meta": {
+            "source": {
+              "start": 52862,
+              "end": 52935
+            }
           }
         },
         {
           "type": "nl",
           "params": {
             "text": "for a piece that depends on an earlier piece being merged first, pass `--blocked-by` naming that piece's reference"
+          },
+          "meta": {
+            "source": {
+              "start": 53001,
+              "end": 53038
+            }
           }
         }
       ],
@@ -1873,7 +2798,7 @@
           "start": 52812,
           "end": 52861
         },
-        "name": "Create the tickets"
+        "name": "Create the piece tickets"
       }
     },
     "write_the_originating_ticket": {
@@ -1884,8 +2809,7 @@
           "source": {
             "start": 53324,
             "end": 53352
-          },
-          "inferred": true
+          }
         }
       },
       "entry": [
@@ -1910,10 +2834,9 @@
         "target": "#report_the_ticket_references",
         "meta": {
           "source": {
-            "start": 53584,
-            "end": 53632
-          },
-          "inferred": true
+            "start": 53572,
+            "end": 53601
+          }
         }
       },
       "entry": [
@@ -1927,7 +2850,7 @@
       "meta": {
         "source": {
           "start": 53372,
-          "end": 53458
+          "end": 53437
         },
         "name": "Save the first piece plan"
       }
@@ -1944,25 +2867,49 @@
         {
           "type": "nl",
           "params": {
-            "text": "choose each ticket's entry point: `/design-and-plan` when the piece's design needs a closer look; `/plan` when the ticket is ready but does not have a plan; `/refine-plan` when its plan leaves a decision unsettled, by rule 1; `/implement-plan` otherwise"
+            "text": "present one launch prompt, ready to paste into a fresh session, for each ticket that keeps work: with two pieces, the originating ticket gets one, and an umbrella does not"
+          },
+          "meta": {
+            "source": {
+              "start": 54016,
+              "end": 54073
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "present one launch prompt, ready to paste into a fresh session, for each ticket that keeps work: with two pieces, the originating ticket gets one; an umbrella does not"
+            "text": "order the prompts by work order: a ticket after every ticket that blocks it, and otherwise in creation order"
+          },
+          "meta": {
+            "source": {
+              "start": 54192,
+              "end": 54223
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "order the prompts by work order: a ticket comes after every ticket that blocks it, and otherwise in the order in which it was created"
+            "text": "render each prompt as a bold heading line, `**{ticket_ref}: {title}** (ready now)` or `(after {blocker_ref} merges)`, followed by a fenced block that contains only the text to paste"
+          },
+          "meta": {
+            "source": {
+              "start": 54327,
+              "end": 54368
+            }
           }
         },
         {
           "type": "nl",
           "params": {
-            "text": "render each prompt as a bold heading line, `**{ticket_ref}: {title}** (ready now)` or `(after {blocker_ref} merges)`, followed by a fenced block that contains only the text to paste: the entry invocation as `{entry_skill} with plan: {plan_path}, ticket: {ticket_ref}` with any flag that the rule names and without the plan when the ticket does not have one, the scope notes that the session needs and that the artifacts do not state, and the ticket's blockers, by reference"
+            "text": "put in the block the entry invocation as `{entry_skill} with plan: {plan_path}, ticket: {ticket_ref}` with any flag that the rule names and without the plan when the ticket does not have one, the scope notes that the session needs and that the artifacts do not state, and the ticket's blockers by reference"
+          },
+          "meta": {
+            "source": {
+              "start": 54513,
+              "end": 54563
+            }
           }
         }
       ],
@@ -1972,7 +2919,49 @@
           "start": 53584,
           "end": 53632
         },
-        "name": "Report the split"
+        "name": "Report the split",
+        "ruleTables": [
+          {
+            "source": {
+              "start": 53633,
+              "end": 53696
+            },
+            "match": "first",
+            "rules": [
+              {
+                "condition": "the piece's design needs a closer look",
+                "result": "enter with `/design-and-plan`",
+                "source": {
+                  "start": 53698,
+                  "end": 53760
+                }
+              },
+              {
+                "condition": "the ticket is ready but does not have a plan",
+                "result": "enter with `/plan`",
+                "source": {
+                  "start": 53762,
+                  "end": 53819
+                }
+              },
+              {
+                "condition": "its plan leaves a decision unsettled, by the test in rule 1",
+                "result": "enter with `/refine-plan`",
+                "source": {
+                  "start": 53821,
+                  "end": 53906
+                }
+              }
+            ],
+            "default": {
+              "result": "enter with `/implement-plan`",
+              "source": {
+                "start": 53908,
+                "end": 53993
+              }
+            }
+          }
+        ]
       }
     }
   },
@@ -1983,7 +2972,13 @@
       "start": 0,
       "end": 68319
     },
-    "unconverted": [],
+    "unconverted": [
+      {
+        "start": 21895,
+        "end": 21999,
+        "reason": "It directs the choice of another skill in place of this one, which happens before this flow starts and is not a step of it."
+      }
+    ],
     "ambient": [
       {
         "start": 377,
@@ -1991,6 +2986,10 @@
       },
       {
         "start": 898,
+        "end": 1003
+      },
+      {
+        "start": 1004,
         "end": 1146
       },
       {
@@ -2004,23 +3003,27 @@
       },
       {
         "start": 1612,
+        "end": 1693
+      },
+      {
+        "start": 1694,
         "end": 1760
       },
       {
-        "start": 1871,
-        "end": 2166
+        "start": 1837,
+        "end": 1923
       },
       {
-        "start": 2168,
+        "start": 2237,
         "end": 2335
       },
       {
         "start": 2442,
-        "end": 2574
+        "end": 2506
       },
       {
         "start": 2575,
-        "end": 2796
+        "end": 2681
       },
       {
         "start": 2827,
@@ -2028,14 +3031,18 @@
       },
       {
         "start": 2994,
-        "end": 3122
+        "end": 3038
       },
       {
         "start": 3123,
-        "end": 3259
+        "end": 3191
       },
       {
         "start": 8833,
+        "end": 8889
+      },
+      {
+        "start": 8960,
         "end": 9044
       },
       {
@@ -2043,92 +3050,116 @@
         "end": 9090
       },
       {
-        "start": 9093,
+        "start": 9109,
         "end": 9161
       },
       {
         "start": 9320,
-        "end": 9454
+        "end": 9404
       },
       {
         "start": 9455,
+        "end": 9497
+      },
+      {
+        "start": 9498,
+        "end": 9563
+      },
+      {
+        "start": 9638,
         "end": 9682
       },
       {
         "start": 9683,
-        "end": 9936
+        "end": 9739
       },
       {
         "start": 9938,
+        "end": 9988
+      },
+      {
+        "start": 10094,
         "end": 10162
       },
       {
         "start": 10163,
+        "end": 10232
+      },
+      {
+        "start": 10285,
         "end": 10331
       },
       {
-        "start": 10846,
-        "end": 11083
+        "start": 10958,
+        "end": 11015
       },
       {
         "start": 19922,
-        "end": 20029
+        "end": 19979
       },
       {
-        "start": 20189,
-        "end": 20444
+        "start": 20313,
+        "end": 20375
       },
       {
-        "start": 21895,
-        "end": 21999
-      },
-      {
-        "start": 40791,
+        "start": 40820,
         "end": 40950
       },
       {
-        "start": 40955,
+        "start": 40984,
         "end": 41014
       },
       {
-        "start": 41019,
+        "start": 41039,
         "end": 41073
       },
       {
-        "start": 41078,
+        "start": 41101,
         "end": 41151
       },
       {
-        "start": 41156,
+        "start": 41196,
         "end": 41231
       },
       {
-        "start": 41236,
+        "start": 41266,
         "end": 41385
       },
       {
-        "start": 55438,
+        "start": 55020,
+        "end": 55089
+      },
+      {
+        "start": 55383,
+        "end": 55435
+      },
+      {
+        "start": 55555,
         "end": 55697
       },
       {
         "start": 55698,
+        "end": 55795
+      },
+      {
+        "start": 55796,
         "end": 55824
       },
       {
-        "start": 55825,
-        "end": 55908
-      },
-      {
         "start": 55909,
-        "end": 56032
+        "end": 55953
       },
       {
         "start": 56034,
+        "end": 56102
+      },
+      {
+        "start": 56174,
         "end": 56255
       },
       {
-        "start": 56488,
-        "end": 56539
+        "start": 56461,
+        "end": 56538
       },
       {
         "start": 56543,
@@ -2147,32 +3178,36 @@
         "end": 56741
       },
       {
-        "start": 56742,
+        "start": 56744,
         "end": 56795
       },
       {
         "start": 56797,
-        "end": 56997
+        "end": 56840
       },
       {
-        "start": 56998,
-        "end": 57060
+        "start": 56841,
+        "end": 56886
       },
       {
         "start": 57062,
+        "end": 57124
+      },
+      {
+        "start": 57126,
         "end": 57169
       },
       {
         "start": 57279,
-        "end": 57383
+        "end": 57319
       },
       {
         "start": 57412,
-        "end": 57707
+        "end": 57465
       },
       {
-        "start": 57708,
-        "end": 57825
+        "start": 57544,
+        "end": 57606
       },
       {
         "start": 57852,
@@ -2180,19 +3215,15 @@
       },
       {
         "start": 57978,
-        "end": 58165
-      },
-      {
-        "start": 58166,
-        "end": 58220
+        "end": 58070
       },
       {
         "start": 58221,
-        "end": 58314
+        "end": 58291
       },
       {
         "start": 58497,
-        "end": 58584
+        "end": 58547
       },
       {
         "start": 58588,
@@ -2200,15 +3231,15 @@
       },
       {
         "start": 58917,
-        "end": 59182
+        "end": 58968
       },
       {
         "start": 59183,
-        "end": 59367
+        "end": 59242
       },
       {
         "start": 59369,
-        "end": 59483
+        "end": 59391
       },
       {
         "start": 59629,
@@ -2223,20 +3254,16 @@
         "end": 60030
       },
       {
-        "start": 60087,
-        "end": 60137
-      },
-      {
         "start": 60141,
         "end": 60182
       },
       {
         "start": 60246,
-        "end": 60377
+        "end": 60301
       },
       {
         "start": 60769,
-        "end": 60910
+        "end": 60836
       },
       {
         "start": 60947,
@@ -2252,7 +3279,11 @@
       },
       {
         "start": 61448,
-        "end": 61628
+        "end": 61470
+      },
+      {
+        "start": 61525,
+        "end": 61597
       },
       {
         "start": 61657,
@@ -2263,51 +3294,55 @@
         "end": 61923
       },
       {
-        "start": 61978,
-        "end": 61996
+        "start": 61999,
+        "end": 62034
       },
       {
         "start": 62036,
+        "end": 62138
+      },
+      {
+        "start": 62195,
         "end": 62228
       },
       {
         "start": 62230,
-        "end": 62368
+        "end": 62325
       },
       {
         "start": 62613,
-        "end": 62698
+        "end": 62638
       },
       {
         "start": 62807,
         "end": 62840
       },
       {
-        "start": 63278,
-        "end": 63378
+        "start": 63296,
+        "end": 63357
       },
       {
-        "start": 63549,
+        "start": 63568,
         "end": 63627
       },
       {
-        "start": 63968,
-        "end": 64085
+        "start": 63987,
+        "end": 64027
       },
       {
-        "start": 64390,
-        "end": 64575
+        "start": 64405,
+        "end": 64448
       },
       {
-        "start": 64580,
-        "end": 64724
+        "start": 64602,
+        "end": 64640
       },
       {
-        "start": 64801,
-        "end": 64969
+        "start": 64830,
+        "end": 64881
       },
       {
-        "start": 65070,
+        "start": 65096,
         "end": 65163
       },
       {
@@ -2316,10 +3351,14 @@
       },
       {
         "start": 65377,
-        "end": 65468
+        "end": 65410
       },
       {
         "start": 65565,
+        "end": 65617
+      },
+      {
+        "start": 65671,
         "end": 65724
       },
       {
@@ -2332,35 +3371,35 @@
       },
       {
         "start": 66280,
-        "end": 66486
+        "end": 66338
       },
       {
         "start": 66490,
-        "end": 66627
+        "end": 66594
       },
       {
         "start": 66631,
-        "end": 66720
+        "end": 66651
       },
       {
         "start": 66792,
-        "end": 67047
+        "end": 66810
       },
       {
-        "start": 67051,
-        "end": 67073
-      },
-      {
-        "start": 67142,
-        "end": 67175
+        "start": 67076,
+        "end": 67140
       },
       {
         "start": 67231,
+        "end": 67286
+      },
+      {
+        "start": 67365,
         "end": 67421
       },
       {
         "start": 67525,
-        "end": 67702
+        "end": 67597
       }
     ]
   }
