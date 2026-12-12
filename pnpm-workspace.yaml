@@ -8,9 +8,9 @@ allowBuilds:
   unrs-resolver: false
 
 catalog:
-  '@types/node': '24.19.4'
+  '@types/node': '24.19.5'
   '@williamthorsen/change-grammar': '0.4.3'
-  '@williamthorsen/nmr': '2.6.0'
+  '@williamthorsen/nmr': '2.6.1'
   '@williamthorsen/toolbelt.errors': '0.11.4'
   '@williamthorsen/toolbelt.terminal': '0.4.0'
   '@williamthorsen/toolbelt.testing': '0.9.0'
