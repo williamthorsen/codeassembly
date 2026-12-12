@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type ConfigDescription, describeConfig, type ElementDescription } from '../../../layout/describe-config.ts';
 import type { AgentLogicConfig } from '../../../schema/agent-logic-schema.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
+import { buildRuleTable } from '../../../test-utils/rule-table.ts';
 import { TestLink } from '../../test-utils/slots.tsx';
 import { Inspector } from '../Inspector.tsx';
 
@@ -255,6 +256,35 @@ describe(Inspector, () => {
 
     expect(findFact('Any-time exits')).toHaveTextContent('user.asks_for_humantohanded_off');
     expectGloss('Any-time exits', 'Transitions out of the flow, from any of its states');
+  });
+
+  it('lists every row of a rule table under "Rules", with its policy and each override tagged', () => {
+    const config = buildMinimalConfig();
+    const { greeting } = config.states;
+    if (greeting === undefined) throw new Error('fixture lacks greeting');
+    greeting.meta.ruleTables = [buildRuleTable()];
+    const description = describeConfig(config);
+
+    render(
+      <Inspector
+        LinkButton={TestLink}
+        element={findElement(description, 'states.greeting')}
+        description={description}
+        onSelect={vi.fn()}
+      />,
+    );
+    const rules = within(findFact('Rules'));
+
+    expect(rules.getByText('First match wins')).toBeInTheDocument();
+    expect(rules.getAllByRole('listitem').map(({ textContent }) => textContent)).toStrictEqual([
+      'Override when it is a holiday → mention it',
+      '1. when the user is new → greet them by name',
+      '2. when the user returns → welcome them back',
+      'Override placement inferred when the user is upset → apologize',
+      'Otherwise → say hello',
+    ]);
+    expect(rules.getAllByText('Override')).toHaveLength(2);
+    expectGloss('Rules', 'The conditions that the agent checks in this state, and the result of each');
   });
 
   it("renders each state and transition that it names through the app's link", async () => {

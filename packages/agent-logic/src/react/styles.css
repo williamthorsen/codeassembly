@@ -228,6 +228,7 @@
 .statechart-canvas__flow--large-text .state-node__inferred,
 .statechart-canvas__flow--large-text .state-node__actions-heading,
 .statechart-canvas__flow--large-text .state-node__more,
+.statechart-canvas__flow--large-text .state-node__rule-policy,
 .statechart-canvas__flow--large-text .transition-edge__label,
 .statechart-canvas__flow--shapes .state-node > :not(.state-node__flow-name, .state-node__preamble),
 .statechart-canvas__flow--shapes .transition-edge__label {
@@ -473,6 +474,43 @@
 .state-node__more {
   color: var(--_agent-logic-text-subtle);
   font-size: 12px;
+}
+
+/* A rule table's rows carry their numbers in their text, so the list draws no marker. Sizes match `build-elk-graph.ts`. */
+.state-node__rule-policy {
+  color: var(--_agent-logic-text-subtle);
+  font-size: 12px;
+}
+
+.state-node__rules ul {
+  list-style: none;
+}
+
+/* `StateNode` sets the line count from `card-limits.ts`. */
+.state-node__rule {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+.state-node__rule-inferred {
+  color: var(--_agent-logic-text-subtle);
+  font-size: 12px;
+}
+
+/* The tag that marks an override, in the information style; it fits inside the row's line. */
+.state-node__rule-tag,
+.statechart-inspector__rule-tag {
+  display: inline-block;
+  padding: 1px 4px;
+  border: 1px solid var(--_agent-logic-information-icon);
+  border-radius: 3px;
+  background: var(--_agent-logic-information-background);
+  color: var(--agent-logic-text);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 12px;
+  vertical-align: 1px;
 }
 
 /* Kept at 14px on screen by scaling against the zoom, which `StatechartCanvas` sets as `--canvas-zoom`. */
@@ -969,7 +1007,14 @@ as apart from the prompt rather than as its first paragraph. */
   list-style: disc;
 }
 
+.statechart-inspector__rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .statechart-inspector__actions > li + li,
+.statechart-inspector__rules > li + li,
 .statechart-inspector__transitions > li + li {
   margin-top: 4px;
 }
