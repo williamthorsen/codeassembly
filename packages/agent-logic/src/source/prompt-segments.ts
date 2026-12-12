@@ -1,4 +1,5 @@
-import { type ConfigDescription, type ElementDescription, listRuleTableSpans } from '../layout/describe-config.ts';
+import type { ConfigDescription, ElementDescription } from '../layout/describe-config.ts';
+import { listRuleTableSpans } from '../layout/describe-rule-tables.ts';
 import type { Span, UnconvertedSpan } from '../schema/agent-logic-schema.ts';
 import { findCommentSpans } from './find-comment-spans.ts';
 import { findStructureSpans } from './find-structure-spans.ts';

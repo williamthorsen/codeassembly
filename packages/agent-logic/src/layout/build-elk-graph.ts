@@ -5,11 +5,9 @@ import {
   type ActionDescription,
   buildTransitionLabel,
   type ConfigDescription,
-  formatRuleRow,
-  type RuleRowDescription,
-  type RuleTableDescription,
   type StateDescription,
 } from './describe-config.ts';
+import { formatRuleRow, type RuleRowDescription, type RuleTableDescription } from './describe-rule-tables.ts';
 import { COMPOUND_PADDING_LEFT, COMPOUND_PADDING_RIGHT, countWrappedLines } from './layout-metrics.ts';
 import { estimatePreambleHeight } from './pack-preamble.ts';
 

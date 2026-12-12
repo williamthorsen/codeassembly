@@ -1,10 +1,10 @@
 import {
   describeConfig,
   listGaps,
-  listRuleTableSpans,
   type StateDescription,
   type TransitionDescription,
 } from '../layout/describe-config.ts';
+import { listRuleTableSpans } from '../layout/describe-rule-tables.ts';
 import type { AgentLogicConfig, Span } from '../schema/agent-logic-schema.ts';
 import { listStates, listTransitions } from '../schema/config-traversal.ts';
 

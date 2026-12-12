@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildMinimalConfig } from '../../test-utils/minimal-config.ts';
 import { buildRuleTable } from '../../test-utils/rule-table.ts';
-import { describeConfig, formatRuleRow, nameElement, type RuleRowDescription } from '../describe-config.ts';
+import { describeConfig, nameElement } from '../describe-config.ts';
 
 describe('describeConfig with rule tables', () => {
   it('lists the overrides placed before the rules, the numbered rules, the overrides placed after them, then the default', () => {
@@ -22,7 +22,10 @@ describe('describeConfig with rule tables', () => {
       ['override', undefined, 'apologize', true],
       ['default', undefined, 'say hello', false],
     ]);
-    expect(table?.rows[0]?.source).toStrictEqual({ start: 26, end: 37 });
+    expect(table?.rows[0]).toMatchObject({
+      path: 'states.greeting.meta.ruleTables[0].overrides[1]',
+      source: { start: 26, end: 37 },
+    });
   });
 
   it("lists a table's findings after its state's own, with the state as their element, and a root table's without one", () => {
@@ -49,24 +52,5 @@ describe('describeConfig with rule tables', () => {
       ['states.greeting.meta.findings[0]', 'state', 'greeting'],
       ['states.greeting.meta.ruleTables[0].findings[0]', 'table', 'greeting'],
     ]);
-  });
-});
-
-describe(formatRuleRow, () => {
-  it.each<[RuleRowDescription['kind'], number | undefined, string]>([
-    ['rule', 2, '2. when the user is new → greet'],
-    ['override', undefined, 'when the user is new → greet'],
-    ['default', undefined, 'Otherwise → greet'],
-  ])('formats a %s row', (kind, number, expected) => {
-    const row: RuleRowDescription = {
-      kind,
-      number,
-      condition: kind === 'default' ? undefined : 'the user is new',
-      result: 'greet',
-      inferred: false,
-      source: { start: 0, end: 1 },
-    };
-
-    expect(formatRuleRow(row)).toBe(expected);
   });
 });
