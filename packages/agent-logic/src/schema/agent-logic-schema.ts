@@ -21,7 +21,7 @@ const gateSchema = z.literal(true).optional().meta({
   description: 'Present when the passage is the body of a `<HARD-GATE>`, an absolute instruction, in the prompt.',
 });
 
-/** An action, stated in natural language; a gated action quotes its gate, and any other action may quote its passage. */
+/** An action, stated in natural language; a gated action quotes its gate, and any other action may quote its source. */
 export const actionSchema = nlEntrySchema
   .extend({
     meta: z.strictObject({ source: spanSchema, gate: gateSchema }).optional(),
