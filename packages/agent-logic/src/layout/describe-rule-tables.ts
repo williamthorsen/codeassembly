@@ -11,18 +11,27 @@ export interface RuleTableDescription {
   source: Span;
 }
 
-/** What the viewer shows of a row of a rule table. */
-export interface RuleRowDescription {
-  kind: 'default' | 'override' | 'rule';
+/** What the viewer shows of a row of a rule table: a numbered rule, an override, or the default. */
+export type RuleRowDescription =
+  | (RuleRowMembers & {
+      kind: 'rule';
+      /** The rule's position in evaluation order, from 1. */
+      number: number;
+      condition: string;
+    })
+  | (RuleRowMembers & {
+      kind: 'override';
+      condition: string;
+      /** Whether the prompt leaves the override's placement unstated. */
+      inferred: boolean;
+    })
+  | (RuleRowMembers & { kind: 'default' });
+
+/** Members that every row of a rule table has. */
+interface RuleRowMembers {
   /** Formatted path into the config, unique among rows. */
   path: string;
-  /** The rule's position in evaluation order, from 1; absent for an override and the default. */
-  number: number | undefined;
-  /** Absent for the default. */
-  condition: string | undefined;
   result: string;
-  /** Whether the row is an override whose placement the prompt does not state. */
-  inferred: boolean;
   source: Span;
 }
 
@@ -44,14 +53,20 @@ export function describeRuleTables(tables: RuleTable[] | undefined, path: Proper
   });
 }
 
+/** Returns the tag that leads an override's row, which also says when its placement is inferred. */
+export function describeRuleRowTag(row: RuleRowDescription): string | undefined {
+  if (row.kind !== 'override') return undefined;
+  return row.inferred ? 'Override, placement inferred' : 'Override';
+}
+
 /**
- * Formats a row of a rule table as the viewer shows it after the row's marks: a numbered rule, an override's condition
+ * Formats a row of a rule table as the viewer shows it after the row's tag: a numbered rule, an override's condition
  * and result, or the default.
  */
-export function formatRuleRow({ kind, number, condition, result }: RuleRowDescription): string {
-  if (kind === 'default') return `Otherwise → ${result}`;
-  const rule = `when ${condition ?? ''} → ${result}`;
-  return kind === 'rule' ? `${number ?? ''}. ${rule}` : rule;
+export function formatRuleRow(row: RuleRowDescription): string {
+  if (row.kind === 'default') return `Otherwise → ${row.result}`;
+  const rule = `when ${row.condition} → ${row.result}`;
+  return row.kind === 'rule' ? `${row.number}. ${rule}` : rule;
 }
 
 /** Lists the findings of a state's rule tables, each table's with the path of its list. */
@@ -78,10 +93,7 @@ function describeDefault(fallback: RuleDefault | undefined, tablePath: PropertyK
     {
       kind: 'default',
       path: formatPath([...tablePath, 'default']),
-      number: undefined,
-      condition: undefined,
       result: fallback.result,
-      inferred: false,
       source: fallback.source,
     },
   ];
@@ -100,7 +112,6 @@ function describeOverrides(
             {
               kind: 'override',
               path: formatPath([...tablePath, 'overrides', index]),
-              number: undefined,
               condition,
               result,
               inferred: inferred === true,
@@ -120,7 +131,6 @@ function describeRuleRows(table: RuleTable, tablePath: PropertyKey[]): RuleRowDe
     number: index + 1,
     condition,
     result,
-    inferred: false,
     source,
   }));
   return [

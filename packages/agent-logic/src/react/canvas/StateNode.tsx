@@ -5,6 +5,7 @@ import { MAX_ACTION_LINES, MAX_AMBIENT_LINES, MAX_CARD_ACTIONS, PREAMBLE_WIDTH }
 import type { ActionDescription } from '../../layout/describe-config.ts';
 import {
   describeMatchPolicy,
+  describeRuleRowTag,
   formatRuleRow,
   type RuleRowDescription,
   type RuleTableDescription,
@@ -181,11 +182,13 @@ function Preamble({
   );
 }
 
-/** The tag that marks an override, which also says when its placement is inferred, followed by a space. */
-function RuleOverrideMarks({ isInferred }: { isInferred: boolean }): ReactElement {
+/** The tag that leads an override's row, followed by a space; absent for any other row. */
+function RuleRowTag({ row }: { row: RuleRowDescription }): ReactElement | undefined {
+  const tag = describeRuleRowTag(row);
+  if (tag === undefined) return undefined;
   return (
     <>
-      <span className="state-node__rule-tag">{isInferred ? 'Override, placement inferred' : 'Override'}</span>{' '}
+      <span className="state-node__rule-tag">{tag}</span>{' '}
     </>
   );
 }
@@ -194,7 +197,7 @@ function RuleOverrideMarks({ isInferred }: { isInferred: boolean }): ReactElemen
 function RuleRow({ row }: { row: RuleRowDescription }): ReactElement {
   return (
     <li className="state-node__rule" style={{ WebkitLineClamp: MAX_ACTION_LINES }}>
-      {row.kind === 'override' ? <RuleOverrideMarks isInferred={row.inferred} /> : undefined}
+      <RuleRowTag row={row} />
       {formatRuleRow(row)}
     </li>
   );

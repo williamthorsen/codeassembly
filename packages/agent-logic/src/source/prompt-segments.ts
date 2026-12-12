@@ -96,7 +96,7 @@ export function listElementWords(element: ElementDescription): Set<string> {
           element.id,
           ...[...element.entry, ...element.exit].map(({ text }) => text),
           ...element.ruleTables.flatMap(({ rows }) =>
-            rows.flatMap(({ condition, result }) => [condition ?? '', result]),
+            rows.flatMap((row) => (row.kind === 'default' ? row.result : [row.condition, row.result])),
           ),
         ]
       : [element.event ?? '', element.guard ?? '', ...element.actions.map(({ text }) => text)];

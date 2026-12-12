@@ -15,12 +15,12 @@ describe('describeConfig with rule tables', () => {
 
     expect(table?.path).toBe('states.greeting.meta.ruleTables[0]');
     expect(table?.match).toBe('first');
-    expect(table?.rows.map(({ kind, number, result, inferred }) => [kind, number, result, inferred])).toStrictEqual([
-      ['override', undefined, 'mention it', false],
-      ['rule', 1, 'greet them by name', false],
-      ['rule', 2, 'welcome them back', false],
-      ['override', undefined, 'apologize', true],
-      ['default', undefined, 'say hello', false],
+    expect(table?.rows).toMatchObject([
+      { kind: 'override', result: 'mention it', inferred: false },
+      { kind: 'rule', number: 1, result: 'greet them by name' },
+      { kind: 'rule', number: 2, result: 'welcome them back' },
+      { kind: 'override', result: 'apologize', inferred: true },
+      { kind: 'default', result: 'say hello' },
     ]);
     expect(table?.rows[0]).toMatchObject({
       path: 'states.greeting.meta.ruleTables[0].overrides[1]',

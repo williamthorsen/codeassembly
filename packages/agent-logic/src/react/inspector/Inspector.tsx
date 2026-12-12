@@ -10,7 +10,13 @@ import {
   type StateDescription,
   type TransitionDescription,
 } from '../../layout/describe-config.ts';
-import { describeMatchPolicy, formatRuleRow, type RuleTableDescription } from '../../layout/describe-rule-tables.ts';
+import {
+  describeMatchPolicy,
+  describeRuleRowTag,
+  formatRuleRow,
+  type RuleRowDescription,
+  type RuleTableDescription,
+} from '../../layout/describe-rule-tables.ts';
 import { GlossedLabel } from '../gloss/GlossedLabel.tsx';
 import type { LinkButtonProps } from '../slots.ts';
 
@@ -176,6 +182,17 @@ function nameTrigger(transition: TransitionDescription): string {
   return transition.event ?? (transition.isFallback ? 'otherwise' : 'always');
 }
 
+/** The tag that leads an override's row, followed by a space; absent for any other row. */
+function RuleRowTag({ row }: { row: RuleRowDescription }): ReactElement | undefined {
+  const tag = describeRuleRowTag(row);
+  if (tag === undefined) return undefined;
+  return (
+    <>
+      <span className="statechart-inspector__rule-tag">{tag}</span>{' '}
+    </>
+  );
+}
+
 /** A rule table's match policy and every row in display order, each override led by its tag. */
 function RuleTableFact({ table: { match, rows } }: { table: RuleTableDescription }): ReactElement {
   return (
@@ -184,13 +201,7 @@ function RuleTableFact({ table: { match, rows } }: { table: RuleTableDescription
       <ul className="statechart-inspector__rules">
         {rows.map((row) => (
           <li key={row.path}>
-            {row.kind === 'override' ? (
-              <>
-                <span className="statechart-inspector__rule-tag">
-                  {row.inferred ? 'Override, placement inferred' : 'Override'}
-                </span>{' '}
-              </>
-            ) : undefined}
+            <RuleRowTag row={row} />
             {formatRuleRow(row)}
           </li>
         ))}

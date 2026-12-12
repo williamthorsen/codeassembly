@@ -7,7 +7,12 @@ import {
   type ConfigDescription,
   type StateDescription,
 } from './describe-config.ts';
-import { formatRuleRow, type RuleRowDescription, type RuleTableDescription } from './describe-rule-tables.ts';
+import {
+  describeRuleRowTag,
+  formatRuleRow,
+  type RuleRowDescription,
+  type RuleTableDescription,
+} from './describe-rule-tables.ts';
 import { COMPOUND_PADDING_LEFT, COMPOUND_PADDING_RIGHT, countWrappedLines } from './layout-metrics.ts';
 import { estimatePreambleHeight } from './pack-preamble.ts';
 
@@ -166,9 +171,9 @@ function estimateStateHeight(state: StateDescription): number {
   );
   return titleLines * STATE_TITLE_LINE_HEIGHT + estimateStateBodyHeight(state);
 }
-/** Writes a row of a rule table as a card shows it, its override tag and its inferred placement included. */
+/** Writes a row of a rule table as a card shows it, its tag included. */
 function writeRuleRowText(row: RuleRowDescription): string {
-  const marks = row.kind === 'override' ? ['Override', ...(row.inferred ? ['placement inferred'] : [])] : [];
-  return [...marks, formatRuleRow(row)].join(' ');
+  const tag = describeRuleRowTag(row);
+  return tag === undefined ? formatRuleRow(row) : `${tag} ${formatRuleRow(row)}`;
 }
 // endregion | Helpers
