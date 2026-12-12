@@ -38,6 +38,24 @@ describe(findPromptBlocks, () => {
     expect(blockTexts(prompt)).toStrictEqual(['| ■■■ | strongly |', '| ■■□ | default |']);
   });
 
+  it('makes each body row of a table without leading pipes a block and skips its header and separator rows', () => {
+    const prompt = 'Field | Meaning\n--- | ---\na | one\nb | two';
+
+    expect(blockTexts(prompt)).toStrictEqual(['a | one', 'b | two']);
+  });
+
+  it('ends a table without leading pipes at a line without a pipe, which opens a paragraph', () => {
+    const prompt = 'Field | Meaning\n--- | ---\na | one\nThen ask again\nand wait.';
+
+    expect(blockTexts(prompt)).toStrictEqual(['a | one', 'Then ask again\nand wait.']);
+  });
+
+  it('keeps a paragraph line that contains a pipe as text when a separator row does not follow it', () => {
+    const prompt = 'Pick a | b\nor c | d.\n\nThen go on.';
+
+    expect(blockTexts(prompt)).toStrictEqual(['Pick a | b\nor c | d.', 'Then go on.']);
+  });
+
   it('makes a fenced block one block, blank lines and headings inside it included', () => {
     const prompt = 'Run the script.\n\n```shell\n# not a heading\n\npnpm run convert\n```\n\nDone.';
 

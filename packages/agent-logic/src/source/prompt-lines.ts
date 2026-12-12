@@ -41,7 +41,7 @@ export function classifyLine(lines: Line[], index: number): LineKind {
   if (matchFenceOpener(text) !== undefined) return 'fence';
   if (text.trim() === '') return 'blank';
   if (HEADING.test(text) || THEMATIC_BREAK.test(text) || LONE_TAG.test(text)) return 'skip';
-  if (TABLE_ROW.test(text)) {
+  if (TABLE_ROW.test(text) || isInPipeTable(lines, index)) {
     const next = lines[index + 1];
     const isHeader = next !== undefined && TABLE_SEPARATOR.test(next.text);
     return TABLE_SEPARATOR.test(text) || isHeader ? 'skip' : 'row';
@@ -85,3 +85,24 @@ export function splitLines(text: string): Line[] {
   }
   return lines;
 }
+
+// region | Helpers
+/** Returns whether the line exists and contains a `|`. */
+function hasPipe(line: Line | undefined): boolean {
+  return line?.text.includes('|') ?? false;
+}
+
+/**
+ * Returns whether the line belongs to a table written without leading pipes: a header that a separator row follows,
+ * that separator row, or a body row after them. Every line of such a table contains a `|`, so a line without one
+ * ends it.
+ */
+function isInPipeTable(lines: Line[], index: number): boolean {
+  if (!hasPipe(lines[index])) return false;
+  if (TABLE_SEPARATOR.test(lines[index + 1]?.text ?? '')) return true;
+  for (let row = index; hasPipe(lines[row]); row--) {
+    if (TABLE_SEPARATOR.test(lines[row]?.text ?? '')) return hasPipe(lines[row - 1]);
+  }
+  return false;
+}
+// endregion | Helpers
