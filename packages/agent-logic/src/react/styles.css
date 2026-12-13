@@ -135,6 +135,35 @@
   gap: 4px;
 }
 
+/*
+ * The notice sits over the chart without taking its pointer, so that a drag or wheel over it still moves the chart. Its
+ * fill is the surface, since the information background matches the canvas's ground.
+ */
+.statechart-canvas__zoom-notice {
+  pointer-events: none;
+}
+
+.statechart-canvas__zoom-notice-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--_agent-logic-information-icon);
+  border-radius: 6px;
+  background: var(--agent-logic-surface);
+  color: var(--agent-logic-text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.statechart-canvas__zoom-notice-text > .statechart-messages__icon {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 0;
+  color: var(--_agent-logic-information-icon);
+}
+
 /* Tint the ground under the cards. A consumer's `--xy-background-color` or `--xy-background-pattern-color` wins. */
 .statechart-canvas .react-flow {
   --xy-background-color-default: color-mix(in srgb, var(--agent-logic-accent) 9%, var(--agent-logic-surface));
