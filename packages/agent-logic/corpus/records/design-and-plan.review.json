@@ -2,6 +2,11 @@
   "convertRuns": 1,
   "skillBlob": "48e484d7dc18c471a0fb322bb0ef6b3501d943a3",
   "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
+  "recheck": {
+    "skillBlob": "4dc401624e40524724a037f12bfbc3fd16a3fd77",
+    "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
+    "note": "Converted under the current rules with the 0.13.0 skill, which already applied the rules' test for a rule table and charted the next-steps recommendation rules as tables. The 0.14.0 skill runs package 0.24.0, writes its working files beside the output, adds a defect check that records `unhandled-case` and `inferred-resolution` findings, adds report lines for inferred `always` transitions and for conditions that can hold at once, and adds a rule-table check that applies the same test; findings and report lines add to no part of the rubric. The remaining conditional actions, such as the ticket and plan conventions, are neither ordered nor stated to apply together, so the check charts no further table. The verdicts and gaps stand."
+  },
   "verdicts": {
     "coverage": "fail",
     "fidelity": "pass",
