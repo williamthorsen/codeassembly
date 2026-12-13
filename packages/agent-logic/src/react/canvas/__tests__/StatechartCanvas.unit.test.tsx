@@ -20,7 +20,7 @@ import { renderMinimalCanvas } from '../test-utils/render-minimal-canvas.tsx';
 import { renderSelectingCanvas } from '../test-utils/render-selecting-canvas.tsx';
 import { stubCanvasSize } from '../test-utils/stub-canvas-size.ts';
 import { stubDevicePixelRatio } from '../test-utils/stub-device-pixel-ratio.ts';
-import { findFitZoom, READING_ZOOM, SMALL_TEXT_MIN_ZOOM } from '../zoom-levels.ts';
+import { findFitZoom, LARGE_TEXT_MIN_ZOOM, READING_ZOOM, SMALL_TEXT_MIN_ZOOM } from '../zoom-levels.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -399,6 +399,49 @@ describe(StatechartCanvas, () => {
       });
 
       expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--all-text');
+    });
+
+    it('asks the reader to zoom in while the states are drawn as boxes', async () => {
+      stubCanvasSize(150, 150);
+      const { container } = renderMinimalCanvas();
+      await waitFor(() => {
+        expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Zoom in to read all text');
+    });
+
+    it('asks the reader to zoom in while only the large text is drawn', async () => {
+      stubCanvasSize(150, 150);
+      const ratio = stubDevicePixelRatio(1);
+      const { container } = renderMinimalCanvas();
+      await waitFor(() => {
+        expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+
+      act(() => {
+        // Zoom a 2x display's browser to between the zooms that the large and the small text need.
+        ratio.changeTo((2 * (LARGE_TEXT_MIN_ZOOM + SMALL_TEXT_MIN_ZOOM)) / 2 / readZoom(container));
+      });
+
+      expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--large-text');
+      expect(screen.getByRole('status')).toHaveTextContent('Zoom in to read all text');
+    });
+
+    it('clears the request to zoom in once all text is drawn', async () => {
+      stubCanvasSize(150, 150);
+      const ratio = stubDevicePixelRatio(1);
+      const { container } = renderMinimalCanvas();
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('Zoom in to read all text');
+      });
+
+      act(() => {
+        ratio.changeTo((2 * SMALL_TEXT_MIN_ZOOM * 1.001) / readZoom(container));
+      });
+
+      expect(container.querySelector('.react-flow')).toHaveClass('statechart-canvas__flow--all-text');
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
     it('selects a box and zooms to the reading zoom on it when it is clicked', async () => {

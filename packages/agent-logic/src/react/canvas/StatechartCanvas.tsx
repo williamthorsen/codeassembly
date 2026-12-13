@@ -42,6 +42,7 @@ import { useBrowserZoom } from './useBrowserZoom.ts';
 import { useNewLayout } from './useNewLayout.ts';
 import { findDetailLevel, findFitZoom, FIT_PADDING, READING_ZOOM } from './zoom-levels.ts';
 import { ZoomControls } from './ZoomControls.tsx';
+import { ZoomInNotice } from './ZoomInNotice.tsx';
 
 export interface StatechartCanvasProps {
   elements: FlowElements;
@@ -296,6 +297,7 @@ function StatechartFlow({
           <EdgeDragPan onPan={markMoved} />
           <FocusNavigation onCentre={markMoved} />
           <ZoomProperty />
+          <ZoomInNotice />
         </ReactFlow>
       </AmbientSelectionContext.Provider>
     </DetailLevelContext.Provider>
