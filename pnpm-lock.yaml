@@ -279,8 +279,8 @@ importers:
         specifier: workspace:*
         version: link:packages/agents
       codeassembly-guidance:
-        specifier: 0.13.0
-        version: 0.13.0
+        specifier: 0.14.0
+        version: 0.14.0
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -1858,8 +1858,8 @@ packages:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
     engines: {node: '>=12'}
 
-  codeassembly-guidance@0.13.0:
-    resolution: {integrity: sha512-mbXlzQUjw8VRMKhtQonoKgmi827yj6LoCfOW815xyH9191s8r/3eidEFYLRmH5107BrQbPm8MEUADogtzkEh3A==}
+  codeassembly-guidance@0.14.0:
+    resolution: {integrity: sha512-W+pAGlOsOWLlPPgCc0sEURbxHtp/wSWxzZICvQ77APitFJgF18xy6YkhkAA6U3TqUh832XLUvpZRb/38agGO8A==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -4869,7 +4869,7 @@ snapshots:
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
 
-  codeassembly-guidance@0.13.0: {}
+  codeassembly-guidance@0.14.0: {}
 
   color-convert@2.0.1:
     dependencies:
