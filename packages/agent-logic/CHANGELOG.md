@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.27.0 — 2026-12-13
+
+### 🎉 Features
+
+- Adds the `--agent-logic-zoom-controls-background`, `--agent-logic-zoom-controls-padding`, `--agent-logic-zoom-controls-radius`, and `--agent-logic-zoom-controls-shadow` component properties, which are CSS custom properties that set the surface of the stack around the app's `ZoomControl` buttons and leave the stack without a surface when the app does not set them. (#2398)
+
 ## 0.26.0 — 2026-12-13
 
 ### 🎉 Features

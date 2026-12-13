@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.27.0",
+    "date": "2026-12-13",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds the `--agent-logic-zoom-controls-background`, `--agent-logic-zoom-controls-padding`, `--agent-logic-zoom-controls-radius`, and `--agent-logic-zoom-controls-shadow` component properties, which are CSS custom properties that set the surface of the stack around the app's `ZoomControl` buttons and leave the stack without a surface when the app does not set them. (#2398)",
+            "hash": "1dac3013b605ca381bcaec0ffba5c496af43aa9b",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.26.0",
     "date": "2026-12-13",
     "sections": [
