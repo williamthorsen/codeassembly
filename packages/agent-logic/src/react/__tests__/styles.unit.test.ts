@@ -138,6 +138,10 @@ const COMPONENT_PROPERTIES = [
   'warning-background',
   'warning-icon',
   'workspace-border',
+  'zoom-controls-background',
+  'zoom-controls-padding',
+  'zoom-controls-radius',
+  'zoom-controls-shadow',
 ];
 
 /** The workspace's regions, each with the border property in which it draws the workspace's border. */
@@ -406,6 +410,31 @@ describe('styles.css', () => {
 
     expect(readAttributionPadding(preflight)).toStrictEqual(['3px', '6px', '3px', '6px']);
   });
+
+  it('draws the zoom-controls stack without a surface when the app does not set one', () => {
+    expect(readZoomControlsSurface('')).toStrictEqual({
+      background: 'transparent',
+      padding: '0px',
+      radius: '0px',
+      shadow: 'none',
+    });
+  });
+
+  it("draws the zoom-controls stack's surface from the component properties that the app sets", () => {
+    const consumerCss = `:root {
+      --agent-logic-zoom-controls-background: rgb(1, 2, 3);
+      --agent-logic-zoom-controls-padding: 4px;
+      --agent-logic-zoom-controls-radius: 8px;
+      --agent-logic-zoom-controls-shadow: 0 1px 2px rgb(4, 5, 6);
+    }`;
+
+    expect(readZoomControlsSurface(consumerCss)).toStrictEqual({
+      background: 'rgb(1, 2, 3)',
+      padding: '4px',
+      radius: '8px',
+      shadow: '0 1px 2px rgb(4, 5, 6)',
+    });
+  });
 });
 
 // region | Helpers
@@ -530,6 +559,17 @@ function readStateColour(consumerCss: string): string {
 /** Returns the custom properties that the default theme declares: the seeds, the private block, and the ground. */
 function readThemeDeclarations(): Map<string, string> {
   return readDeclarations(STYLESHEET, [':where(:root)', PRIVATE_BLOCK_START, '.statechart-canvas .react-flow {']);
+}
+
+/** Returns the surface that the zoom-controls stack draws under the package stylesheet followed by `consumerCss`. */
+function readZoomControlsSurface(consumerCss: string): Record<'background' | 'padding' | 'radius' | 'shadow', string> {
+  const style = readCanvasElementStyle('statechart-canvas__zoom-controls', consumerCss);
+  return {
+    background: style.backgroundColor,
+    padding: style.paddingTop,
+    radius: style.borderTopLeftRadius,
+    shadow: style.boxShadow,
+  };
 }
 
 /** Returns the opaque colour of `surface`, compositing a translucent surface over its ground. */

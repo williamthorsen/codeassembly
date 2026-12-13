@@ -101,6 +101,10 @@
   );
   --_agent-logic-warning-icon: var(--agent-logic-warning-icon, var(--agent-logic-warning));
   --_agent-logic-workspace-border: var(--agent-logic-workspace-border, var(--_agent-logic-border));
+  --_agent-logic-zoom-controls-background: var(--agent-logic-zoom-controls-background, transparent);
+  --_agent-logic-zoom-controls-padding: var(--agent-logic-zoom-controls-padding, 0);
+  --_agent-logic-zoom-controls-radius: var(--agent-logic-zoom-controls-radius, 0);
+  --_agent-logic-zoom-controls-shadow: var(--agent-logic-zoom-controls-shadow, none);
 }
 
 .statechart-canvas {
@@ -128,11 +132,18 @@
   padding: 3px 6px;
 }
 
-/* Stack the app's zoom controls, which take their own size and look. */
+/*
+ * Stack the app's zoom controls, which take their own size and look. The stack draws a surface only when the app sets
+ * the zoom-controls component properties.
+ */
 .statechart-canvas__zoom-controls {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: var(--_agent-logic-zoom-controls-padding);
+  border-radius: var(--_agent-logic-zoom-controls-radius);
+  background: var(--_agent-logic-zoom-controls-background);
+  box-shadow: var(--_agent-logic-zoom-controls-shadow);
 }
 
 /*
