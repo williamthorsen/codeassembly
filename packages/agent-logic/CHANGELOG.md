@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.26.0 — 2026-12-13
+
+### 🎉 Features
+
+- Adds a "Zoom in to read all text" notice to the corner of the `StatechartCanvas` statechart, which the canvas shows at every detail level below `all-text` and announces to screen readers as a status. (#2394)
+
+### 📦 Dependencies
+
+- Upgrade codeassembly-guidance to 0.14.0 (#2396)
+
+  Upgrades `codeassembly-guidance` from 0.13.0 to 0.14.0, the guidance that `pnpm run agents:sync` deploys into this repository's harness directories. The release changes the `convert-agent-prompt` skill, so the change also records a recheck of each agent-logic corpus review record against the new skill and regenerates `corpus/scorecard.md`, with every verdict unchanged.
+
 ## 0.25.0 — 2026-12-12
 
 ### 🎉 Features
