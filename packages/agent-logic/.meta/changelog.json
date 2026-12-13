@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.27.1",
+    "date": "2026-12-13",
+    "sections": [
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that a chart opened from a stored file set `ChartDocument.name` to the file name, such as `triage.prompt-logic.json`, rather than the document name `triage` that the Visualizations rows show. (#2400)",
+            "hash": "f62860b2ae2fdb92f3a2c5b0f720c4f0574adcb2",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.27.0",
     "date": "2026-12-13",
     "sections": [
