@@ -7,11 +7,12 @@ import { describeShown, readStoredFile } from '../read-document.ts';
 const CHART_TEXT = JSON.stringify(buildMinimalConfig());
 
 describe(readStoredFile, () => {
-  it('opens stored config text as a chart named after the file', () => {
+  it('opens stored config text as a chart named by its document name', () => {
     const { document } = readStoredFile('greeting.prompt-logic.json', { ok: true, text: CHART_TEXT }, 1);
     expect(document).toMatchObject({
       kind: 'chart',
-      name: 'greeting.prompt-logic.json',
+      name: 'greeting',
+      fileName: 'greeting.prompt-logic.json',
       typeLabel: 'Prompt logic',
       key: 1,
     });

@@ -77,7 +77,7 @@ describe('useDocumentState with a kind that the app defines', () => {
       );
     });
 
-    expect(result.current.document).toMatchObject({ kind: 'chart', name: CHART });
+    expect(result.current.document).toMatchObject({ kind: 'chart', name: 'notes', fileName: CHART });
     expect(globalThis.location.search).toBe(`?file=${CHART}`);
     expect(globalThis.history.length).toBe(length);
     expect(announcements.at(-1)).toMatch(/notes\.md remains\.$/);

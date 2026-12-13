@@ -3,7 +3,7 @@ import type { StoredFileEntry } from '@williamthorsen/toolbelt.text-file-store/p
 import type { Example } from '../../examples/examples.ts';
 import { buildExampleSearch } from '../hooks/example-location.ts';
 import { buildFileSearch } from '../hooks/file-location.ts';
-import { nameStoredFile } from './stored-file-name.ts';
+import { nameStoredFile } from '../hooks/stored-file-name.ts';
 
 /**
  * Returns the Visualizations table's rows in its default order: the stored files as the store lists them, then the

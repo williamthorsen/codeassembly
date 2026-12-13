@@ -51,7 +51,7 @@ describe(useDocumentState, () => {
         result.current.loadText(MINIMAL_TEXT, { kind: 'file', fileName: 'chart.json' }),
       ).resolves.toBeUndefined();
     });
-    expect(result.current.document).toMatchObject({ name: 'chart.prompt-logic.json', typeLabel: 'Prompt logic' });
+    expect(result.current.document).toMatchObject({ name: 'chart', typeLabel: 'Prompt logic' });
     expect(result.current.currentSlug).toBeUndefined();
     expect(result.current.currentFileName).toBe('chart.prompt-logic.json');
     expect(globalThis.location.search).toBe('?file=chart.prompt-logic.json');
@@ -60,7 +60,7 @@ describe(useDocumentState, () => {
     await act(async () => {
       await result.current.loadText(MINIMAL_TEXT, { kind: 'paste' });
     });
-    expect(result.current.document).toMatchObject({ name: 'agent.prompt-logic.json' });
+    expect(result.current.document).toMatchObject({ name: 'agent' });
   });
 
   it.each([
@@ -107,7 +107,7 @@ describe(useDocumentState, () => {
       failure = await result.current.loadText(MINIMAL_TEXT, origin, { replace: true });
     });
     expect(failure).toBeUndefined();
-    expect(result.current.document?.name).toBe('chart.prompt-logic.json');
+    expect(result.current.document?.name).toBe('chart');
   });
 
   it('opens the stored file that the URL names once the store returns it', async () => {
@@ -115,7 +115,7 @@ describe(useDocumentState, () => {
     const { result } = renderDocumentState(createMemoryFileStore({ 'chart.prompt-logic.json': MINIMAL_TEXT }));
 
     expect(result.current.isOpening).toBe(true);
-    await waitFor(() => expect(result.current.document?.name).toBe('chart.prompt-logic.json'));
+    await waitFor(() => expect(result.current.document?.name).toBe('chart'));
     expect(result.current.isOpening).toBe(false);
   });
 
@@ -159,10 +159,10 @@ describe(useDocumentState, () => {
       await waitFor(() => expect(result.current.isOpening).toBe(false));
       names.push(result.current.document?.name);
     }
-    expect(names).toEqual([undefined, 'first.prompt-logic.json', undefined, 'Password reset', 'Change approval']);
+    expect(names).toEqual([undefined, 'first', undefined, 'Password reset', 'Change approval']);
 
     await navigateHistory(3);
-    await waitFor(() => expect(result.current.document?.name).toBe('first.prompt-logic.json'));
+    await waitFor(() => expect(result.current.document?.name).toBe('first'));
     expect(result.current.currentSlug).toBeUndefined();
   });
 
