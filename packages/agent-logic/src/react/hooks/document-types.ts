@@ -7,7 +7,7 @@ export interface ChartDocument extends SourceLabel {
   kind: 'chart';
   /** Changes with every load, so that the canvas of one load never shows another's chart. */
   key: number;
-  /** The example's name or the stored file's name. */
+  /** The example's name, or the stored file's name without its prompt-logic suffix. */
   name: string;
   /** The document's kind, as a label for the app bar. */
   typeLabel: 'Example' | 'Prompt logic';
