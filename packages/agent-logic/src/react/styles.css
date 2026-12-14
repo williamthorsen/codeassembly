@@ -569,9 +569,11 @@
 
 /*
  * Kept at 12px on screen by scaling against the zoom, as a flow's name is, and as wide on screen as the box less its
- * glyphs' room, which `StateNode` sets as `--box-name-glyph-room`.
+ * glyphs' room, which `StateNode` sets as `--box-name-glyph-room`. It wraps onto the lines that the box holds on screen,
+ * which `StateNode` sets as `--box-name-lines`.
  */
 .state-node__box-name {
+  display: -webkit-box;
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -582,14 +584,16 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 14px;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   transform: scale(calc(1 / var(--canvas-zoom, 1)));
   transform-origin: top left;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--box-name-lines, 1);
 }
 
 /* Too small on screen to read, a box's name is a bar at the title's place and size, as long as the title's one line. */
 .state-node__box-name--greeked {
+  display: block;
   inset-block-start: 14px;
   inset-inline-start: 12px;
   inline-size: auto;

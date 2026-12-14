@@ -15,7 +15,13 @@ import type { StateFlowNode, StateNodeData } from '../../layout/to-flow-elements
 import { AmbientSelectionContext } from './AmbientSelectionContext.ts';
 import { DetailLevelContext } from './DetailLevelContext.ts';
 import { FinalGlyph, InitialMark, NoExitGlyph, UnreachableGlyph, WaitGlyph } from './marks.tsx';
-import { canFitBoxName, type FlowNamePlacement, measureGlyphRoom, placeFlowNames } from './zoom-levels.ts';
+import {
+  canFitBoxName,
+  countBoxNameLines,
+  type FlowNamePlacement,
+  measureGlyphRoom,
+  placeFlowNames,
+} from './zoom-levels.ts';
 
 /** A state on the canvas: a container named above its top edge for a compound state, a titled card for any other, each with its kind's marks. */
 export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): ReactElement {
@@ -26,8 +32,8 @@ export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): Re
   const glyphRoom = measureGlyphRoom(
     [data.waitsForUser, data.isFinal, data.hasNoExit, data.isUnreachable].filter(Boolean).length,
   );
-  const canFitName = useViewportStore((state) =>
-    canFitBoxName({ width: width ?? 0, height: height ?? 0 }, glyphRoom, state.transform[2]),
+  const nameLines = useViewportStore((state) =>
+    findBoxNameLines({ width: width ?? 0, height: height ?? 0 }, glyphRoom, state.transform[2]),
   );
   const classNames = [
     'state-node',
@@ -46,7 +52,7 @@ export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): Re
       </NodeToolbar>
       <Handle type="target" position={Position.Top} isConnectable={false} className="state-node__handle" />
       {data.isInitial ? <InitialMark className="state-node__initial-mark" /> : undefined}
-      {isBox ? <BoxName name={data.name} glyphRoom={glyphRoom} isGreeked={!canFitName} /> : undefined}
+      {isBox ? <BoxName name={data.name} glyphRoom={glyphRoom} lines={nameLines} /> : undefined}
       {data.isCompound ? (
         <FlowName name={data.name} shift={nameShift} isShown={isNameShown} />
       ) : (
@@ -97,20 +103,23 @@ function ActionList({ heading, actions }: { heading: string; actions: ActionDesc
 }
 
 /**
- * A box's name at a fixed screen size beside its glyphs, or, while the box is too small on screen to hold it, a greeked
- * bar of its length at the title's place. The node's label names the state to assistive technology.
+ * A box's name at a fixed screen size beside its glyphs, wrapped onto as many lines as the box holds, or, while the box
+ * is too small on screen to hold a line, a greeked bar of its length at the title's place. The node's label names the
+ * state to assistive technology.
  */
 function BoxName({
   name,
   glyphRoom,
-  isGreeked,
+  lines,
 }: {
   name: string;
   glyphRoom: number;
-  isGreeked: boolean;
+  lines: number | undefined;
 }): ReactElement {
-  // `styles.css` sizes the name from the glyphs' room.
+  const isGreeked = lines === undefined;
+  // `styles.css` sizes the name from the glyphs' room and clamps it to the lines.
   const style: CSSProperties & Record<`--${string}`, string> = { '--box-name-glyph-room': `${glyphRoom}px` };
+  if (lines !== undefined) style['--box-name-lines'] = String(lines);
   return (
     <div
       className={isGreeked ? 'state-node__box-name state-node__box-name--greeked' : 'state-node__box-name'}
@@ -132,6 +141,11 @@ function describeHiddenActions(hidden: ActionDescription[]): string {
 /** Counts the rows of a rule table that a card leaves out. */
 function describeHiddenRows(count: number): string {
   return `+${count} more ${count === 1 ? 'rule' : 'rules'}`;
+}
+
+/** Returns the lines of a box's name that the box holds at a zoom; absent while the box is too small to hold one. */
+function findBoxNameLines(box: { width: number; height: number }, glyphRoom: number, zoom: number): number | undefined {
+  return canFitBoxName(box, glyphRoom, zoom) ? countBoxNameLines(box.height, zoom) : undefined;
 }
 
 /** Returns where a flow's name sits at a zoom; absent for a leaf. */

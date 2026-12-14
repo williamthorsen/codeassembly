@@ -16,6 +16,7 @@ import { readZoom } from '../test-utils/read-zoom.ts';
 import { renderCanvas } from '../test-utils/render-canvas.tsx';
 import { renderMinimalCanvas } from '../test-utils/render-minimal-canvas.tsx';
 import { stubCanvasSize } from '../test-utils/stub-canvas-size.ts';
+import { countBoxNameLines } from '../zoom-levels.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -312,6 +313,24 @@ describe(StateNode, () => {
       expect(greetingName).not.toHaveClass('state-node__box-name--greeked');
       expect(doneName).toHaveTextContent('done');
       expect(doneName).toHaveClass('state-node__box-name--greeked');
+    });
+
+    it('wraps its name onto the lines that its box holds on screen, and clamps a greeked name to none', async () => {
+      stubCanvasSize(150, 150);
+      const { container } = renderMinimalCanvas();
+      const greeting = screen.getByRole('group', { name: /^State greeting/ });
+      await waitFor(() => {
+        expect(greeting.closest('.react-flow')).toHaveClass('statechart-canvas__flow--shapes');
+      });
+      const greetingName = greeting.querySelector<HTMLElement>('.state-node__box-name');
+      const doneName = screen
+        .getByRole('group', { name: /^State done/ })
+        .querySelector<HTMLElement>('.state-node__box-name');
+
+      expect(greetingName?.style.getPropertyValue('--box-name-lines')).toBe(
+        String(countBoxNameLines(90, readZoom(container))),
+      );
+      expect(doneName?.style.getPropertyValue('--box-name-lines')).toBe('');
     });
 
     it('leaves a flow without a box name', async () => {
