@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.29.0 — 2026-12-14
+
+### 🎉 Features
+
+- Lets the reader resize the source pane of `Workspace` by dragging its edge or by focusing the edge and pressing an arrow key, Home, or End, and collapse the pane to a rail through a toggle at its top or with Enter on the edge. (#2408)
+- Adds the `sourcePaneWidthPx` and `isSourcePaneCollapsed` props to `Workspace`, which control the source pane while they are defined, and the `onSourcePaneWidthPxChange` and `onSourcePaneCollapsedChange` callbacks, which report each change, to let an app persist the pane's width and collapsed state. (#2408)
+- 🚨 **Breaking:** Makes `Workspace` require the app's button as the `Button` prop, which renders the source pane's collapse toggle. (#2408)
+
 ## 0.28.0 — 2026-12-14
 
 ### 🎉 Features
