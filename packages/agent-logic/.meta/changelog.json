@@ -1,5 +1,48 @@
 [
   {
+    "version": "0.28.0",
+    "date": "2026-12-14",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Wraps a simple state's name in `StatechartCanvas` at the shapes detail level onto as many lines as its box holds on screen, so that sibling states whose names share their first words, such as \"Approve the standard change\" and \"Approve the reviewed change\", show different text. (#2403)",
+            "hash": "3dc9b196ba754eaa2095ae7509f4603176e42c35",
+            "entry": 1
+          },
+          {
+            "description": "Draws a finding's kind and an element's kind in the inspector as filled tags of one size on a shared baseline, in place of two outlined styles of different heights, and colours each finding's tag by its kind: danger for a contradiction, information for a resolved ambiguity, and warning for an unhandled case or an unused input. (#2404)",
+            "hash": "29239398bbcdd0f90f8d74dbf7953ba2ff16eb60",
+            "entry": 1
+          },
+          {
+            "description": "Shows the \"Model's findings\" panel as a warning section rather than an information section, because its findings include contradictions and unhandled cases. (#2404)",
+            "hash": "29239398bbcdd0f90f8d74dbf7953ba2ff16eb60",
+            "entry": 2
+          },
+          {
+            "description": "Adds the `--agent-logic-danger` seed and the `--agent-logic-tag-{tone}-background` and `--agent-logic-tag-{tone}-text` properties for the tones `danger`, `information`, `neutral`, and `warning`, which an app sets to override the colours of the kind tags. (#2404)",
+            "hash": "29239398bbcdd0f90f8d74dbf7953ba2ff16eb60",
+            "entry": 3
+          }
+        ]
+      },
+      {
+        "title": "📦 Dependencies",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Upgrade codeassembly-guidance to 0.15.0 (#2406)",
+            "body": "Upgrades the pinned `codeassembly-guidance` devDependency from 0.14.0 to 0.15.0 and updates the agent-logic corpus review records and scorecard to name the new `convert-agent-prompt` skill. Keeps every corpus verdict and gap, because that skill changes only the package version that its commands run.",
+            "hash": "0af582332540f62adcafc2ad84e1ce8d10d4e628"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.27.1",
     "date": "2026-12-13",
     "sections": [

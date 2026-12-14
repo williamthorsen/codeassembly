@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.28.0 — 2026-12-14
+
+### 🎉 Features
+
+- Wraps a simple state's name in `StatechartCanvas` at the shapes detail level onto as many lines as its box holds on screen, so that sibling states whose names share their first words, such as "Approve the standard change" and "Approve the reviewed change", show different text. (#2403)
+- Draws a finding's kind and an element's kind in the inspector as filled tags of one size on a shared baseline, in place of two outlined styles of different heights, and colours each finding's tag by its kind: danger for a contradiction, information for a resolved ambiguity, and warning for an unhandled case or an unused input. (#2404)
+- Shows the "Model's findings" panel as a warning section rather than an information section, because its findings include contradictions and unhandled cases. (#2404)
+- Adds the `--agent-logic-danger` seed and the `--agent-logic-tag-{tone}-background` and `--agent-logic-tag-{tone}-text` properties for the tones `danger`, `information`, `neutral`, and `warning`, which an app sets to override the colours of the kind tags. (#2404)
+
+### 📦 Dependencies
+
+- Upgrade codeassembly-guidance to 0.15.0 (#2406)
+
+  Upgrades the pinned `codeassembly-guidance` devDependency from 0.14.0 to 0.15.0 and updates the agent-logic corpus review records and scorecard to name the new `convert-agent-prompt` skill. Keeps every corpus verdict and gap, because that skill changes only the package version that its commands run.
+
 ## 0.27.1 — 2026-12-13
 
 ### 🐛 Bug fixes
