@@ -294,16 +294,12 @@ describe('styles.css', () => {
     expect(style.getPropertyValue('--_agent-logic-workspace-border')).toBe('rgb(4, 5, 6)');
   });
 
-  it("colours the messages panel's section icons from the seeds without their own properties", () => {
-    expect(readSectionIconColours(mountWorkspace(''))).toStrictEqual(['#2346c4', '#c9520a']);
+  it("colours the messages panel's section icon from the seeds without its own property", () => {
+    expect(readSectionIconColour(mountWorkspace(''))).toBe('#c9520a');
   });
 
-  it('colours each section icon from its own property, apart from the seeds', () => {
-    const workspace = mountWorkspace(
-      '--agent-logic-information-icon: rgb(1, 2, 3); --agent-logic-warning-icon: rgb(3, 2, 1)',
-    );
-
-    expect(readSectionIconColours(workspace)).toStrictEqual(['rgb(1, 2, 3)', 'rgb(3, 2, 1)']);
+  it('colours the section icon from its own property, apart from the seeds', () => {
+    expect(readSectionIconColour(mountWorkspace('--agent-logic-warning-icon: rgb(3, 2, 1)'))).toBe('rgb(3, 2, 1)');
   });
 
   it('tints the ground and the dots from the seeds', () => {
@@ -528,18 +524,13 @@ function loadStylesheets(consumerCss = ''): void {
   }
 }
 
-/**
- * Mounts a workspace whose messages panel has an information and a warning section, in that order, under an ancestor
- * with the inline `ancestorStyle`, and returns the workspace.
- */
+/** Mounts a workspace whose messages panel has a warning section, under an ancestor with the inline `ancestorStyle`. */
 function mountWorkspace(ancestorStyle: string): HTMLElement {
   loadStylesheets();
   const messages = createElement('statechart-messages');
-  for (const kind of ['information', 'warning']) {
-    const section = createElement(`statechart-messages__section--${kind}`);
-    section.append(createElement('statechart-messages__icon'));
-    messages.append(section);
-  }
+  const section = createElement('statechart-messages__section--warning');
+  section.append(createElement('statechart-messages__icon'));
+  messages.append(section);
   const workspace = createElement('statechart-workspace');
   workspace.append(messages);
   const ancestor = document.createElement('div');
@@ -599,9 +590,10 @@ function readElementStyle(
   return getComputedStyle(element);
 }
 
-/** Returns the computed colours of the section icons in `workspace`, in document order. */
-function readSectionIconColours(workspace: HTMLElement): string[] {
-  return [...workspace.querySelectorAll('.statechart-messages__icon')].map((icon) => getComputedStyle(icon).color);
+/** Returns the computed colour of the section icon in `workspace`. */
+function readSectionIconColour(workspace: HTMLElement): string | undefined {
+  const icon = workspace.querySelector('.statechart-messages__icon');
+  return icon === null ? undefined : getComputedStyle(icon).color;
 }
 
 /** Returns the computed text colour of a state. */

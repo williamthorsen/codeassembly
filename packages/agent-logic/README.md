@@ -277,8 +277,9 @@ The component properties, which an app sets to override one part; `styles.css` s
 
 - `--agent-logic-ambient-background`, `--agent-logic-compound-background`, `--agent-logic-hover-background`: backgrounds, from `text` (and `surface` for a compound state)
 - `--agent-logic-danger-text`: the message of a failed layout, from `warning` and `text` rather than from the `danger` seed
-- `--agent-logic-information-background`, `--agent-logic-warning-background`: the information and warning sections of the messages panel, from `accent` and `warning` with `surface`
-- `--agent-logic-information-icon`, `--agent-logic-warning-icon`: the icons of those sections, from `accent` and `warning`
+- `--agent-logic-information-background`: the tag that marks an override, from `accent` and `surface`
+- `--agent-logic-information-icon`: the zoom notice's icon and border and the override tag's border, from `accent`
+- `--agent-logic-warning-background`, `--agent-logic-warning-icon`: the sections of the messages panel and their icons, from `warning` (with `surface` for the background)
 - `--agent-logic-node-background`, `--agent-logic-tooltip-text`: from `surface`
 - `--agent-logic-selected-background`, `--agent-logic-passage-background`: from `accent` and `surface`; the second fills the pane's selected and shown passages
 - `--agent-logic-text-subtle`, `--agent-logic-text-subtlest`, `--agent-logic-border`, `--agent-logic-border-strong`: from `text` and `surface`; the pane sets unused text in the first and comments in the second

@@ -1203,14 +1203,6 @@ as apart from the prompt rather than as its first paragraph. */
   border-radius: 6px;
 }
 
-.statechart-messages__section--information {
-  background: var(--_agent-logic-information-background);
-}
-
-.statechart-messages__section--information > .statechart-messages__icon {
-  color: var(--_agent-logic-information-icon);
-}
-
 .statechart-messages__section--warning {
   background: var(--_agent-logic-warning-background);
 }

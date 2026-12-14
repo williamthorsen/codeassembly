@@ -29,7 +29,6 @@ export function UnconvertedPassages({
   if (passages.length === 0) return undefined;
   return (
     <SectionMessage
-      appearance="warning"
       title={
         <Button
           aria-expanded={isOpen}
