@@ -286,13 +286,16 @@ describe('styles.css', () => {
     expect(style.getPropertyValue('text-decoration')).toBe('none');
   });
 
-  it("keeps a box's name at 12px on screen on one clamped line", () => {
+  it("keeps a box's name at 12px on screen, wrapped and clamped to the lines that its box holds", () => {
     const style = readElementStyle('state-node__box-name', { ancestorStyle: '--canvas-zoom: 0.5' });
 
     expect(style.getPropertyValue('font-size')).toBe('12px');
     expect(style.getPropertyValue('transform')).toBe('scale(calc(1 / 0.5))');
-    expect(style.getPropertyValue('white-space')).toBe('nowrap');
-    expect(style.getPropertyValue('text-overflow')).toBe('ellipsis');
+    expect(style.getPropertyValue('overflow-wrap')).toBe('anywhere');
+    // happy-dom drops the line-clamp declarations, so they are read from the source.
+    expect(STYLESHEET).toMatch(
+      /\.state-node__box-name \{[^}]*display: -webkit-box;[^}]*-webkit-box-orient: vertical;[^}]*-webkit-line-clamp: var\(--box-name-lines, 1\);/,
+    );
   });
 
   it('draws the names and the glyphs at the metrics from which the canvas places them', () => {
