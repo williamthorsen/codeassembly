@@ -26,17 +26,29 @@ const STYLESHEET = readFileSync(path.join(import.meta.dirname, '../styles.css'),
 /** The start of the private block's selector, as the formatter wraps it. */
 const PRIVATE_BLOCK_START = ':where(\n  .statechart-canvas,';
 
-const SEEDS = ['accent', 'global', 'surface', 'text', 'waiting', 'warning'];
+const SEEDS = ['accent', 'danger', 'global', 'surface', 'text', 'waiting', 'warning'];
 
 /** The seeds' values in the theme that williamthorsen/codeassembly-studio#50 chose. */
 const DEFAULT_SEEDS = {
   accent: '#2346c4',
+  danger: '#c9372c',
   global: '#b0307f',
   surface: '#ffffff',
   text: '#1c1f24',
   waiting: '#0e9f3c',
   warning: '#c9520a',
 };
+
+/** A dark theme's seeds, under which the tags must meet the same floors. */
+const DARK_SEEDS = {
+  accent: '#669df1',
+  danger: '#f87168',
+  surface: '#1d2125',
+  text: '#dee4ea',
+  warning: '#f38a3f',
+};
+
+const TAG_TONES = ['danger', 'information', 'neutral', 'warning'] as const;
 
 /** The surfaces on which the canvas sets its colours, as the expressions that resolve them. */
 const SURFACES = {
@@ -49,6 +61,10 @@ const SURFACES = {
   passageHover: 'var(--_agent-logic-hover-background)',
   selected: 'var(--_agent-logic-selected-background)',
   surface: 'var(--agent-logic-surface)',
+  tagDanger: 'var(--_agent-logic-tag-danger-background)',
+  tagInformation: 'var(--_agent-logic-tag-information-background)',
+  tagNeutral: 'var(--_agent-logic-tag-neutral-background)',
+  tagWarning: 'var(--_agent-logic-tag-warning-background)',
   tooltip: 'var(--_agent-logic-tooltip-background)',
   warningSection: 'var(--_agent-logic-warning-background)',
 };
@@ -113,6 +129,15 @@ const CONTRAST_PAIRS: { colour: string; surfaces: (keyof typeof SURFACES)[]; flo
   { colour: 'var(--_agent-logic-information-icon)', surfaces: ['information'], floor: 3 },
   { colour: 'var(--_agent-logic-warning-icon)', surfaces: ['warningSection'], floor: 3 },
   { colour: 'var(--_agent-logic-workspace-border)', surfaces: ['information', 'surface'], floor: 3 },
+  { colour: 'var(--_agent-logic-tag-danger-text)', surfaces: ['tagDanger'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-information-text)', surfaces: ['tagInformation'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-neutral-text)', surfaces: ['tagNeutral'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-warning-text)', surfaces: ['tagWarning'], floor: 4.5 },
+  // A tag's fill sets it apart from the ground on which it sits; WCAG does not set a floor for a fill on a fill.
+  { colour: 'var(--_agent-logic-tag-danger-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-information-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-neutral-background)', surfaces: ['surface'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-warning-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
 ];
 
 const COMPONENT_PROPERTIES = [
@@ -130,6 +155,7 @@ const COMPONENT_PROPERTIES = [
   'selected',
   'selected-background',
   'source-line',
+  ...TAG_TONES.flatMap((tone) => [`tag-${tone}-background`, `tag-${tone}-text`]),
   'text-subtle',
   'text-subtlest',
   'tooltip-background',
@@ -386,6 +412,13 @@ describe('styles.css', () => {
 
   it('meets the WCAG 2.2 AA contrast floors with the default seeds', () => {
     expect(findContrastFailures(readThemeDeclarations())).toStrictEqual([]);
+  });
+
+  it('meets the contrast floors of the tags with dark seeds', () => {
+    const declarations = readThemeDeclarations();
+    for (const [name, value] of Object.entries(DARK_SEEDS)) declarations.set(`--agent-logic-${name}`, value);
+
+    expect(findContrastFailures(declarations).filter((failure) => failure.includes('tag-'))).toStrictEqual([]);
   });
 
   it('reports a contrast failure when a seed breaks a pair', () => {

@@ -9,6 +9,7 @@
 
 :where(:root) {
   --agent-logic-accent: #2346c4;
+  --agent-logic-danger: #c9372c;
   --agent-logic-font-code: ui-monospace, monospace;
   --agent-logic-font-prose: 'Iowan Old Style', Charter, 'Source Serif 4', Georgia, ui-serif, serif;
   --agent-logic-global: #b0307f;
@@ -81,6 +82,35 @@
     color-mix(in srgb, var(--agent-logic-accent) 13%, var(--agent-logic-surface))
   );
   --_agent-logic-source-line: var(--agent-logic-source-line, var(--_agent-logic-selected));
+  --_agent-logic-tag-danger-background: var(
+    --agent-logic-tag-danger-background,
+    color-mix(in srgb, var(--agent-logic-danger) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-danger-text: var(
+    --agent-logic-tag-danger-text,
+    color-mix(in srgb, var(--agent-logic-danger) 60%, var(--agent-logic-text))
+  );
+  --_agent-logic-tag-information-background: var(
+    --agent-logic-tag-information-background,
+    color-mix(in srgb, var(--agent-logic-accent) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-information-text: var(
+    --agent-logic-tag-information-text,
+    color-mix(in srgb, var(--agent-logic-accent) 60%, var(--agent-logic-text))
+  );
+  --_agent-logic-tag-neutral-background: var(
+    --agent-logic-tag-neutral-background,
+    color-mix(in srgb, var(--agent-logic-text) 12%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-neutral-text: var(--agent-logic-tag-neutral-text, var(--agent-logic-text));
+  --_agent-logic-tag-warning-background: var(
+    --agent-logic-tag-warning-background,
+    color-mix(in srgb, var(--agent-logic-warning) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-warning-text: var(
+    --agent-logic-tag-warning-text,
+    color-mix(in srgb, var(--agent-logic-warning) 60%, var(--agent-logic-text))
+  );
   --_agent-logic-text-subtle: var(
     --agent-logic-text-subtle,
     color-mix(in srgb, var(--agent-logic-text) 78%, var(--agent-logic-surface))
