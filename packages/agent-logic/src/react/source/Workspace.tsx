@@ -18,7 +18,7 @@ import type { ChartMark } from '../canvas/list-chart-marks.ts';
 import { StatechartCanvas, type StatechartCanvasProps } from '../canvas/StatechartCanvas.tsx';
 import type { ChartLayout } from '../hooks/useChartLayout.ts';
 import { Inspector } from '../inspector/Inspector.tsx';
-import type { LinkButtonProps, ZoomControlProps } from '../slots.ts';
+import type { ButtonProps, LinkButtonProps, ZoomControlProps } from '../slots.ts';
 import { PromptPane } from './PromptPane.tsx';
 import { SourceLine } from './SourceLine.tsx';
 import { SourcePaneSeparator } from './SourcePaneSeparator.tsx';
@@ -39,6 +39,8 @@ export interface WorkspaceProps {
   renderKey: (marks: ReadonlySet<ChartMark>) => ReactNode;
   /** The messages panel, docked at the canvas's bottom edge. */
   messages?: ReactNode;
+  /** The app's button, which renders the toggle that collapses and expands the source pane. */
+  Button: ComponentType<ButtonProps>;
   /** The app's in-page link, which the inspector renders for each state and transition that it names. */
   LinkButton: ComponentType<LinkButtonProps>;
   /** The canvas to render, `StatechartCanvas` unless a test replaces it. */
@@ -81,6 +83,7 @@ export function Workspace({
   onSelect,
   renderKey,
   messages,
+  Button,
   LinkButton,
   Canvas = StatechartCanvas,
   SourcePaneFrame = UnframedRegion,
@@ -96,6 +99,8 @@ export function Workspace({
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
   const idBase = useId();
   const paneId = `${idBase}-pane`;
+  const contentId = `${idBase}-content`;
+  const headerRef = useRef<HTMLDivElement>(null);
   const [isResizing, setIsResizing] = useState(false);
   const pane = useSourcePaneLayout({
     widthPx: sourcePaneWidthPx,
@@ -154,11 +159,25 @@ export function Workspace({
             maxWidthPx={pane.maxWidthPx}
             workspaceWidthPx={pane.workspaceWidthPx}
             onResize={pane.resize}
-            onCollapse={() => pane.setCollapsed(true)}
+            onCollapse={() => {
+              pane.setCollapsed(true);
+              // The separator leaves with the expanded pane; focus the toggle, which stays in place.
+              headerRef.current?.querySelector('button')?.focus();
+            }}
             onDraggingChange={setIsResizing}
           />
         )}
-        <div className="statechart-workspace__source-content" hidden={pane.isCollapsed}>
+        <div ref={headerRef} className="statechart-workspace__source-header">
+          <Button
+            aria-label="Source pane"
+            aria-expanded={!pane.isCollapsed}
+            aria-controls={contentId}
+            onClick={() => pane.setCollapsed(!pane.isCollapsed)}
+          >
+            <PaneToggleIcon isCollapsed={pane.isCollapsed} />
+          </Button>
+        </div>
+        <div id={contentId} className="statechart-workspace__source-content" hidden={pane.isCollapsed}>
           <SourcePaneFrame>
             <div className="statechart-workspace__source-body">
               <Inspector
@@ -213,6 +232,22 @@ function findElement(description: ConfigDescription, path: string | undefined): 
   if (path === undefined) return undefined;
   return [...description.states, ...description.transitions, ...description.ambient].find(
     (element) => element.path === path,
+  );
+}
+
+/** The toggle's glyph: a chevron that points toward the pane's edge while it is expanded and away from it otherwise. */
+function PaneToggleIcon({ isCollapsed }: { isCollapsed: boolean }): ReactElement {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+      className="statechart-workspace__toggle-icon"
+    >
+      <path d={isCollapsed ? 'M10 3.5L5.5 8 10 12.5' : 'M6 3.5L10.5 8 6 12.5'} />
+    </svg>
   );
 }
 

@@ -8,7 +8,7 @@ import { describeConfig } from '../../../layout/describe-config.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
 import type { StatechartCanvasProps } from '../../canvas/StatechartCanvas.tsx';
 import type { ChartLayout } from '../../hooks/useChartLayout.ts';
-import { TestLink, TestZoomControl } from '../../test-utils/slots.tsx';
+import { TestButton, TestLink, TestZoomControl } from '../../test-utils/slots.tsx';
 import { Workspace, type WorkspaceProps } from '../Workspace.tsx';
 
 const CONFIG = buildMinimalConfig();
@@ -164,6 +164,39 @@ describe(Workspace, () => {
       expect(onSourcePaneCollapsedChange).toHaveBeenCalledWith(true);
       expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
       expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Source pane' })).toHaveFocus();
+    });
+
+    it('collapses the pane from its toggle and expands it to its previous width', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneCollapsedChange = vi.fn();
+      const { container } = renderWorkspace({ selectedPath: 'states.greeting', onSourcePaneCollapsedChange });
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      const toggle = screen.getByRole('button', { name: 'Source pane' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(toggle);
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenLastCalledWith(true);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+
+      await userEvent.click(toggle);
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
+      expect(readPaneWidth(container)).toBe('416px');
+    });
+
+    it("reports a toggle without overriding the app's collapsed state", async () => {
+      const onSourcePaneCollapsedChange = vi.fn();
+      renderWorkspace({ selectedPath: 'states.greeting', isSourcePaneCollapsed: false, onSourcePaneCollapsedChange });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Source pane' }));
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenCalledWith(true);
+      expect(screen.getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
     });
 
     it("hides the inspector and the prompt while the app's state collapses the pane", () => {
@@ -210,6 +243,7 @@ function buildWorkspace(props: Partial<WorkspaceProps>): ReactElement {
       shownPassages={[]}
       onSelect={vi.fn()}
       renderKey={() => undefined}
+      Button={TestButton}
       LinkButton={TestLink}
       Canvas={FakeCanvas}
       {...props}

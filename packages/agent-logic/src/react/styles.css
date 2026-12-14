@@ -1368,6 +1368,18 @@ as apart from the prompt rather than as its first paragraph. */
   min-height: 0;
 }
 
+/* The row that holds the pane's toggle, at the same place whether the pane is expanded or a rail. */
+.statechart-workspace__source-header {
+  display: flex;
+  padding: 4px;
+}
+
+.statechart-workspace__toggle-icon {
+  display: block;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
 /* While the reader drags the pane's edge, the cursor stays the resize cursor and the prompt's text is not selected. */
 .statechart-workspace--resizing {
   cursor: col-resize;
@@ -1422,7 +1434,7 @@ as apart from the prompt rather than as its first paragraph. */
 .statechart-workspace__source {
   position: relative;
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   border-left: 1px solid var(--_agent-logic-workspace-border);
