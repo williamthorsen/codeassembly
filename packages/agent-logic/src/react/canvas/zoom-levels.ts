@@ -67,6 +67,12 @@ export function canFitBoxName(box: { width: number; height: number }, glyphRoom:
   return fitsHeight && fitsWidth;
 }
 
+/** Counts the lines of a box's name that the box's screen height holds inside the name's padding; at least one. */
+export function countBoxNameLines(boxHeight: number, zoom: number): number {
+  const lines = Math.floor((boxHeight * zoom - 2 * BOX_NAME_PADDING_BLOCK) / BOX_NAME_LINE_HEIGHT);
+  return Math.max(1, lines);
+}
+
 /**
  * Returns the width, in canvas units, that a card's glyphs take at its right edge: the card's padding, the glyphs, and a
  * gap before them; none without glyphs.

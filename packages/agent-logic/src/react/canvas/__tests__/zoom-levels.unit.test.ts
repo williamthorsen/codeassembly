@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canFitBoxName,
+  countBoxNameLines,
   estimateBrowserZoom,
   estimateFlowNameWidth,
   findDetailLevel,
@@ -130,6 +131,23 @@ describe(canFitBoxName, () => {
     // 60 units are left beside the glyphs, which hold the 40px text and 4px on each side from 0.8.
     expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.8)).toBe(true);
     expect(canFitBoxName({ width: 240, height: 80 }, 180, 0.79)).toBe(false);
+  });
+});
+
+describe(countBoxNameLines, () => {
+  it('holds one line from the zoom at which the name first fits', () => {
+    // A 40-unit box is 18px tall on screen at 0.45: one 14px line and 2px above and below it.
+    expect(countBoxNameLines(40, 0.45)).toBe(1);
+  });
+
+  it('adds a line for each 14px of screen height', () => {
+    // 100 units at 0.6 are 60px: 56px inside the padding, which holds four lines exactly.
+    expect(countBoxNameLines(100, 0.6)).toBe(4);
+    expect(countBoxNameLines(100, 0.59)).toBe(3);
+  });
+
+  it('counts one line for a box too short for any', () => {
+    expect(countBoxNameLines(40, 0.1)).toBe(1);
   });
 });
 
