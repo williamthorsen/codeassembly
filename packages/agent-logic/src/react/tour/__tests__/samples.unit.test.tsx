@@ -60,6 +60,13 @@ describe(FindingsTourSample, () => {
       ['Contradiction', 'ContradictionStep 2 says to approve every low-risk request, and step 5 says to reject some.'],
     ]);
   });
+
+  it("fills each finding's kind in the tone that the Messages panel gives it", () => {
+    render(<FindingsTourSample />);
+
+    expect(screen.getByText('Unhandled case')).toHaveClass('statechart-messages__kind--warning');
+    expect(screen.getByText('Contradiction')).toHaveClass('statechart-messages__kind--danger');
+  });
 });
 
 describe(PromptTourSample, () => {

@@ -45,6 +45,22 @@ describe(FindingList, () => {
     expect(within(items[1] ?? document.body).getByText('No reply is handled.')).toBeInTheDocument();
   });
 
+  it('presents the findings as a warning', () => {
+    render(
+      <FindingList
+        Button={TestButton}
+        LinkButton={TestLink}
+        findings={buildFindings()}
+        onSelect={vi.fn()}
+        onShow={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: 'Model’s findings (2)' })).toHaveClass(
+      'statechart-messages__section--warning',
+    );
+  });
+
   it('marks the quotes of a finding on the root, and selects the element of a finding on a state', async () => {
     const onSelect = vi.fn<(path: string) => void>();
     const onShow = vi.fn<(passages: Span[]) => void>();
