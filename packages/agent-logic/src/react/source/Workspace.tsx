@@ -5,8 +5,10 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 
 import type { ConfigDescription, ElementDescription } from '../../layout/describe-config.ts';
@@ -19,6 +21,7 @@ import { Inspector } from '../inspector/Inspector.tsx';
 import type { LinkButtonProps, ZoomControlProps } from '../slots.ts';
 import { PromptPane } from './PromptPane.tsx';
 import { SourceLine } from './SourceLine.tsx';
+import { SourcePaneSeparator } from './SourcePaneSeparator.tsx';
 import { useSourcePaneLayout } from './useSourcePaneLayout.ts';
 
 export interface WorkspaceProps {
@@ -91,6 +94,9 @@ export function Workspace({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
+  const idBase = useId();
+  const paneId = `${idBase}-pane`;
+  const [isResizing, setIsResizing] = useState(false);
   const pane = useSourcePaneLayout({
     widthPx: sourcePaneWidthPx,
     onWidthPxChange: onSourcePaneWidthPxChange,
@@ -116,7 +122,7 @@ export function Workspace({
   return (
     <div
       ref={workspaceRef}
-      className={buildWorkspaceClassName(pane.isCollapsed)}
+      className={buildWorkspaceClassName(pane.isCollapsed, isResizing)}
       style={buildWorkspaceStyle(pane.widthPx)}
     >
       <div className="statechart-workspace__chart">
@@ -138,7 +144,20 @@ export function Workspace({
         </div>
         {messages}
       </div>
-      <div ref={paneRef} className="statechart-workspace__source">
+      <div ref={paneRef} id={paneId} className="statechart-workspace__source">
+        {pane.isCollapsed ? undefined : (
+          <SourcePaneSeparator
+            paneId={paneId}
+            paneRef={paneRef}
+            widthPx={pane.renderedWidthPx}
+            minWidthPx={pane.minWidthPx}
+            maxWidthPx={pane.maxWidthPx}
+            workspaceWidthPx={pane.workspaceWidthPx}
+            onResize={pane.resize}
+            onCollapse={() => pane.setCollapsed(true)}
+            onDraggingChange={setIsResizing}
+          />
+        )}
         <div className="statechart-workspace__source-content" hidden={pane.isCollapsed}>
           <SourcePaneFrame>
             <div className="statechart-workspace__source-body">
@@ -169,9 +188,15 @@ export function Workspace({
 }
 
 // region | Helpers
-/** Returns the workspace's class names, which mark a collapsed source pane. */
-function buildWorkspaceClassName(isPaneCollapsed: boolean): string {
-  return `statechart-workspace${isPaneCollapsed ? ' statechart-workspace--source-collapsed' : ''}`;
+/** Returns the workspace's class names, which mark a collapsed source pane and a resize in progress. */
+function buildWorkspaceClassName(isPaneCollapsed: boolean, isResizing: boolean): string {
+  return [
+    'statechart-workspace',
+    isPaneCollapsed ? 'statechart-workspace--source-collapsed' : undefined,
+    isResizing ? 'statechart-workspace--resizing' : undefined,
+  ]
+    .filter((name) => name !== undefined)
+    .join(' ');
 }
 
 /** Returns the workspace's style, which sets the source pane's width once it has one. */

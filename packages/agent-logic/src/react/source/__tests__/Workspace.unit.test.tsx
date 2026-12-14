@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, type RenderResult, screen, within } from '@testing-library/react';
+import { fireEvent, render, type RenderResult, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -82,6 +82,88 @@ describe(Workspace, () => {
       rerender(buildWorkspace({ sourcePaneWidthPx: 900 }));
 
       expect(readPaneWidth(container)).toBe('680px');
+    });
+
+    it('exposes the edge as a separator with the width and its limits', () => {
+      stubWorkspaceWidth(1200);
+      renderWorkspace({});
+
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+      expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+      // eslint-disable-next-line jest-dom/prefer-to-have-value -- `toHaveValue` reads form controls, not a separator's `aria-valuenow`.
+      expect(separator).toHaveAttribute('aria-valuenow', '400');
+      expect(separator).toHaveAttribute('aria-valuemin', '320');
+      expect(separator).toHaveAttribute('aria-valuemax', '880');
+    });
+
+    it('resizes the pane from the keyboard, starting at its rendered width', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      const { container } = renderWorkspace({ onSourcePaneWidthPxChange });
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+
+      separator.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(416);
+      expect(readPaneWidth(container)).toBe('416px');
+
+      await userEvent.keyboard('{End}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(880);
+
+      await userEvent.keyboard('{Home}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(320);
+      // eslint-disable-next-line jest-dom/prefer-to-have-value -- `toHaveValue` reads form controls, not a separator's `aria-valuenow`.
+      expect(separator).toHaveAttribute('aria-valuenow', '320');
+    });
+
+    it('does not report a step that leaves the width unchanged', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      renderWorkspace({ sourcePaneWidthPx: 320, onSourcePaneWidthPxChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+
+      expect(onSourcePaneWidthPxChange).not.toHaveBeenCalled();
+    });
+
+    it("reports a resize without overriding the app's width", async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      const { container } = renderWorkspace({ sourcePaneWidthPx: 500, onSourcePaneWidthPxChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledWith(516);
+      expect(readPaneWidth(container)).toBe('500px');
+    });
+
+    it('resizes the pane to follow a drag of its edge', () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      renderWorkspace({ onSourcePaneWidthPxChange });
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+
+      fireEvent.pointerDown(separator, { button: 0, pointerId: 1, clientX: 800 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 700 });
+      fireEvent.pointerUp(separator, { pointerId: 1, clientX: 700 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 600 });
+
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledTimes(1);
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledWith(500);
+    });
+
+    it('collapses the pane on Enter on its edge', async () => {
+      const onSourcePaneCollapsedChange = vi.fn();
+      renderWorkspace({ selectedPath: 'states.greeting', onSourcePaneCollapsedChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenCalledWith(true);
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     });
 
     it("hides the inspector and the prompt while the app's state collapses the pane", () => {

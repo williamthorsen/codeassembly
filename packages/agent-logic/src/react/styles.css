@@ -1368,6 +1368,53 @@ as apart from the prompt rather than as its first paragraph. */
   min-height: 0;
 }
 
+/* While the reader drags the pane's edge, the cursor stays the resize cursor and the prompt's text is not selected. */
+.statechart-workspace--resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/*
+ * The edge that the pane shares with the canvas: a hit area centred on the pane's border, above the canvas and the
+ * source line, which shows a line while the pointer is over it, while it is dragged, and while it has focus.
+ */
+.statechart-workspace__separator {
+  --_agent-logic-separator-hit-width: 8px;
+
+  position: absolute;
+  inset-block: 0;
+  left: calc(0.5px - var(--_agent-logic-separator-hit-width) / 2);
+  z-index: 5;
+  width: var(--_agent-logic-separator-hit-width);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+@media (pointer: coarse) {
+  .statechart-workspace__separator {
+    --_agent-logic-separator-hit-width: 24px;
+  }
+}
+
+.statechart-workspace__separator::after {
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  content: '';
+}
+
+.statechart-workspace__separator:hover::after,
+.statechart-workspace__separator--dragging::after,
+.statechart-workspace__separator:focus-visible::after {
+  background: var(--_agent-logic-border-strong);
+}
+
+.statechart-workspace__separator:focus-visible {
+  outline: 2px solid var(--_agent-logic-focus-ring);
+  outline-offset: -2px;
+}
+
 .statechart-workspace__source-content[hidden] {
   display: none;
 }
