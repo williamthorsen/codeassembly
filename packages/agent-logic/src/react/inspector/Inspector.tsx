@@ -152,7 +152,7 @@ function Fact({ fact: { label, gloss }, children }: { fact: FactLabel; children:
   );
 }
 
-/** The kinds of the selected element, each as an outlined tag. */
+/** The kinds of the selected element, each as a neutral tag. */
 function KindList({ kinds }: { kinds: string[] }): ReactElement | undefined {
   if (kinds.length === 0) return undefined;
   return (
