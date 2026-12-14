@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, type RenderResult, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,7 @@ import { describeConfig } from '../../../layout/describe-config.ts';
 import { buildMinimalConfig } from '../../../test-utils/minimal-config.ts';
 import type { StatechartCanvasProps } from '../../canvas/StatechartCanvas.tsx';
 import type { ChartLayout } from '../../hooks/useChartLayout.ts';
-import { TestLink, TestZoomControl } from '../../test-utils/slots.tsx';
+import { TestButton, TestLink, TestZoomControl } from '../../test-utils/slots.tsx';
 import { Workspace, type WorkspaceProps } from '../Workspace.tsx';
 
 const CONFIG = buildMinimalConfig();
@@ -65,6 +65,148 @@ describe(Workspace, () => {
     expect(within(promptFrame).getByRole('region', { name: 'Prompt' })).toBeInTheDocument();
     expect(within(promptFrame).queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
   });
+
+  describe('source pane layout', () => {
+    it("keeps the stylesheet's width while neither the reader nor the app sets one", () => {
+      const { container } = renderWorkspace({});
+
+      expect(readPaneWidth(container)).toBe('');
+    });
+
+    it("renders the app's width, clamped to the pane's limits", () => {
+      stubWorkspaceWidth(1000);
+      const { container, rerender } = renderWorkspace({ sourcePaneWidthPx: 500 });
+
+      expect(readPaneWidth(container)).toBe('500px');
+
+      rerender(buildWorkspace({ sourcePaneWidthPx: 900 }));
+
+      expect(readPaneWidth(container)).toBe('680px');
+    });
+
+    it('exposes the edge as a separator with the width and its limits', () => {
+      stubWorkspaceWidth(1200);
+      renderWorkspace({});
+
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+      expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+      // eslint-disable-next-line jest-dom/prefer-to-have-value -- `toHaveValue` reads form controls, not a separator's `aria-valuenow`.
+      expect(separator).toHaveAttribute('aria-valuenow', '400');
+      expect(separator).toHaveAttribute('aria-valuemin', '320');
+      expect(separator).toHaveAttribute('aria-valuemax', '880');
+    });
+
+    it('resizes the pane from the keyboard, starting at its rendered width', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      const { container } = renderWorkspace({ onSourcePaneWidthPxChange });
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+
+      separator.focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(416);
+      expect(readPaneWidth(container)).toBe('416px');
+
+      await userEvent.keyboard('{End}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(880);
+
+      await userEvent.keyboard('{Home}');
+      expect(onSourcePaneWidthPxChange).toHaveBeenLastCalledWith(320);
+      // eslint-disable-next-line jest-dom/prefer-to-have-value -- `toHaveValue` reads form controls, not a separator's `aria-valuenow`.
+      expect(separator).toHaveAttribute('aria-valuenow', '320');
+    });
+
+    it('does not report a step that leaves the width unchanged', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      renderWorkspace({ sourcePaneWidthPx: 320, onSourcePaneWidthPxChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowRight}');
+
+      expect(onSourcePaneWidthPxChange).not.toHaveBeenCalled();
+    });
+
+    it("reports a resize without overriding the app's width", async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      const { container } = renderWorkspace({ sourcePaneWidthPx: 500, onSourcePaneWidthPxChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledWith(516);
+      expect(readPaneWidth(container)).toBe('500px');
+    });
+
+    it('resizes the pane by the distance that its edge is dragged', () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneWidthPxChange = vi.fn();
+      renderWorkspace({ onSourcePaneWidthPxChange });
+      const separator = screen.getByRole('separator', { name: 'Source pane width' });
+
+      // Grab the edge 6px inside the pane's border, which the drag must not add to the width.
+      fireEvent.pointerDown(separator, { button: 0, pointerId: 1, clientX: 806 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 706 });
+      fireEvent.pointerUp(separator, { pointerId: 1, clientX: 706 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 606 });
+
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledTimes(1);
+      expect(onSourcePaneWidthPxChange).toHaveBeenCalledWith(500);
+    });
+
+    it('collapses the pane on Enter on its edge', async () => {
+      const onSourcePaneCollapsedChange = vi.fn();
+      renderWorkspace({ selectedPath: 'states.greeting', onSourcePaneCollapsedChange });
+
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenCalledWith(true);
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Source pane' })).toHaveFocus();
+    });
+
+    it('collapses the pane from its toggle and expands it to its previous width', async () => {
+      stubWorkspaceWidth(1200);
+      const onSourcePaneCollapsedChange = vi.fn();
+      const { container } = renderWorkspace({ selectedPath: 'states.greeting', onSourcePaneCollapsedChange });
+      screen.getByRole('separator', { name: 'Source pane width' }).focus();
+      await userEvent.keyboard('{ArrowLeft}');
+      const toggle = screen.getByRole('button', { name: 'Source pane' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(toggle);
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenLastCalledWith(true);
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+
+      await userEvent.click(toggle);
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
+      expect(readPaneWidth(container)).toBe('416px');
+    });
+
+    it("reports a toggle without overriding the app's collapsed state", async () => {
+      const onSourcePaneCollapsedChange = vi.fn();
+      renderWorkspace({ selectedPath: 'states.greeting', isSourcePaneCollapsed: false, onSourcePaneCollapsedChange });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Source pane' }));
+
+      expect(onSourcePaneCollapsedChange).toHaveBeenCalledWith(true);
+      expect(screen.getByRole('heading', { name: 'greeting' })).toBeInTheDocument();
+    });
+
+    it("hides the inspector and the prompt while the app's state collapses the pane", () => {
+      renderWorkspace({ selectedPath: 'states.greeting', isSourcePaneCollapsed: true });
+
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Prompt' })).not.toBeInTheDocument();
+    });
+  });
 });
 
 // region | Helpers
@@ -91,9 +233,9 @@ function PromptFrame({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-/** Renders the workspace on the minimal config, with a fake canvas and a marked test link. */
-function renderWorkspace(props: Partial<WorkspaceProps>): void {
-  render(
+/** Builds the workspace on the minimal config, with a fake canvas, the test button, and a marked test link. */
+function buildWorkspace(props: Partial<WorkspaceProps>): ReactElement {
+  return (
     <Workspace
       config={CONFIG}
       description={DESCRIPTION}
@@ -102,11 +244,36 @@ function renderWorkspace(props: Partial<WorkspaceProps>): void {
       shownPassages={[]}
       onSelect={vi.fn()}
       renderKey={() => undefined}
+      Button={TestButton}
       LinkButton={TestLink}
       Canvas={FakeCanvas}
       {...props}
-    />,
+    />
   );
+}
+
+/** Returns the source pane's width that the workspace sets, or an empty string when it sets none. */
+function readPaneWidth(container: HTMLElement): string {
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- The width is a custom property on the workspace, which no accessible query reaches.
+  const workspace = container.querySelector<HTMLElement>('.statechart-workspace');
+  return workspace?.style.getPropertyValue('--_agent-logic-source-pane-width') ?? '';
+}
+
+/** Renders the workspace that `buildWorkspace` builds. */
+function renderWorkspace(props: Partial<WorkspaceProps>): RenderResult {
+  return render(buildWorkspace(props));
+}
+
+/**
+ * Lays the workspace out at the given width, with its source pane at 400px, since happy-dom lays nothing out; the
+ * pane's right edge is the workspace's.
+ */
+function stubWorkspaceWidth(widthPx: number): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains('statechart-workspace')) return new DOMRect(0, 0, widthPx, 600);
+    if (this.classList.contains('statechart-workspace__source')) return new DOMRect(widthPx - 400, 0, 400, 600);
+    return new DOMRect();
+  });
 }
 
 /** Stands in for an app's source-pane frame, such as a tour's anchor. */
