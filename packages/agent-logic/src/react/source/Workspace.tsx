@@ -154,7 +154,6 @@ export function Workspace({
         {pane.isCollapsed ? undefined : (
           <SourcePaneSeparator
             paneId={paneId}
-            paneRef={paneRef}
             widthPx={pane.renderedWidthPx}
             minWidthPx={pane.minWidthPx}
             maxWidthPx={pane.maxWidthPx}

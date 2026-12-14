@@ -1,11 +1,10 @@
-import { type KeyboardEvent, type PointerEvent, type ReactElement, type RefObject, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactElement, useRef, useState } from 'react';
 
 import { stepSourcePaneWidthPx } from './useSourcePaneLayout.ts';
 
 export interface SourcePaneSeparatorProps {
   /** The id of the source pane, which the separator resizes. */
   paneId: string;
-  paneRef: RefObject<HTMLElement | null>;
   widthPx: number;
   minWidthPx: number;
   maxWidthPx: number;
@@ -21,7 +20,6 @@ export interface SourcePaneSeparatorProps {
  */
 export function SourcePaneSeparator({
   paneId,
-  paneRef,
   widthPx,
   minWidthPx,
   maxWidthPx,
@@ -31,6 +29,8 @@ export function SourcePaneSeparator({
   onDraggingChange,
 }: SourcePaneSeparatorProps): ReactElement {
   const [isDragging, setIsDragging] = useState(false);
+  // Measure a drag from where it started, so that the edge stays where the pointer grabbed it.
+  const dragStartRef = useRef<{ widthPx: number; clientX: number } | undefined>(undefined);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === 'Enter') {
@@ -48,16 +48,18 @@ export function SourcePaneSeparator({
     if (event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    dragStartRef.current = { widthPx, clientX: event.clientX };
     updateDragging(true);
   }
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>): void {
-    const pane = paneRef.current ?? undefined;
-    if (!isDragging || pane === undefined) return;
-    onResize(pane.getBoundingClientRect().right - event.clientX);
+    const dragStart = dragStartRef.current;
+    if (!isDragging || dragStart === undefined) return;
+    onResize(dragStart.widthPx + dragStart.clientX - event.clientX);
   }
 
   function endDrag(): void {
+    dragStartRef.current = undefined;
     if (isDragging) updateDragging(false);
   }
 

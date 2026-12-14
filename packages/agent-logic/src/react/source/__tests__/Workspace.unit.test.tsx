@@ -139,16 +139,17 @@ describe(Workspace, () => {
       expect(readPaneWidth(container)).toBe('500px');
     });
 
-    it('resizes the pane to follow a drag of its edge', () => {
+    it('resizes the pane by the distance that its edge is dragged', () => {
       stubWorkspaceWidth(1200);
       const onSourcePaneWidthPxChange = vi.fn();
       renderWorkspace({ onSourcePaneWidthPxChange });
       const separator = screen.getByRole('separator', { name: 'Source pane width' });
 
-      fireEvent.pointerDown(separator, { button: 0, pointerId: 1, clientX: 800 });
-      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 700 });
-      fireEvent.pointerUp(separator, { pointerId: 1, clientX: 700 });
-      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 600 });
+      // Grab the edge 6px inside the pane's border, which the drag must not add to the width.
+      fireEvent.pointerDown(separator, { button: 0, pointerId: 1, clientX: 806 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 706 });
+      fireEvent.pointerUp(separator, { pointerId: 1, clientX: 706 });
+      fireEvent.pointerMove(separator, { pointerId: 1, clientX: 606 });
 
       expect(onSourcePaneWidthPxChange).toHaveBeenCalledTimes(1);
       expect(onSourcePaneWidthPxChange).toHaveBeenCalledWith(500);
