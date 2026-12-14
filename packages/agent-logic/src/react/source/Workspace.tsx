@@ -72,7 +72,8 @@ export interface WorkspaceProps {
 
 /**
  * The canvas above the messages panel, beside the source pane, which holds the inspector above the prompt, joined by
- * the source line. It fills the height that its flex parent leaves, and the app sets its outer spacing.
+ * the source line. The reader resizes the pane at the edge that it shares with the canvas and collapses it through a
+ * toggle at its top. It fills the height that its flex parent leaves, and the app sets its outer spacing.
  */
 export function Workspace({
   config,
