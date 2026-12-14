@@ -48,7 +48,7 @@
     "lefthook": "2.3.2",
     "prettier": "catalog:",
     "readyup": "catalog:",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "v11y-check": "1.0.6",
