@@ -9,6 +9,7 @@
 
 :where(:root) {
   --agent-logic-accent: #2346c4;
+  --agent-logic-danger: #c9372c;
   --agent-logic-font-code: ui-monospace, monospace;
   --agent-logic-font-prose: 'Iowan Old Style', Charter, 'Source Serif 4', Georgia, ui-serif, serif;
   --agent-logic-global: #b0307f;
@@ -81,6 +82,35 @@
     color-mix(in srgb, var(--agent-logic-accent) 13%, var(--agent-logic-surface))
   );
   --_agent-logic-source-line: var(--agent-logic-source-line, var(--_agent-logic-selected));
+  --_agent-logic-tag-danger-background: var(
+    --agent-logic-tag-danger-background,
+    color-mix(in srgb, var(--agent-logic-danger) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-danger-text: var(
+    --agent-logic-tag-danger-text,
+    color-mix(in srgb, var(--agent-logic-danger) 60%, var(--agent-logic-text))
+  );
+  --_agent-logic-tag-information-background: var(
+    --agent-logic-tag-information-background,
+    color-mix(in srgb, var(--agent-logic-accent) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-information-text: var(
+    --agent-logic-tag-information-text,
+    color-mix(in srgb, var(--agent-logic-accent) 60%, var(--agent-logic-text))
+  );
+  --_agent-logic-tag-neutral-background: var(
+    --agent-logic-tag-neutral-background,
+    color-mix(in srgb, var(--agent-logic-text) 12%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-neutral-text: var(--agent-logic-tag-neutral-text, var(--agent-logic-text));
+  --_agent-logic-tag-warning-background: var(
+    --agent-logic-tag-warning-background,
+    color-mix(in srgb, var(--agent-logic-warning) 25%, var(--agent-logic-surface))
+  );
+  --_agent-logic-tag-warning-text: var(
+    --agent-logic-tag-warning-text,
+    color-mix(in srgb, var(--agent-logic-warning) 60%, var(--agent-logic-text))
+  );
   --_agent-logic-text-subtle: var(
     --agent-logic-text-subtle,
     color-mix(in srgb, var(--agent-logic-text) 78%, var(--agent-logic-surface))
@@ -1101,6 +1131,7 @@ as apart from the prompt rather than as its first paragraph. */
 .statechart-inspector__kinds {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -1108,11 +1139,8 @@ as apart from the prompt rather than as its first paragraph. */
 }
 
 .statechart-inspector__kind {
-  padding: 0 8px;
-  border: 1px solid var(--_agent-logic-border-strong);
-  border-radius: 9999px;
-  font-size: 12px;
-  line-height: 20px;
+  background: var(--_agent-logic-tag-neutral-background);
+  color: var(--_agent-logic-tag-neutral-text);
 }
 
 .statechart-inspector__quote {
@@ -1173,14 +1201,6 @@ as apart from the prompt rather than as its first paragraph. */
   gap: 10px;
   padding: 14px 16px;
   border-radius: 6px;
-}
-
-.statechart-messages__section--information {
-  background: var(--_agent-logic-information-background);
-}
-
-.statechart-messages__section--information > .statechart-messages__icon {
-  color: var(--_agent-logic-information-icon);
 }
 
 .statechart-messages__section--warning {
@@ -1247,19 +1267,37 @@ as apart from the prompt rather than as its first paragraph. */
   list-style: none;
 }
 
-/* A finding's kind classifies it, so it reads as a tag, in the panel and in its tour sample. */
+/* A kind classifies a finding or an element, so it reads as a tag, one line high in every panel. */
 .statechart-messages__kind,
-.findings-tour-sample__kind {
+.statechart-inspector__kind {
   display: inline-block;
-  margin-inline-end: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--_agent-logic-border);
+  padding: 2px 6px;
   border-radius: 3px;
-  color: var(--_agent-logic-text-subtle);
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
+  vertical-align: baseline;
+}
+
+/* The finding's reason follows its kind in running text. */
+.statechart-messages__kind {
+  margin-inline-end: 6px;
+}
+
+.statechart-messages__kind--danger {
+  background: var(--_agent-logic-tag-danger-background);
+  color: var(--_agent-logic-tag-danger-text);
+}
+
+.statechart-messages__kind--information {
+  background: var(--_agent-logic-tag-information-background);
+  color: var(--_agent-logic-tag-information-text);
+}
+
+.statechart-messages__kind--warning {
+  background: var(--_agent-logic-tag-warning-background);
+  color: var(--_agent-logic-tag-warning-text);
 }
 
 .statechart-messages__quote {

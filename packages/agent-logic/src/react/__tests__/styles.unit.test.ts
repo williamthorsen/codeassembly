@@ -26,17 +26,29 @@ const STYLESHEET = readFileSync(path.join(import.meta.dirname, '../styles.css'),
 /** The start of the private block's selector, as the formatter wraps it. */
 const PRIVATE_BLOCK_START = ':where(\n  .statechart-canvas,';
 
-const SEEDS = ['accent', 'global', 'surface', 'text', 'waiting', 'warning'];
+const SEEDS = ['accent', 'danger', 'global', 'surface', 'text', 'waiting', 'warning'];
 
 /** The seeds' values in the theme that williamthorsen/codeassembly-studio#50 chose. */
 const DEFAULT_SEEDS = {
   accent: '#2346c4',
+  danger: '#c9372c',
   global: '#b0307f',
   surface: '#ffffff',
   text: '#1c1f24',
   waiting: '#0e9f3c',
   warning: '#c9520a',
 };
+
+/** A dark theme's seeds, under which the tags must meet the same floors. */
+const DARK_SEEDS = {
+  accent: '#669df1',
+  danger: '#f87168',
+  surface: '#1d2125',
+  text: '#dee4ea',
+  warning: '#f38a3f',
+};
+
+const TAG_TONES = ['danger', 'information', 'neutral', 'warning'] as const;
 
 /** The surfaces on which the canvas sets its colours, as the expressions that resolve them. */
 const SURFACES = {
@@ -49,6 +61,10 @@ const SURFACES = {
   passageHover: 'var(--_agent-logic-hover-background)',
   selected: 'var(--_agent-logic-selected-background)',
   surface: 'var(--agent-logic-surface)',
+  tagDanger: 'var(--_agent-logic-tag-danger-background)',
+  tagInformation: 'var(--_agent-logic-tag-information-background)',
+  tagNeutral: 'var(--_agent-logic-tag-neutral-background)',
+  tagWarning: 'var(--_agent-logic-tag-warning-background)',
   tooltip: 'var(--_agent-logic-tooltip-background)',
   warningSection: 'var(--_agent-logic-warning-background)',
 };
@@ -113,6 +129,15 @@ const CONTRAST_PAIRS: { colour: string; surfaces: (keyof typeof SURFACES)[]; flo
   { colour: 'var(--_agent-logic-information-icon)', surfaces: ['information'], floor: 3 },
   { colour: 'var(--_agent-logic-warning-icon)', surfaces: ['warningSection'], floor: 3 },
   { colour: 'var(--_agent-logic-workspace-border)', surfaces: ['information', 'surface'], floor: 3 },
+  { colour: 'var(--_agent-logic-tag-danger-text)', surfaces: ['tagDanger'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-information-text)', surfaces: ['tagInformation'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-neutral-text)', surfaces: ['tagNeutral'], floor: 4.5 },
+  { colour: 'var(--_agent-logic-tag-warning-text)', surfaces: ['tagWarning'], floor: 4.5 },
+  // A tag's fill sets it apart from the ground on which it sits; WCAG does not set a floor for a fill on a fill.
+  { colour: 'var(--_agent-logic-tag-danger-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-information-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-neutral-background)', surfaces: ['surface'], floor: 1.2 },
+  { colour: 'var(--_agent-logic-tag-warning-background)', surfaces: ['surface', 'warningSection'], floor: 1.2 },
 ];
 
 const COMPONENT_PROPERTIES = [
@@ -130,6 +155,7 @@ const COMPONENT_PROPERTIES = [
   'selected',
   'selected-background',
   'source-line',
+  ...TAG_TONES.flatMap((tone) => [`tag-${tone}-background`, `tag-${tone}-text`]),
   'text-subtle',
   'text-subtlest',
   'tooltip-background',
@@ -231,11 +257,28 @@ describe('styles.css', () => {
     expect(readBlock(`\n.${className} {`)).toContain(`${property}: 1px solid var(--_agent-logic-workspace-border);`);
   });
 
+  it('outlines a state in the outline border', () => {
+    expect(readBlock('\n.state-node {')).toContain('border: 1px solid var(--_agent-logic-border);');
+  });
+
+  it("draws a finding's kind and an element's kind as tags of one size", () => {
+    const [finding, element] = ['statechart-messages__kind', 'statechart-inspector__kind'].map((className) => {
+      const style = readElementStyle(className, { isInCanvas: false });
+      return [style.fontSize, style.lineHeight, style.padding, style.borderRadius, style.whiteSpace];
+    });
+
+    expect(finding).toStrictEqual(['12px', '16px', '2px 6px', '3px', 'nowrap']);
+    expect(element).toStrictEqual(finding);
+  });
+
   it.each([
-    ['a state', '\n.state-node {', 'border'],
-    ["a finding's kind", '\n.statechart-messages__kind,\n.findings-tour-sample__kind {', 'border'],
-  ])('outlines %s in the outline border', (_, selector, property) => {
-    expect(readBlock(selector)).toContain(`${property}: 1px solid var(--_agent-logic-border);`);
+    ['statechart-messages__kind--danger', 'danger'],
+    ['statechart-messages__kind--information', 'information'],
+    ['statechart-messages__kind--warning', 'warning'],
+    ['statechart-inspector__kind', 'neutral'],
+  ])('fills a %s tag in the %s tone', (className, tone) => {
+    expect(readBlock(`\n.${className} {`)).toContain(`background: var(--_agent-logic-tag-${tone}-background);`);
+    expect(readBlock(`\n.${className} {`)).toContain(`color: var(--_agent-logic-tag-${tone}-text);`);
   });
 
   it('sets the workspace border apart from the outline', () => {
@@ -251,16 +294,12 @@ describe('styles.css', () => {
     expect(style.getPropertyValue('--_agent-logic-workspace-border')).toBe('rgb(4, 5, 6)');
   });
 
-  it("colours the messages panel's section icons from the seeds without their own properties", () => {
-    expect(readSectionIconColours(mountWorkspace(''))).toStrictEqual(['#2346c4', '#c9520a']);
+  it("colours the messages panel's section icon from the seeds without its own property", () => {
+    expect(readSectionIconColour(mountWorkspace(''))).toBe('#c9520a');
   });
 
-  it('colours each section icon from its own property, apart from the seeds', () => {
-    const workspace = mountWorkspace(
-      '--agent-logic-information-icon: rgb(1, 2, 3); --agent-logic-warning-icon: rgb(3, 2, 1)',
-    );
-
-    expect(readSectionIconColours(workspace)).toStrictEqual(['rgb(1, 2, 3)', 'rgb(3, 2, 1)']);
+  it('colours the section icon from its own property, apart from the seeds', () => {
+    expect(readSectionIconColour(mountWorkspace('--agent-logic-warning-icon: rgb(3, 2, 1)'))).toBe('rgb(3, 2, 1)');
   });
 
   it('tints the ground and the dots from the seeds', () => {
@@ -388,6 +427,13 @@ describe('styles.css', () => {
     expect(findContrastFailures(readThemeDeclarations())).toStrictEqual([]);
   });
 
+  it('meets the contrast floors of the tags with dark seeds', () => {
+    const declarations = readThemeDeclarations();
+    for (const [name, value] of Object.entries(DARK_SEEDS)) declarations.set(`--agent-logic-${name}`, value);
+
+    expect(findContrastFailures(declarations).filter((failure) => failure.includes('tag-'))).toStrictEqual([]);
+  });
+
   it('reports a contrast failure when a seed breaks a pair', () => {
     const declarations = readThemeDeclarations().set('--agent-logic-text', '#9a9a9a');
 
@@ -478,18 +524,13 @@ function loadStylesheets(consumerCss = ''): void {
   }
 }
 
-/**
- * Mounts a workspace whose messages panel has an information and a warning section, in that order, under an ancestor
- * with the inline `ancestorStyle`, and returns the workspace.
- */
+/** Mounts a workspace whose messages panel has a warning section, under an ancestor with the inline `ancestorStyle`. */
 function mountWorkspace(ancestorStyle: string): HTMLElement {
   loadStylesheets();
   const messages = createElement('statechart-messages');
-  for (const kind of ['information', 'warning']) {
-    const section = createElement(`statechart-messages__section--${kind}`);
-    section.append(createElement('statechart-messages__icon'));
-    messages.append(section);
-  }
+  const section = createElement('statechart-messages__section--warning');
+  section.append(createElement('statechart-messages__icon'));
+  messages.append(section);
   const workspace = createElement('statechart-workspace');
   workspace.append(messages);
   const ancestor = document.createElement('div');
@@ -549,9 +590,10 @@ function readElementStyle(
   return getComputedStyle(element);
 }
 
-/** Returns the computed colours of the section icons in `workspace`, in document order. */
-function readSectionIconColours(workspace: HTMLElement): string[] {
-  return [...workspace.querySelectorAll('.statechart-messages__icon')].map((icon) => getComputedStyle(icon).color);
+/** Returns the computed colour of the section icon in `workspace`. */
+function readSectionIconColour(workspace: HTMLElement): string | undefined {
+  const icon = workspace.querySelector('.statechart-messages__icon');
+  return icon === null ? undefined : getComputedStyle(icon).color;
 }
 
 /** Returns the computed text colour of a state. */

@@ -25,7 +25,7 @@ export function GapList({ description, onSelect, LinkButton }: GapListProps): Re
   const gaps = listGaps(description);
   if (gaps.length === 0) return undefined;
   return (
-    <SectionMessage appearance="warning" title="Gaps in the logic">
+    <SectionMessage title="Gaps in the logic">
       <ul className="statechart-messages__list">
         {gaps.map((gap) => (
           <li key={gap.path}>

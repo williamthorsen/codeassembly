@@ -270,18 +270,21 @@ Set the properties on `:root`, or on an ancestor of the components and of any ke
 - `--agent-logic-surface`: the background of a state and of a label
 - `--agent-logic-text`: the text
 - `--agent-logic-accent`: selection and focus
+- `--agent-logic-danger`: the tag of a contradiction
 - `--agent-logic-global`, `--agent-logic-waiting`, `--agent-logic-warning`: the marks for an any-time transition and ambient text, a state that waits for the user, and an unreachable state
 
 The component properties, which an app sets to override one part; `styles.css` states each derivation:
 
 - `--agent-logic-ambient-background`, `--agent-logic-compound-background`, `--agent-logic-hover-background`: backgrounds, from `text` (and `surface` for a compound state)
-- `--agent-logic-danger-text`: the message of a failed layout, from `warning` and `text`
-- `--agent-logic-information-background`, `--agent-logic-warning-background`: the information and warning sections of the messages panel, from `accent` and `warning` with `surface`
-- `--agent-logic-information-icon`, `--agent-logic-warning-icon`: the icons of those sections, from `accent` and `warning`
+- `--agent-logic-danger-text`: the message of a failed layout, from `warning` and `text` rather than from the `danger` seed
+- `--agent-logic-information-background`: the tag that marks an override, from `accent` and `surface`
+- `--agent-logic-information-icon`: the zoom notice's icon and border and the override tag's border, from `accent`
+- `--agent-logic-warning-background`, `--agent-logic-warning-icon`: the sections of the messages panel and their icons, from `warning` (with `surface` for the background)
 - `--agent-logic-node-background`, `--agent-logic-tooltip-text`: from `surface`
 - `--agent-logic-selected-background`, `--agent-logic-passage-background`: from `accent` and `surface`; the second fills the pane's selected and shown passages
 - `--agent-logic-text-subtle`, `--agent-logic-text-subtlest`, `--agent-logic-border`, `--agent-logic-border-strong`: from `text` and `surface`; the pane sets unused text in the first and comments in the second
 - `--agent-logic-unconverted`: the wavy line under unconverted text, from `warning` and `text`
+- `--agent-logic-tag-{tone}-background`, `--agent-logic-tag-{tone}-text`: the tags that name a finding's kind and an element's kind, for the tones `danger`, `warning`, and `information`, from the seed of that name (`accent` for `information`) with `surface` and `text`, and for the tone `neutral` of an element's kind, from `text` and `surface`
 - `--agent-logic-tooltip-background`: from `text`
 - `--agent-logic-focus-ring`, `--agent-logic-selected`: from `accent`
 - `--agent-logic-source-line`: the source line, from `selected`

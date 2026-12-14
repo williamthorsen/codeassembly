@@ -1,9 +1,10 @@
 import type { ComponentType, ReactElement } from 'react';
 
 import { type FindingDescription, nameElement } from '../../layout/describe-config.ts';
-import type { FindingKind, Span } from '../../schema/agent-logic-schema.ts';
+import type { Span } from '../../schema/agent-logic-schema.ts';
 import type { ButtonProps, LinkButtonProps } from '../slots.ts';
 import { abbreviate } from './abbreviate.ts';
+import { FindingKindTag } from './FindingKindTag.tsx';
 import { SectionMessage } from './SectionMessage.tsx';
 
 export interface FindingListProps {
@@ -29,12 +30,12 @@ export function FindingList({
 }: FindingListProps): ReactElement | undefined {
   if (findings.length === 0) return undefined;
   return (
-    <SectionMessage appearance="information" title={`Model’s findings (${findings.length})`}>
+    <SectionMessage title={`Model’s findings (${findings.length})`}>
       <p>Judged by the model that created the visualization, not checked against the chart.</p>
       <ul className="statechart-messages__list">
         {findings.map(({ path, kind, reason, sources, element }) => (
           <li key={path}>
-            <span className="statechart-messages__kind">{KIND_LABELS[kind]}</span>
+            <FindingKindTag kind={kind} />
             {reason}{' '}
             {element === undefined ? (
               <Button aria-label={`Show in prompt: ${abbreviate(reason)}`} onClick={() => onShow(sources)}>
@@ -51,12 +52,3 @@ export function FindingList({
     </SectionMessage>
   );
 }
-
-// region | Helpers
-const KIND_LABELS: Record<FindingKind, string> = {
-  contradiction: 'Contradiction',
-  'inferred-resolution': 'Ambiguity resolved',
-  'unhandled-case': 'Unhandled case',
-  'unused-input': 'Unused input',
-};
-// endregion | Helpers
