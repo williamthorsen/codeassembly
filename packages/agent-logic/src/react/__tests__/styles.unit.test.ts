@@ -257,11 +257,28 @@ describe('styles.css', () => {
     expect(readBlock(`\n.${className} {`)).toContain(`${property}: 1px solid var(--_agent-logic-workspace-border);`);
   });
 
+  it('outlines a state in the outline border', () => {
+    expect(readBlock('\n.state-node {')).toContain('border: 1px solid var(--_agent-logic-border);');
+  });
+
+  it("draws a finding's kind and an element's kind as tags of one size", () => {
+    const [finding, element] = ['statechart-messages__kind', 'statechart-inspector__kind'].map((className) => {
+      const style = readElementStyle(className, { isInCanvas: false });
+      return [style.fontSize, style.lineHeight, style.padding, style.borderRadius, style.whiteSpace];
+    });
+
+    expect(finding).toStrictEqual(['12px', '16px', '2px 6px', '3px', 'nowrap']);
+    expect(element).toStrictEqual(finding);
+  });
+
   it.each([
-    ['a state', '\n.state-node {', 'border'],
-    ["a finding's kind", '\n.statechart-messages__kind,\n.findings-tour-sample__kind {', 'border'],
-  ])('outlines %s in the outline border', (_, selector, property) => {
-    expect(readBlock(selector)).toContain(`${property}: 1px solid var(--_agent-logic-border);`);
+    ['statechart-messages__kind--danger', 'danger'],
+    ['statechart-messages__kind--information', 'information'],
+    ['statechart-messages__kind--warning', 'warning'],
+    ['statechart-inspector__kind', 'neutral'],
+  ])('fills a %s tag in the %s tone', (className, tone) => {
+    expect(readBlock(`\n.${className} {`)).toContain(`background: var(--_agent-logic-tag-${tone}-background);`);
+    expect(readBlock(`\n.${className} {`)).toContain(`color: var(--_agent-logic-tag-${tone}-text);`);
   });
 
   it('sets the workspace border apart from the outline', () => {

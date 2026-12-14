@@ -1131,6 +1131,7 @@ as apart from the prompt rather than as its first paragraph. */
 .statechart-inspector__kinds {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -1138,11 +1139,8 @@ as apart from the prompt rather than as its first paragraph. */
 }
 
 .statechart-inspector__kind {
-  padding: 0 8px;
-  border: 1px solid var(--_agent-logic-border-strong);
-  border-radius: 9999px;
-  font-size: 12px;
-  line-height: 20px;
+  background: var(--_agent-logic-tag-neutral-background);
+  color: var(--_agent-logic-tag-neutral-text);
 }
 
 .statechart-inspector__quote {
@@ -1277,19 +1275,37 @@ as apart from the prompt rather than as its first paragraph. */
   list-style: none;
 }
 
-/* A finding's kind classifies it, so it reads as a tag, in the panel and in its tour sample. */
+/* A kind classifies a finding or an element, so it reads as a tag, one line high in every panel. */
 .statechart-messages__kind,
-.findings-tour-sample__kind {
+.statechart-inspector__kind {
   display: inline-block;
-  margin-inline-end: 6px;
-  padding: 0 5px;
-  border: 1px solid var(--_agent-logic-border);
+  padding: 2px 6px;
   border-radius: 3px;
-  color: var(--_agent-logic-text-subtle);
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
+  vertical-align: baseline;
+}
+
+/* The finding's reason follows its kind in running text. */
+.statechart-messages__kind {
+  margin-inline-end: 6px;
+}
+
+.statechart-messages__kind--danger {
+  background: var(--_agent-logic-tag-danger-background);
+  color: var(--_agent-logic-tag-danger-text);
+}
+
+.statechart-messages__kind--information {
+  background: var(--_agent-logic-tag-information-background);
+  color: var(--_agent-logic-tag-information-text);
+}
+
+.statechart-messages__kind--warning {
+  background: var(--_agent-logic-tag-warning-background);
+  color: var(--_agent-logic-tag-warning-text);
 }
 
 .statechart-messages__quote {
