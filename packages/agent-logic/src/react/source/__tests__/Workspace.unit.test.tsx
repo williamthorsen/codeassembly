@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from '@testing-library/react';
+import { render, type RenderResult, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -65,6 +65,32 @@ describe(Workspace, () => {
     expect(within(promptFrame).getByRole('region', { name: 'Prompt' })).toBeInTheDocument();
     expect(within(promptFrame).queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
   });
+
+  describe('source pane layout', () => {
+    it("keeps the stylesheet's width while neither the reader nor the app sets one", () => {
+      const { container } = renderWorkspace({});
+
+      expect(readPaneWidth(container)).toBe('');
+    });
+
+    it("renders the app's width, clamped to the pane's limits", () => {
+      stubWorkspaceWidth(1000);
+      const { container, rerender } = renderWorkspace({ sourcePaneWidthPx: 500 });
+
+      expect(readPaneWidth(container)).toBe('500px');
+
+      rerender(buildWorkspace({ sourcePaneWidthPx: 900 }));
+
+      expect(readPaneWidth(container)).toBe('680px');
+    });
+
+    it("hides the inspector and the prompt while the app's state collapses the pane", () => {
+      renderWorkspace({ selectedPath: 'states.greeting', isSourcePaneCollapsed: true });
+
+      expect(screen.queryByRole('heading', { name: 'greeting' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Prompt' })).not.toBeInTheDocument();
+    });
+  });
 });
 
 // region | Helpers
@@ -91,9 +117,9 @@ function PromptFrame({ children }: { children: ReactNode }): ReactElement {
   );
 }
 
-/** Renders the workspace on the minimal config, with a fake canvas and a marked test link. */
-function renderWorkspace(props: Partial<WorkspaceProps>): void {
-  render(
+/** Builds the workspace on the minimal config, with a fake canvas, the test button, and a marked test link. */
+function buildWorkspace(props: Partial<WorkspaceProps>): ReactElement {
+  return (
     <Workspace
       config={CONFIG}
       description={DESCRIPTION}
@@ -105,8 +131,32 @@ function renderWorkspace(props: Partial<WorkspaceProps>): void {
       LinkButton={TestLink}
       Canvas={FakeCanvas}
       {...props}
-    />,
+    />
   );
+}
+
+/** Returns the source pane's width that the workspace sets, or an empty string when it sets none. */
+function readPaneWidth(container: HTMLElement): string {
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- The width is a custom property on the workspace, which no accessible query reaches.
+  const workspace = container.querySelector<HTMLElement>('.statechart-workspace');
+  return workspace?.style.getPropertyValue('--_agent-logic-source-pane-width') ?? '';
+}
+
+/** Renders the workspace that `buildWorkspace` builds. */
+function renderWorkspace(props: Partial<WorkspaceProps>): RenderResult {
+  return render(buildWorkspace(props));
+}
+
+/**
+ * Lays the workspace out at the given width, with its source pane at 400px, since happy-dom lays nothing out; the
+ * pane's right edge is the workspace's.
+ */
+function stubWorkspaceWidth(widthPx: number): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains('statechart-workspace')) return new DOMRect(0, 0, widthPx, 600);
+    if (this.classList.contains('statechart-workspace__source')) return new DOMRect(widthPx - 400, 0, 400, 600);
+    return new DOMRect();
+  });
 }
 
 /** Stands in for an app's source-pane frame, such as a tour's anchor. */

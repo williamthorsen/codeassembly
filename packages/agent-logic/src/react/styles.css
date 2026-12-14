@@ -1321,10 +1321,13 @@ as apart from the prompt rather than as its first paragraph. */
 /* -- Workspace: the canvas beside the source pane, which holds the inspector above the prompt -- */
 
 .statechart-workspace {
+  --_agent-logic-source-rail-width: 40px;
+
   position: relative;
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) clamp(392px, 35vw, 500px);
+  /* The workspace sets the width once the reader resizes the pane, or an app does. */
+  grid-template-columns: minmax(0, 1fr) var(--_agent-logic-source-pane-width, clamp(392px, 35vw, 500px));
   min-height: 0;
   overflow: hidden;
   border: 1px solid var(--_agent-logic-workspace-border);
@@ -1349,18 +1352,32 @@ as apart from the prompt rather than as its first paragraph. */
   color: var(--_agent-logic-danger-text);
 }
 
+/* A collapsed source pane is a rail that holds its toggle. */
+.statechart-workspace--source-collapsed {
+  grid-template-columns: minmax(0, 1fr) var(--_agent-logic-source-rail-width);
+}
+
 /*
- * A source pane or a prompt is a one-cell grid, so that its one child, an app's frame or the package's own element, is
- * stretched to the cell and can shrink below its content's height.
+ * A pane's content or a prompt is a one-cell grid, so that its one child, an app's frame or the package's own element,
+ * is stretched to the cell and can shrink below its content's height.
  */
-.statechart-workspace__source,
+.statechart-workspace__source-content,
 .statechart-workspace__prompt {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
 }
 
+.statechart-workspace__source-content[hidden] {
+  display: none;
+}
+
 .statechart-workspace__source {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   border-left: 1px solid var(--_agent-logic-workspace-border);
   background: var(--agent-logic-surface);
 }

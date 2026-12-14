@@ -1,4 +1,13 @@
-import { type ComponentType, type ReactElement, type ReactNode, useCallback, useMemo, useRef } from 'react';
+import {
+  type ComponentType,
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 
 import type { ConfigDescription, ElementDescription } from '../../layout/describe-config.ts';
 import type { AgentLogicConfig, Span } from '../../schema/agent-logic-schema.ts';
@@ -10,6 +19,7 @@ import { Inspector } from '../inspector/Inspector.tsx';
 import type { LinkButtonProps, ZoomControlProps } from '../slots.ts';
 import { PromptPane } from './PromptPane.tsx';
 import { SourceLine } from './SourceLine.tsx';
+import { useSourcePaneLayout } from './useSourcePaneLayout.ts';
 
 export interface WorkspaceProps {
   config: AgentLogicConfig;
@@ -42,6 +52,17 @@ export interface WorkspaceProps {
   PromptFrame?: ComponentType<{ children: ReactNode }> | undefined;
   /** The app's zoom control, which the canvas renders for each of its zoom controls. */
   ZoomControl?: ComponentType<ZoomControlProps> | undefined;
+  /**
+   * The source pane's width in CSS pixels, which controls it while it is defined; the workspace clamps it to the
+   * pane's limits. Without it, the workspace holds the width itself, starting at the stylesheet's default.
+   */
+  sourcePaneWidthPx?: number | undefined;
+  /** Receives each width, clamped to the pane's limits, to which the reader resizes the source pane. */
+  onSourcePaneWidthPxChange?: ((widthPx: number) => void) | undefined;
+  /** Whether the source pane is collapsed, which controls it while it is defined; it starts expanded otherwise. */
+  isSourcePaneCollapsed?: boolean | undefined;
+  /** Receives each collapsed state that the reader gives the source pane. */
+  onSourcePaneCollapsedChange?: ((isCollapsed: boolean) => void) | undefined;
 }
 
 /**
@@ -62,9 +83,22 @@ export function Workspace({
   SourcePaneFrame = UnframedRegion,
   PromptFrame = UnframedRegion,
   ZoomControl,
+  sourcePaneWidthPx,
+  onSourcePaneWidthPxChange,
+  isSourcePaneCollapsed,
+  onSourcePaneCollapsedChange,
 }: WorkspaceProps): ReactElement {
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
+  const pane = useSourcePaneLayout({
+    widthPx: sourcePaneWidthPx,
+    onWidthPxChange: onSourcePaneWidthPxChange,
+    isCollapsed: isSourcePaneCollapsed,
+    onCollapsedChange: onSourcePaneCollapsedChange,
+    workspaceRef,
+    paneRef,
+  });
   const segments = useMemo(
     () => buildPromptSegments(config.meta.prompt, description, config.meta.unconverted, shownPassages),
     [config, description, shownPassages],
@@ -74,9 +108,17 @@ export function Workspace({
   const handleViewportChange = useCallback(() => {
     redrawLineRef.current?.();
   }, []);
+  // Redraw the line when the pane changes, because the workspace keeps its size, which the line observes.
+  useEffect(() => {
+    redrawLineRef.current?.();
+  }, [pane.widthPx, pane.isCollapsed]);
 
   return (
-    <div ref={workspaceRef} className="statechart-workspace">
+    <div
+      ref={workspaceRef}
+      className={buildWorkspaceClassName(pane.isCollapsed)}
+      style={buildWorkspaceStyle(pane.widthPx)}
+    >
       <div className="statechart-workspace__chart">
         <div className="statechart-workspace__canvas">
           {layout !== undefined && 'error' in layout ? (
@@ -96,28 +138,30 @@ export function Workspace({
         </div>
         {messages}
       </div>
-      <div className="statechart-workspace__source">
-        <SourcePaneFrame>
-          <div className="statechart-workspace__source-body">
-            <Inspector
-              element={selectedElement}
-              description={description}
-              onSelect={onSelect}
-              LinkButton={LinkButton}
-            />
-            {/* The pane fills its parent's height, so its parent takes the height that the inspector leaves. */}
-            <div className="statechart-workspace__prompt">
-              <PromptFrame>
-                <PromptPane
-                  segments={segments}
-                  selected={selectedElement}
-                  shownPassages={shownPassages}
-                  onSelect={onSelect}
-                />
-              </PromptFrame>
+      <div ref={paneRef} className="statechart-workspace__source">
+        <div className="statechart-workspace__source-content" hidden={pane.isCollapsed}>
+          <SourcePaneFrame>
+            <div className="statechart-workspace__source-body">
+              <Inspector
+                element={selectedElement}
+                description={description}
+                onSelect={onSelect}
+                LinkButton={LinkButton}
+              />
+              {/* The pane fills its parent's height, so its parent takes the height that the inspector leaves. */}
+              <div className="statechart-workspace__prompt">
+                <PromptFrame>
+                  <PromptPane
+                    segments={segments}
+                    selected={selectedElement}
+                    shownPassages={shownPassages}
+                    onSelect={onSelect}
+                  />
+                </PromptFrame>
+              </div>
             </div>
-          </div>
-        </SourcePaneFrame>
+          </SourcePaneFrame>
+        </div>
       </div>
       <SourceLine containerRef={workspaceRef} selectedPath={selectedPath} redrawRef={redrawLineRef} />
     </div>
@@ -125,6 +169,20 @@ export function Workspace({
 }
 
 // region | Helpers
+/** Returns the workspace's class names, which mark a collapsed source pane. */
+function buildWorkspaceClassName(isPaneCollapsed: boolean): string {
+  return `statechart-workspace${isPaneCollapsed ? ' statechart-workspace--source-collapsed' : ''}`;
+}
+
+/** Returns the workspace's style, which sets the source pane's width once it has one. */
+function buildWorkspaceStyle(paneWidthPx: number | undefined): CSSProperties | undefined {
+  if (paneWidthPx === undefined) return undefined;
+  const style: CSSProperties & Record<'--_agent-logic-source-pane-width', string> = {
+    '--_agent-logic-source-pane-width': `${paneWidthPx}px`,
+  };
+  return style;
+}
+
 /** Returns the described state, transition, or ambient instruction at a path. */
 function findElement(description: ConfigDescription, path: string | undefined): ElementDescription | undefined {
   if (path === undefined) return undefined;
