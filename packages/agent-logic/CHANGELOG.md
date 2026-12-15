@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.0 — 2026-12-15
+
+### 🎉 Features
+
+- Exports `isLoopbackAddress`, which checks the socket peer, and `isLocalRequest`, which checks the `Host` and `Origin` headers and can serve as `authorize`, from `codeassembly-agent-logic/server`, which lets a host other than the Vite dev server confine conversions to local requests with the guard that the `./vite` plugin uses. (#2410)
+
 ## 0.29.0 — 2026-12-14
 
 ### 🎉 Features
