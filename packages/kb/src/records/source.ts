@@ -45,15 +45,7 @@ export function parseSource(fields: Record<string, unknown>, body: string): Pars
   const externalId = requireString(fields['external-id'], 'external-id', errors);
   const author = requireString(fields['author'], 'author', errors);
 
-  let date: string | undefined;
-  const rawDate = fields['date'];
-  if (typeof rawDate !== 'string') {
-    errors.push('missing required field: date');
-  } else if (!isValidDate(rawDate)) {
-    errors.push('date: expected a YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ date');
-  } else {
-    date = rawDate;
-  }
+  const date = requireDate(fields['date'], errors);
 
   let recipients: string[] | undefined;
   if (fields['recipients'] === undefined) {
@@ -76,15 +68,7 @@ export function parseSource(fields: Record<string, unknown>, body: string): Pars
     }
   }
 
-  let digest: string | undefined;
-  const rawDigest = fields['digest'];
-  if (typeof rawDigest !== 'string') {
-    errors.push('missing required field: digest');
-  } else if (!DIGEST_PATTERN.test(rawDigest)) {
-    errors.push('digest: expected "sha256:" and 64 lowercase hex digits');
-  } else {
-    digest = rawDigest;
-  }
+  const digest = requireDigest(fields['digest'], errors);
 
   if (
     errors.length > 0 ||
@@ -147,6 +131,32 @@ const DIGEST_PREFIX = 'sha256:';
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
 const TYPED_FIELDS = new Set(['recordType', 'external-id', 'date', 'author', 'recipients', 'title', 'digest']);
+
+/** Reads the required `date`, pushing an error when it is absent or not a valid UTC instant. */
+function requireDate(value: unknown, errors: string[]): string | undefined {
+  if (typeof value !== 'string') {
+    errors.push('missing required field: date');
+    return undefined;
+  }
+  if (!isValidDate(value)) {
+    errors.push('date: expected a YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ date');
+    return undefined;
+  }
+  return value;
+}
+
+/** Reads the required `digest`, pushing an error when it is absent or not in the stored form. */
+function requireDigest(value: unknown, errors: string[]): string | undefined {
+  if (typeof value !== 'string') {
+    errors.push('missing required field: digest');
+    return undefined;
+  }
+  if (!DIGEST_PATTERN.test(value)) {
+    errors.push('digest: expected "sha256:" and 64 lowercase hex digits');
+    return undefined;
+  }
+  return value;
+}
 
 /** Reads a required string field, pushing an error when it is absent or empty; returns the value or `undefined`. */
 function requireString(value: unknown, field: string, errors: string[]): string | undefined {

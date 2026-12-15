@@ -66,6 +66,10 @@
       "types": "./dist/esm/scaffold/index.d.ts",
       "import": "./dist/esm/scaffold/index.js"
     },
+    "./sources": {
+      "types": "./dist/esm/sources/index.d.ts",
+      "import": "./dist/esm/sources/index.js"
+    },
     "./tags": {
       "types": "./dist/esm/tags/index.d.ts",
       "import": "./dist/esm/tags/index.js"
