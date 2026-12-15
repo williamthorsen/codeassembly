@@ -19,6 +19,7 @@ import {
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
   README_FILE,
+  SOURCES_DIR,
 } from '../../layout/index.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
@@ -70,7 +71,8 @@ describe('kb scaffold', () => {
         `  created  ${CLAUDE_MEMORY_FILE}\n` +
         `  created  ${README_FILE}\n` +
         `  created  ${CONTENT_DIR}/\n` +
-        `  created  ${EVENTS_DIR}/\n`,
+        `  created  ${EVENTS_DIR}/\n` +
+        `  created  ${SOURCES_DIR}/\n`,
     );
   });
 

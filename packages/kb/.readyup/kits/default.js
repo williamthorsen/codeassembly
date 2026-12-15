@@ -7390,6 +7390,7 @@ var LEFTHOOK_FILE = "lefthook.yml";
 var PREFERENCES_FILE = ".agents/preferences.yaml";
 var PRETTIER_CONFIG_FILE = ".prettierrc.yaml";
 var README_FILE = "README.md";
+var SOURCES_DIR = `${CONTENT_DIR}/sources`;
 var TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
 // src/scaffold/render-seeds.ts
@@ -7456,17 +7457,21 @@ node_modules/
 `;
 var PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
 #
-# The single option here is not stylistic. It prevents a specific failure, so read this before removing it.
+# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
 #
 # \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
 # \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
 # the note. The formatter and the writer would rewrite each other's output without end.
 #
+# The override leaves the source records in \`content/sources/\` unformatted. Each one stores an external document
+# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
+#
 # Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
 #
 `;
 var canonicalPrettierConfig = {
-  embeddedLanguageFormatting: "off"
+  embeddedLanguageFormatting: "off",
+  overrides: [{ files: `${SOURCES_DIR}/**`, options: { requirePragma: true } }]
 };
 function renderAliasesSeed() {
   return `${ALIASES_HEADER}aliases: {}

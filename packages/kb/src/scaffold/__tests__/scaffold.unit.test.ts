@@ -18,6 +18,7 @@ import {
   PRETTIER_CONFIG_FILE,
   README_FILE,
   resolveKbDir,
+  SOURCES_DIR,
 } from '../../layout/index.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { CANONICAL_FILES } from '../canonical-set.ts';
@@ -45,6 +46,7 @@ describe(scaffold, () => {
       { path: README_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
+      { path: `${SOURCES_DIR}/`, action: 'created' },
     ]);
     for (const path of [
       EDITORCONFIG_FILE,
@@ -59,6 +61,7 @@ describe(scaffold, () => {
       README_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
+      SOURCES_DIR,
     ]) {
       expect(await pathExists(join(storePath, path))).toBe(true);
     }
@@ -90,6 +93,7 @@ describe(scaffold, () => {
       { path: README_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
+      { path: `${SOURCES_DIR}/`, action: 'created' },
     ]);
   });
 
@@ -138,6 +142,7 @@ describe(scaffold, () => {
     expect(entries.filter((entry) => entry.path.endsWith('/'))).toEqual([
       { path: `${CONTENT_DIR}/`, action: 'present' },
       { path: `${EVENTS_DIR}/`, action: 'present' },
+      { path: `${SOURCES_DIR}/`, action: 'created' },
     ]);
   });
 

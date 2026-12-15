@@ -12,6 +12,7 @@ import {
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
   README_FILE,
+  SOURCES_DIR,
 } from '../layout/index.ts';
 import {
   renderAliasesSeed,
@@ -52,7 +53,7 @@ export interface CanonicalFile {
   render: (input: SeedInput) => string;
 }
 
-export const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
+export const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR, SOURCES_DIR];
 
 export const CANONICAL_FILES: readonly CanonicalFile[] = [
   { path: EDITORCONFIG_FILE, ownership: 'managed', render: renderEditorconfigSeed },
