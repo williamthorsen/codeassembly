@@ -121,6 +121,7 @@ if (started.ok) {
 
 - Mounting: The host's server passes each request under `basePath` to the handler.
 - Authorization: `authorize` decides whether the handler serves a request.
+- Local guard: A host that serves conversions on a local port, such as `127.0.0.1`, refuses requests from other machines and pages. It checks the socket peer with `isLoopbackAddress` and passes `isLocalRequest`, which checks the `Host` and `Origin` headers, as `authorize`, or calls it from its own. Both are exported from `./server`, and the `./vite` plugin applies the same guard.
 - Store: `createMemoryConversionStore` keeps conversions in one process and drops each ended one after an hour; a durable store implements `ConversionStore`.
 - Timeout: `timeoutMs` bounds each conversion, after which it fails.
 
