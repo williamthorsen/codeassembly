@@ -63,6 +63,14 @@ local/
 node_modules/
 `;
 
+const SOURCES_GITATTRIBUTES_SEED = `# Git attributes for this knowledge store's source records.
+#
+# Each source record stores an external document verbatim, with a digest of its bytes. \`-text\` keeps git from
+# converting the document's line endings on commit or checkout (\`core.autocrlf\`, or \`text=auto\` at the store
+# root), which would change the bytes and fail \`kb check\` in every clone.
+* -text
+`;
+
 const PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
 #
 # Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
@@ -155,6 +163,11 @@ export function renderEditorconfigSeed(): string {
 /** Renders `.gitignore`: the untracked paths that every store shares, each group under a comment saying why. */
 export function renderGitignoreSeed(): string {
   return GITIGNORE_SEED;
+}
+
+/** Renders `content/sources/.gitattributes`: an attribute that keeps git from converting a source record's line endings. */
+export function renderSourcesGitattributesSeed(): string {
+  return SOURCES_GITATTRIBUTES_SEED;
 }
 
 /** Renders `lefthook.yml`: a stub that loads the git hooks that every store shares from the shared repository. */

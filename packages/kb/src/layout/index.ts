@@ -26,5 +26,6 @@ export {
   resolveKbDir,
   resolveSourcesDir,
   SOURCES_DIR,
+  SOURCES_GITATTRIBUTES_FILE,
   TAXONOMY_FILE,
 } from './store-layout.ts';

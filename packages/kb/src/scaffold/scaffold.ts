@@ -40,6 +40,12 @@ export async function scaffold(input: {
   const { storePath, force = false } = input;
   const seedInput = { name: input.name, declaration: input.declaration ?? {} };
   const entries: ScaffoldEntry[] = [];
+  // A canonical file may live in a canonical directory, so writing it creates the directory; existence is read first,
+  // so that the directory is reported as the call found it.
+  const directoriesFound = new Set<string>();
+  for (const directory of CANONICAL_DIRECTORIES) {
+    if (await pathExists(join(storePath, directory))) directoriesFound.add(directory);
+  }
 
   for (const file of CANONICAL_FILES) {
     const absolutePath = join(storePath, file.path);
@@ -55,10 +61,8 @@ export async function scaffold(input: {
   }
 
   for (const directory of CANONICAL_DIRECTORIES) {
-    const absolutePath = join(storePath, directory);
-    const exists = await pathExists(absolutePath);
-    await mkdir(absolutePath, { recursive: true });
-    entries.push({ path: `${directory}/`, action: exists ? 'present' : 'created' });
+    await mkdir(join(storePath, directory), { recursive: true });
+    entries.push({ path: `${directory}/`, action: directoriesFound.has(directory) ? 'present' : 'created' });
   }
 
   return entries;

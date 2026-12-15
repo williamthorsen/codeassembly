@@ -19,6 +19,7 @@ import {
   README_FILE,
   resolveKbDir,
   SOURCES_DIR,
+  SOURCES_GITATTRIBUTES_FILE,
 } from '../../layout/index.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { CANONICAL_FILES } from '../canonical-set.ts';
@@ -44,6 +45,7 @@ describe(scaffold, () => {
       { path: PREFERENCES_FILE, action: 'created' },
       { path: CLAUDE_MEMORY_FILE, action: 'created' },
       { path: README_FILE, action: 'created' },
+      { path: SOURCES_GITATTRIBUTES_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
       { path: `${SOURCES_DIR}/`, action: 'created' },
@@ -59,9 +61,11 @@ describe(scaffold, () => {
       PREFERENCES_FILE,
       CLAUDE_MEMORY_FILE,
       README_FILE,
+      SOURCES_GITATTRIBUTES_FILE,
       CONTENT_DIR,
       EVENTS_DIR,
       SOURCES_DIR,
+      SOURCES_GITATTRIBUTES_FILE,
     ]) {
       expect(await pathExists(join(storePath, path))).toBe(true);
     }
@@ -91,6 +95,7 @@ describe(scaffold, () => {
       { path: PREFERENCES_FILE, action: 'created' },
       { path: CLAUDE_MEMORY_FILE, action: 'created' },
       { path: README_FILE, action: 'created' },
+      { path: SOURCES_GITATTRIBUTES_FILE, action: 'created' },
       { path: `${CONTENT_DIR}/`, action: 'created' },
       { path: `${EVENTS_DIR}/`, action: 'created' },
       { path: `${SOURCES_DIR}/`, action: 'created' },

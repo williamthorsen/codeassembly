@@ -7391,6 +7391,7 @@ var PREFERENCES_FILE = ".agents/preferences.yaml";
 var PRETTIER_CONFIG_FILE = ".prettierrc.yaml";
 var README_FILE = "README.md";
 var SOURCES_DIR = `${CONTENT_DIR}/sources`;
+var SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
 var TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
 // src/scaffold/render-seeds.ts
@@ -7454,6 +7455,13 @@ local/
 
 # Tools installed for this store.
 node_modules/
+`;
+var SOURCES_GITATTRIBUTES_SEED = `# Git attributes for this knowledge store's source records.
+#
+# Each source record stores an external document verbatim, with a digest of its bytes. \`-text\` keeps git from
+# converting the document's line endings on commit or checkout (\`core.autocrlf\`, or \`text=auto\` at the store
+# root), which would change the bytes and fail \`kb check\` in every clone.
+* -text
 `;
 var PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
 #
@@ -7528,6 +7536,9 @@ function renderEditorconfigSeed() {
 function renderGitignoreSeed() {
   return GITIGNORE_SEED;
 }
+function renderSourcesGitattributesSeed() {
+  return SOURCES_GITATTRIBUTES_SEED;
+}
 function renderLefthookSeed() {
   return `# Git hooks for this knowledge store.
 #
@@ -7589,7 +7600,8 @@ var CANONICAL_FILES = [
   { path: CI_WORKFLOW_FILE, ownership: "managed", render: renderCiWorkflowSeed },
   { path: PREFERENCES_FILE, ownership: "seeded", render: renderPreferencesSeed },
   { path: CLAUDE_MEMORY_FILE, ownership: "seeded", render: renderClaudeMemorySeed },
-  { path: README_FILE, ownership: "seeded", render: renderReadmeSeed }
+  { path: README_FILE, ownership: "seeded", render: renderReadmeSeed },
+  { path: SOURCES_GITATTRIBUTES_FILE, ownership: "managed", render: renderSourcesGitattributesSeed }
 ];
 
 // .readyup/lib/canonical-file-check.ts

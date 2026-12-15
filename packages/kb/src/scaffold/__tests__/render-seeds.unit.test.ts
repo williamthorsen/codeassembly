@@ -30,6 +30,7 @@ import {
   renderPreferencesSeed,
   renderPrettierSeed,
   renderReadmeSeed,
+  renderSourcesGitattributesSeed,
   SHARED_CHECKS_REF,
   SHARED_CHECKS_REPO,
   SHARED_CHECKS_REPO_URL,
@@ -149,6 +150,16 @@ describe(renderGitignoreSeed, () => {
       .filter((line) => line !== '' && !line.startsWith('#'));
 
     expect(entries).toEqual(['.obsidian/', '.DS_Store', 'local/', '*.local.md', 'node_modules/']);
+  });
+});
+
+describe(renderSourcesGitattributesSeed, () => {
+  it('unsets the text attribute for every file in the sources directory', () => {
+    const entries = renderSourcesGitattributesSeed()
+      .split('\n')
+      .filter((line) => line !== '' && !line.startsWith('#'));
+
+    expect(entries).toEqual(['* -text']);
   });
 });
 

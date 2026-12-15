@@ -58,6 +58,12 @@ export const README_FILE = 'README.md';
 /** The directory containing source records, the verbatim external documents that notes cite. */
 export const SOURCES_DIR = `${CONTENT_DIR}/sources`;
 
+/**
+ * The git attributes of the sources directory. Located inside it, where git applies them to its files alone and ahead
+ * of any attribute that the store root declares.
+ */
+export const SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
+
 /** The declared assertion taxonomy. */
 export const TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
