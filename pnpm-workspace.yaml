@@ -9,7 +9,7 @@ allowBuilds:
 
 catalog:
   '@types/node': '24.19.5'
-  '@williamthorsen/change-grammar': '0.4.3'
+  '@williamthorsen/change-grammar': '0.5.0'
   '@williamthorsen/nmr': '2.6.1'
   '@williamthorsen/toolbelt.errors': '0.11.4'
   '@williamthorsen/toolbelt.terminal': '0.4.0'
@@ -17,7 +17,7 @@ catalog:
   '@williamthorsen/toolbelt.vitest': '0.14.0'
   esbuild: '0.28.2'
   eslint: '10.17.0'
-  prettier: '3.10.2'
+  prettier: '3.10.3'
   readyup: '0.47.3'
   vite: '8.4.2'
   vitest: '5.1.2'
