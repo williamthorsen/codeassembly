@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.16.0 — 2026-12-15
+
+### 🎉 Features
+
+- Adds the `source` record type and the `@williamthorsen/kb/sources` subpath, whose `writeSource` stores an external document verbatim with a SHA-256 digest and never overwrites an existing record, and whose `findSource` looks up a record by its external identifier. (#2412)
+- Extends `kb check` to report a source record that does not parse, whose document no longer matches its digest, or whose file name does not derive from its `external-id`, and a `sources` citation that does not resolve to a source record in the store, and stops it from linting the links and paths inside a record's verbatim body. (#2412)
+- Makes `kb create` and `kb scaffold` create `content/sources/`, with a managed `content/sources/.gitattributes` and a `.prettierrc.yaml` override that keep git's line-ending conversion and Prettier from changing a source record's bytes and failing its digest check. (#2412)
+
 ## 0.15.0 — 2026-12-08
 
 ### 🎉 Features
