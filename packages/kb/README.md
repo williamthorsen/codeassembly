@@ -10,7 +10,7 @@ It underpins the planned `@williamthorsen/kb-mcp` server and the knowledge-base 
 
 ## Exports
 
-The package exposes thirteen subpath entries plus a root barrel:
+The package exposes fourteen subpath entries plus a root barrel:
 
 | Entry               | Description                                                                    |
 | ------------------- | ------------------------------------------------------------------------------ |
@@ -23,8 +23,9 @@ The package exposes thirteen subpath entries plus a root barrel:
 | `./frontmatter`     | Note parsing into typed frontmatter                                            |
 | `./layout`          | The store's on-disk layout: every path inside a `.kb/` store derives from here |
 | `./note-io`         | Type-blind note read/write as an ordered frontmatter field map                 |
-| `./records`         | The typed `assertion`/`event` record parsers and renderers                     |
+| `./records`         | The typed `assertion`/`event`/`source` record parsers and renderers            |
 | `./scaffold`        | The canonical set that a store contains, and the idempotent writer over it     |
+| `./sources`         | `writeSource` and `findSource`: Store and look up verbatim external documents  |
 | `./tags`            | `.kb/tag-aliases.yaml` loading, tag canonicalization, and the standard tags    |
 | `./taxonomy`        | `.kb/taxonomy.yaml` loading, comment-preserving declaration, and path mapping  |
 | `./vault-integrity` | Type-blind `[[link]]` scanning, resolution, and basename-uniqueness checks     |
@@ -116,10 +117,39 @@ const config = await loadKbRegistry({ projectDir: process.cwd() });
 
 `addressed-by`/`addresses` is an inverse-pair relation that links a problem record to whatever was done about it: a fix, a mitigation, an improved guidance note. Both are optional, multi-valued list fields:
 
-- `addressed-by` (on the problem record, available on `assertion` and `event`) is the canonical, recall-facing field: a list of references to whatever addressed the problem. It is the only viable store when the responder is external, so its entries are heterogeneous: a KB wikilink or relative path, a commit SHA, a PR/issue ref, or a URL. The field's shape is validated as a list by the record parser, while its entries are free-form, like `sources`. It is set on events with `kb-update-events` and on assertions with `kb-edit`.
+- `addressed-by` (on the problem record, available on `assertion` and `event`) is the canonical, recall-facing field: a list of references to whatever addressed the problem. It is the only viable store when the responder is external, so its entries are heterogeneous: a KB wikilink or relative path, a commit SHA, a PR/issue ref, or a URL. The field's shape is validated as a list by the record parser, while its entries are free-form. It is set on events with `kb-update-events` and on assertions with `kb-edit`.
 - `addresses` (on a KB-note responder, available on `assertion`) is the optional inverse for the rare "what does this address?" query. It is **non-authoritative**: keeping it in sync would be an N-file write, so `kb-curate` deliberately does not enforce it.
 
 The relation is many-to-many (one response can address many problems, and one problem can accrue many responses) and recall reports it flat, without walking chains. This is distinct from `supersedes`/`superseded-by`, which _deprecates_ a record through an enforced 1:1 chain; an addressed problem is not deprecated. It remains a true observation whose recurrence is worth keeping.
+
+## Source records
+
+A source record stores an external document, such as an email, verbatim, so that a note can cite the words on which it rests. The record is immutable evidence: `writeSource` never overwrites one, and `kb check` reports one whose document has changed.
+
+```ts
+import { findSource, writeSource } from '@williamthorsen/kb/sources';
+
+const externalId = 'email:<abc@mail.example.com>';
+const found = await findSource({ storePath, externalId });
+if (found.status === 'absent') {
+  const source = { externalId, date: '2026-12-01T10:00:00Z', author, recipients, title: subject, document };
+  const { link } = await writeSource({ storePath, source }); // cite `link` in a note's `sources` list
+}
+```
+
+`writeSource` stores the record at `content/sources/source-{hash}.md`, where the hash derives from the external identifier, so `findSource` reads one file rather than scanning the store. It returns `exists` rather than throwing when a record for the identifier is already there. The body after the frontmatter's blank separator line is the document, byte for byte, line endings included; the scaffolded `content/sources/.gitattributes` keeps git from converting them. The frontmatter states where the document came from:
+
+| Field         | Required | Contents                                                                                                           |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `recordType`  | Yes      | `source`                                                                                                           |
+| `external-id` | Yes      | An identifier unique per document, namespaced by its kind, such as `email:<message-id>`, so two kinds cannot clash |
+| `date`        | Yes      | The document's date, in UTC, as `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SSZ`                                             |
+| `author`      | Yes      | Who wrote the document                                                                                             |
+| `recipients`  | Yes      | A list of addressees, empty for a document without any                                                             |
+| `title`       | No       | The document's own title, such as an email's subject                                                               |
+| `digest`      | Yes      | `sha256:` and the hex SHA-256 of the document, which `writeSource` computes                                        |
+
+A note cites a source record by putting the link that `writeSource` and `findSource` return, such as `[[source-3f2a…]]`, in its `sources` list, beside any URLs. A citation names a source record in the same store. The managed `.prettierrc.yaml` keeps Prettier from reformatting `content/sources/`; see [The two config files](#the-two-config-files).
 
 ## Frontmatter parsing and writing
 
@@ -154,7 +184,7 @@ const findings = checkVaultIntegrity(notes);
 
 ## Checking a store
 
-`check({ kbRoot })` runs a store's full check in one call: It loads `.kb/config.yaml`, `.kb/tag-aliases.yaml`, and `.kb/taxonomy.yaml`, enumerates the notes that the config selects (inside a git working tree, the enumeration drops [ignored notes](#ignored-notes)), and composes whole-vault integrity and taxonomy drift with the `tag-alias` and `paths` lints. It doesn't validate frontmatter; record types own that at write time. It returns **both** the enumerated notes and the findings, so that a consumer can layer its own detectors over the same enumeration without walking the store twice.
+`check({ kbRoot })` runs a store's full check in one call: It loads `.kb/config.yaml`, `.kb/tag-aliases.yaml`, and `.kb/taxonomy.yaml`, enumerates the notes that the config selects (inside a git working tree, the enumeration drops [ignored notes](#ignored-notes)), and composes whole-vault integrity and taxonomy drift with the `tag-alias` and `paths` lints. It doesn't validate frontmatter, which record types own at write time, except that of [source records](#source-records), which are immutable. It returns **both** the enumerated notes and the findings, so that a consumer can layer its own detectors over the same enumeration without walking the store twice.
 
 ```ts
 import { check } from '@williamthorsen/kb/check';
@@ -162,7 +192,7 @@ import { check } from '@williamthorsen/kb/check';
 const { notes, findings } = await check({ kbRoot });
 ```
 
-The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). The `config.*` rules, all warnings, report what [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml) leaves undeclared or contradicts: `config.scope-missing`, `config.kind-missing`, `config.repo-missing` for a `project` store without a `repo`, and `config.repo-unexpected` for a `domain` store with one. Both families' findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
+The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). The `sources.*` rules, all errors, check [source records](#source-records): a record that doesn't parse, whose document no longer matches its digest, or whose file name doesn't derive from its `external-id`, and a `sources` entry that doesn't resolve to a source record in the store; `src/lints/sources.ts` lists them. They see the notes that the store's `targets` and `exclude` admit, as every rule does. A source record's body is a verbatim document, so the `wikilinks` rules don't scan its links and `paths.user-home` doesn't scan it at all. The `config.*` rules, all warnings, report what [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml) leaves undeclared or contradicts: `config.scope-missing`, `config.kind-missing`, `config.repo-missing` for a `project` store without a `repo`, and `config.repo-unexpected` for a `domain` store with one. Both families' findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
 
 A structural defect in any loaded file throws a `KbLoaderError` (see below). Any other error from enumeration or the checks propagates unchanged.
 
@@ -279,19 +309,20 @@ kb create --scope "Coding notes." --kind domain --no-register   # scaffold witho
 
 It creates these files and directories:
 
-| Path                                  | Contents                                                                                                                |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `.agents/preferences.yaml`            | The store's name as `project.slug`, and `#` as `project.ticket_ref_prefix`, which the agent skills read                 |
-| `.claude/CLAUDE.md`                   | An import of the repository-root `AGENTS.md`, which `/update-project-guidance` authors                                  |
-| `.editorconfig`                       | Width, indentation, and line endings; see [Formatting a knowledge base](#formatting-a-knowledge-base)                   |
-| `.github/workflows/code-quality.yaml` | A CI stub that calls the shared checks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci)      |
-| `.gitignore`                          | The Obsidian, OS, local-only, and installed-tool paths that every store leaves untracked                                |
-| `.kb/config.yaml`                     | The declared `scope`, `kind`, and `repo`, above the commented check defaults                                            |
-| `.kb/tag-aliases.yaml`                | An empty `aliases: {}` map                                                                                              |
-| `.prettierrc.yaml`                    | The canonical formatting config; see [Formatting a knowledge base](#formatting-a-knowledge-base)                        |
-| `content/`, `content/events/`         | The note tree; `capture-event` writes events to `content/events/`, `kb-update-events` edits them in place               |
-| `lefthook.yml`                        | A git-hook stub that loads the shared hooks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci) |
-| `README.md`                           | The store's name as its title, and the declared `scope`                                                                 |
+| Path                                              | Contents                                                                                                                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/preferences.yaml`                        | The store's name as `project.slug`, and `#` as `project.ticket_ref_prefix`, which the agent skills read                                                                                     |
+| `.claude/CLAUDE.md`                               | An import of the repository-root `AGENTS.md`, which `/update-project-guidance` authors                                                                                                      |
+| `.editorconfig`                                   | Width, indentation, and line endings; see [Formatting a knowledge base](#formatting-a-knowledge-base)                                                                                       |
+| `.github/workflows/code-quality.yaml`             | A CI stub that calls the shared checks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci)                                                                          |
+| `.gitignore`                                      | The Obsidian, OS, local-only, and installed-tool paths that every store leaves untracked                                                                                                    |
+| `.kb/config.yaml`                                 | The declared `scope`, `kind`, and `repo`, above the commented check defaults                                                                                                                |
+| `.kb/tag-aliases.yaml`                            | An empty `aliases: {}` map                                                                                                                                                                  |
+| `.prettierrc.yaml`                                | The canonical formatting config; see [Formatting a knowledge base](#formatting-a-knowledge-base)                                                                                            |
+| `content/`, `content/events/`, `content/sources/` | The note tree; `capture-event` writes events to `content/events/`, `kb-update-events` edits them in place, and `writeSource` writes [source records](#source-records) to `content/sources/` |
+| `content/sources/.gitattributes`                  | `-text`, which keeps git from converting a [source record](#source-records)'s line endings                                                                                                  |
+| `lefthook.yml`                                    | A git-hook stub that loads the shared hooks; see [Checks for a store's hooks and CI](#checks-for-a-stores-hooks-and-ci)                                                                     |
+| `README.md`                                       | The store's name as its title, and the declared `scope`                                                                                                                                     |
 
 The commented check defaults are serialized from the in-package `defaultKbConfig` and the Prettier config from `canonicalPrettierConfig`, so a new store cannot drift from the bundled values.
 
@@ -311,7 +342,7 @@ kb scaffold --force          # also replace every managed file with a fresh seed
 
 The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. The `.agents/preferences.yaml` seed names the store after its registry entry, or, for a store that isn't registered, after its repository's main worktree, so that a run from a linked worktree doesn't take the worktree's directory name. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set.ts`](src/scaffold/canonical-set.ts) declares. kb owns a managed file whole: `.editorconfig`, `.gitignore`, `.prettierrc.yaml`, `lefthook.yml`, and `.github/workflows/code-quality.yaml`. A seeded file is the store's once written. An existing file is left untouched unless `--force` is given, which replaces each managed file with a fresh seed and discards any edits to it; a seeded file, such as `.kb/config.yaml` or `.kb/tag-aliases.yaml`, is never replaced. A store therefore keeps ignore rules of its own in `.git/info/exclude` or in a subdirectory's `.gitignore`, hooks of its own in `lefthook-local.yml`, and CI of its own in a workflow file of its own. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set.ts`](src/scaffold/canonical-set.ts) declares. kb owns a managed file whole: `.editorconfig`, `.gitignore`, `.prettierrc.yaml`, `lefthook.yml`, `.github/workflows/code-quality.yaml`, and `content/sources/.gitattributes`. A seeded file is the store's once written. An existing file is left untouched unless `--force` is given, which replaces each managed file with a fresh seed and discards any edits to it; a seeded file, such as `.kb/config.yaml` or `.kb/tag-aliases.yaml`, is never replaced. A store therefore keeps ignore rules of its own in `.git/info/exclude` or in a subdirectory's `.gitignore`, hooks of its own in `lefthook-local.yml`, and CI of its own in a workflow file of its own. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on three grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, or the resolved path doesn't contain a `.kb/`. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 
@@ -408,13 +439,17 @@ Prettier reads this file, and so does every editor that supports EditorConfig, w
 
 The `[*.md]` exemption is the one entry that is not self-explanatory. Two trailing spaces are a hard line break in Markdown, and Prettier preserves them; an editor trimming trailing whitespace on save would destroy a break that the formatter deliberately keeps.
 
-`.prettierrc.yaml` contains the one setting for which `.editorconfig` doesn't have a key:
+`.prettierrc.yaml` contains the settings for which `.editorconfig` doesn't have a key:
 
 ```yaml
 embeddedLanguageFormatting: off
+overrides:
+  - files: content/sources/**
+    options:
+      requirePragma: true
 ```
 
-It is not stylistic, and the scaffolded file states this reasoning in its own header so that the reasoning stays with the store. `embeddedLanguageFormatting: off` leaves a note's YAML frontmatter unformatted. If Prettier formatted the frontmatter, it would break a long `tags` or `addressed-by` list across several lines, which `renderNote` would put back onto one the next time anything writes the note. Without this option the formatter and the note writer rewrite each other's output without end, and every note with a list past the print width is rewritten on each pass.
+Neither is stylistic, and the scaffolded file states this reasoning in its own header so that the reasoning stays with the store. The override makes Prettier skip every [source record](#source-records), which contains a document verbatim with a digest of its bytes: Formatted, the document would no longer match its digest. `embeddedLanguageFormatting: off` leaves a note's YAML frontmatter unformatted. If Prettier formatted the frontmatter, it would break a long `tags` or `addressed-by` list across several lines, which `renderNote` would put back onto one the next time anything writes the note. Without this option the formatter and the note writer rewrite each other's output without end, and every note with a list past the print width is rewritten on each pass.
 
 A store that must keep a file that Prettier cannot format, such as a lockfile or a fixture whose defect is the point, names it in a `.prettierignore`. That file is the one exemption and is not scaffolded, since a fresh store has nothing to put in it.
 

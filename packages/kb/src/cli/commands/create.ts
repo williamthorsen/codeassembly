@@ -33,7 +33,9 @@ Creates:
   .kb/config.yaml        the declared scope, kind, and repo, with the commented check defaults
   .kb/tag-aliases.yaml   tag-alias map (empty)
   .prettierrc.yaml       formatting configuration (commented)
-  content/, content/events/
+  content/, content/events/, content/sources/
+  content/sources/.gitattributes
+                         keeps git from converting a source record's line endings
   lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
   README.md              the store's name as its title, and its declared scope
 

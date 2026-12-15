@@ -12,6 +12,8 @@ import {
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
   README_FILE,
+  SOURCES_DIR,
+  SOURCES_GITATTRIBUTES_FILE,
 } from '../layout/index.ts';
 import {
   renderAliasesSeed,
@@ -24,6 +26,7 @@ import {
   renderPreferencesSeed,
   renderPrettierSeed,
   renderReadmeSeed,
+  renderSourcesGitattributesSeed,
 } from './render-seeds.ts';
 
 // The canonical set: what a store contains regardless of when it was created. `kb create`, `kb scaffold`, and the kb
@@ -52,7 +55,7 @@ export interface CanonicalFile {
   render: (input: SeedInput) => string;
 }
 
-export const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR];
+export const CANONICAL_DIRECTORIES: readonly string[] = [CONTENT_DIR, EVENTS_DIR, SOURCES_DIR];
 
 export const CANONICAL_FILES: readonly CanonicalFile[] = [
   { path: EDITORCONFIG_FILE, ownership: 'managed', render: renderEditorconfigSeed },
@@ -65,4 +68,5 @@ export const CANONICAL_FILES: readonly CanonicalFile[] = [
   { path: PREFERENCES_FILE, ownership: 'seeded', render: renderPreferencesSeed },
   { path: CLAUDE_MEMORY_FILE, ownership: 'seeded', render: renderClaudeMemorySeed },
   { path: README_FILE, ownership: 'seeded', render: renderReadmeSeed },
+  { path: SOURCES_GITATTRIBUTES_FILE, ownership: 'managed', render: renderSourcesGitattributesSeed },
 ];

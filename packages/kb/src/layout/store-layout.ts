@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 // The store's on-disk layout: where a knowledge base keeps its metadata and its content.
@@ -54,6 +55,15 @@ export const PRETTIER_CONFIG_FILE = '.prettierrc.yaml';
 /** The store's description for a reader of its repository. */
 export const README_FILE = 'README.md';
 
+/** The directory containing source records, the verbatim external documents that notes cite. */
+export const SOURCES_DIR = `${CONTENT_DIR}/sources`;
+
+/**
+ * The git attributes of the sources directory. Located inside it, where git applies them to its files alone and ahead
+ * of any attribute that the store root declares.
+ */
+export const SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
+
 /** The declared assertion taxonomy. */
 export const TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
@@ -63,6 +73,24 @@ export const TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
  */
 export function buildEventPath(id: string): string {
   return `${EVENTS_DIR}/${id}.md`;
+}
+
+/**
+ * Builds a source record's store-relative path from its external identifier. Posix-separated, like
+ * {@link buildEventPath}.
+ */
+export function buildSourcePath(externalId: string): string {
+  return `${SOURCES_DIR}/${deriveSourceBasename(externalId)}.md`;
+}
+
+/**
+ * Derives a source record's basename from its external identifier: `source-` and the first 24 hex digits of the
+ * identifier's SHA-256. An identifier such as an email `Message-ID` is not safe as a file name, and the derivation lets
+ * a lookup read one path rather than scan the store.
+ */
+export function deriveSourceBasename(externalId: string): string {
+  const hash = createHash('sha256').update(externalId, 'utf8').digest('hex');
+  return `source-${hash.slice(0, SOURCE_HASH_LENGTH)}`;
 }
 
 /** Resolves the absolute path of a store's assertions directory. */
@@ -84,3 +112,15 @@ export function resolveEventsDir(storePath: string): string {
 export function resolveKbDir(storePath: string): string {
   return join(storePath, KB_DIR);
 }
+
+/** Resolves the absolute path of a store's sources directory. */
+export function resolveSourcesDir(storePath: string): string {
+  return join(storePath, SOURCES_DIR);
+}
+
+// region | Helpers
+
+/** The number of hex digits of the identifier's hash in a source basename: 96 bits. */
+const SOURCE_HASH_LENGTH = 24;
+
+// endregion | Helpers

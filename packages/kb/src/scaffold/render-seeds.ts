@@ -2,7 +2,7 @@ import { stringify } from 'yaml';
 
 import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { defaultKbConfig } from '../config/default-config.ts';
-import { CLAUDE_MEMORY_FILE } from '../layout/index.ts';
+import { CLAUDE_MEMORY_FILE, SOURCES_DIR } from '../layout/index.ts';
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
@@ -63,25 +63,37 @@ local/
 node_modules/
 `;
 
+const SOURCES_GITATTRIBUTES_SEED = `# Git attributes for this knowledge store's source records.
+#
+# Each source record stores an external document verbatim, with a digest of its bytes. \`-text\` keeps git from
+# converting the document's line endings on commit or checkout (\`core.autocrlf\`, or \`text=auto\` at the store
+# root), which would change the bytes and fail \`kb check\` in every clone.
+* -text
+`;
+
 const PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
 #
-# The single option here is not stylistic. It prevents a specific failure, so read this before removing it.
+# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
 #
 # \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
 # \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
 # the note. The formatter and the writer would rewrite each other's output without end.
+#
+# The override leaves the source records in \`content/sources/\` unformatted. Each one stores an external document
+# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
 #
 # Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
 #
 `;
 
 /**
- * The formatting option that every store sets and that `.editorconfig` cannot express. Defined here rather than in
+ * The formatting options that every store sets and that `.editorconfig` cannot express. Defined here rather than in
  * the seed prose, so that the file that a store receives cannot diverge from the value that kb documents. See
  * {@link renderPrettierSeed}'s header for what it prevents.
  */
 export const canonicalPrettierConfig = {
   embeddedLanguageFormatting: 'off',
+  overrides: [{ files: `${SOURCES_DIR}/**`, options: { requirePragma: true } }],
 };
 
 /** Renders `.kb/tag-aliases.yaml`: an empty `aliases: {}` map under an explanatory header. */
@@ -151,6 +163,11 @@ export function renderEditorconfigSeed(): string {
 /** Renders `.gitignore`: the untracked paths that every store shares, each group under a comment saying why. */
 export function renderGitignoreSeed(): string {
   return GITIGNORE_SEED;
+}
+
+/** Renders `content/sources/.gitattributes`: an attribute that keeps git from converting a source record's line endings. */
+export function renderSourcesGitattributesSeed(): string {
+  return SOURCES_GITATTRIBUTES_SEED;
 }
 
 /** Renders `lefthook.yml`: a stub that loads the git hooks that every store shares from the shared repository. */

@@ -7,7 +7,13 @@ import { parse } from 'yaml';
 
 import { defaultKbConfig } from '../../config/default-config.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
-import { CI_WORKFLOW_FILE, EDITORCONFIG_FILE, LEFTHOOK_FILE, PRETTIER_CONFIG_FILE } from '../../layout/index.ts';
+import {
+  CI_WORKFLOW_FILE,
+  EDITORCONFIG_FILE,
+  LEFTHOOK_FILE,
+  PRETTIER_CONFIG_FILE,
+  SOURCES_DIR,
+} from '../../layout/index.ts';
 import { renderNote } from '../../note-io/write-note.ts';
 import { loadAliases } from '../../tags/load-aliases.ts';
 import { makeKbRoot } from '../../test-utils/kb-root.ts';
@@ -24,6 +30,7 @@ import {
   renderPreferencesSeed,
   renderPrettierSeed,
   renderReadmeSeed,
+  renderSourcesGitattributesSeed,
   SHARED_CHECKS_REF,
   SHARED_CHECKS_REPO,
   SHARED_CHECKS_REPO_URL,
@@ -146,6 +153,16 @@ describe(renderGitignoreSeed, () => {
   });
 });
 
+describe(renderSourcesGitattributesSeed, () => {
+  it('unsets the text attribute for every file in the sources directory', () => {
+    const entries = renderSourcesGitattributesSeed()
+      .split('\n')
+      .filter((line) => line !== '' && !line.startsWith('#'));
+
+    expect(entries).toEqual(['* -text']);
+  });
+});
+
 describe(renderLefthookSeed, () => {
   it('loads the shared hook config from the shared repository at the shared ref', () => {
     const parsed: unknown = parse(renderLefthookSeed());
@@ -180,7 +197,20 @@ describe(renderPrettierSeed, () => {
     const resolved = await resolveConfig(join(storePath, 'note.md'));
 
     // `stringify` emits a bare `off`, which YAML 1.1 would read as boolean false and Prettier would then reject.
-    expect(resolved).toEqual(canonicalPrettierConfig);
+    expect(resolved).toEqual({ embeddedLanguageFormatting: 'off' });
+  });
+
+  it('leaves a source record unformatted while still formatting an assertion', async () => {
+    const storePath = await makeSeededStore();
+    const unformatted = '---\ntitle: x\n---\n\n*  messy   list\n+ item\n';
+
+    const formatAt = async (relativePath: string): Promise<string> => {
+      const filepath = join(storePath, relativePath);
+      return format(unformatted, { ...(await resolveConfig(filepath, { editorconfig: true })), filepath });
+    };
+
+    expect(await formatAt(`${SOURCES_DIR}/source-abc.md`)).toBe(unformatted);
+    expect(await formatAt('content/assertions/a.md')).not.toBe(unformatted);
   });
 
   it('leaves a note written by the note writer byte-identical, and formats idempotently', async () => {
