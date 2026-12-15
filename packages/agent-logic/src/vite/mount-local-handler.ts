@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NodeRequest, sendNodeResponse } from 'srvx/node';
 import type { ViteDevServer } from 'vite';
 
-import { isLoopbackAddress } from './local-request.ts';
+import { isLoopbackAddress } from '../server/local-request.ts';
 
 /** What `mountLocalHandler` serves, and how it refuses a request from another machine. */
 export interface LocalHandlerMount {

@@ -9,7 +9,7 @@ import {
 import type { ConversionStore } from '../server/conversion-store.ts';
 import { createConversionHandler } from '../server/create-conversion-handler.ts';
 import { createMemoryConversionStore } from '../server/create-memory-conversion-store.ts';
-import { isLocalRequest } from './local-request.ts';
+import { isLocalRequest } from '../server/local-request.ts';
 import { mountLocalHandler } from './mount-local-handler.ts';
 
 /** The agent on which the dev server converts, and the name under which the page shows it. */
