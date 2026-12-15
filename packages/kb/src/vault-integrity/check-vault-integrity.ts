@@ -14,7 +14,7 @@ import { countNewlines, lookupKey, type ScannedWikilink, scanWikilinks } from '.
  *
  * A `[[store:Target]]` resolves against `options.foreignStores` instead, and is never added to this store's own
  * basename index, so the basename warning stays store-scoped. Without `options`, a qualified target is treated as a
- * bare one.
+ * bare one. A `verbatim` note is indexed but its body is not scanned.
  */
 export function checkVaultIntegrity(notes: readonly VaultIntegrityNote[], options?: VaultIntegrityOptions): Finding[] {
   const vaultIndex = buildVaultIndex(notes);
@@ -40,6 +40,11 @@ export interface VaultIntegrityNote {
   body: string;
   /** 1-based file line where the body begins, so that link findings report file-absolute lines. */
   bodyStartLine: number;
+  /**
+   * Whether the body is a verbatim external document rather than the store's own prose. Its links are not checked,
+   * because the store cannot fix them, and the note remains a link target.
+   */
+  verbatim?: boolean;
 }
 
 /** What a run needs to evaluate a store-qualified link. */
@@ -138,6 +143,7 @@ function linkFindings(
 ): Finding[] {
   const findings: Finding[] = [];
   for (const note of notes) {
+    if (note.verbatim === true) continue;
     for (const link of scanWikilinks(note.body)) {
       const defect =
         link.store === undefined || options === undefined

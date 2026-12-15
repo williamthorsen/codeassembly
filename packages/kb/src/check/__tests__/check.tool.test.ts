@@ -1,9 +1,10 @@
-import { writeFile } from 'node:fs/promises';
+import { appendFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
+import { writeSource } from '../../sources/write-source.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
@@ -179,6 +180,34 @@ describe(`${check.name} resolving store-qualified links`, () => {
     const result = await check({ kbRoot: source, home });
 
     expect(result.findings).toEqual([]);
+  });
+
+  it('validates source records and their citations without linting their verbatim bodies', async () => {
+    const root = await makeStore({});
+    const home = await makeTempDir('kb-home-');
+    await seedRegistry(getRegistryPathFor(home), 'kbs: [not-a-map\n');
+    const { link, path } = await writeSource({
+      storePath: root,
+      source: {
+        externalId: 'email:<abc@mail.example.com>',
+        date: '2026-12-01',
+        author: 'sender@example.com',
+        recipients: [],
+        document: 'See [[Nowhere]], [[other:Elsewhere]], and /Users/someone/terms.\n',
+      },
+    });
+    await writeFile(
+      join(root, 'content', 'Citing.md'),
+      `---\ntitle: Citing\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\nsources: ['${link}', '[[source-missing]]']\n---\n\nBody.\n`,
+      'utf8',
+    );
+
+    const clean = await check({ kbRoot: root, home });
+    expect(clean.findings.map((finding) => finding.rule)).toEqual(['sources.citation-unresolved']);
+
+    await appendFile(path, 'An edit.\n', 'utf8');
+    const edited = await check({ kbRoot: root, home });
+    expect(edited.findings.map((finding) => finding.rule)).toContain('sources.body-changed');
   });
 });
 

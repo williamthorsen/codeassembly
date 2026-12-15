@@ -7,6 +7,7 @@ import { type KbGit, realGit } from '../git/git.ts';
 import { CONFIG_FILE, resolveKbDir, TAXONOMY_FILE } from '../layout/index.ts';
 import { configFindings } from '../lints/config.ts';
 import { pathsFindings } from '../lints/paths.ts';
+import { isSourceRecordPath, sourceFindings } from '../lints/sources.ts';
 import { tagAliasFindings } from '../lints/tag-alias.ts';
 import { taxonomyFindings } from '../lints/taxonomy.ts';
 import { loadAliases } from '../tags/load-aliases.ts';
@@ -31,7 +32,9 @@ export interface CheckResult {
  * Runs the store's config-driven check: load `.kb/config.yaml`, `.kb/tag-aliases.yaml`, and `.kb/taxonomy.yaml`,
  * enumerate notes under the config's `targets`/`exclude`, and compose whole-vault integrity and taxonomy drift with
  * the type-blind per-note lints across them. Frontmatter validity is owned by the record types at write time, so
- * the check doesn't re-validate frontmatter here.
+ * the check doesn't re-validate frontmatter here, except under `content/sources/`: A source record is immutable
+ * evidence, so the check validates it, its digest, and the citations of it. A source record's body is a verbatim
+ * external document, so neither its links nor its paths are linted.
  *
  * A `[[store:Target]]` link resolves against the store named by its prefix rather than this one. Those stores are looked
  * up in the merged `kb.yaml` registry, which is read from `~/.agents/kb.yaml` and from `cwd`'s project-local registry.
@@ -61,7 +64,7 @@ export async function check(input: { kbRoot: string; cwd?: string; home?: string
   const notes = await enumerateNotes({ kbRoot: input.kbRoot, config, git });
 
   const qualified = await resolveQualifiedStores({
-    notes,
+    notes: notes.filter((note) => !isSourceRecordPath(note.relativePath)),
     git,
     projectDir: input.cwd ?? input.kbRoot,
     sourceVisibility: config.visibility,
@@ -70,10 +73,17 @@ export async function check(input: { kbRoot: string; cwd?: string; home?: string
 
   const findings: Finding[] = [
     ...registryFindings(qualified.registryError),
-    ...checkVaultIntegrity(notes, { foreignStores: qualified.foreignStores, sourceVisibility: config.visibility }),
+    ...checkVaultIntegrity(
+      notes.map((note) => ({ ...note, verbatim: isSourceRecordPath(note.relativePath) })),
+      { foreignStores: qualified.foreignStores, sourceVisibility: config.visibility },
+    ),
     ...taxonomyFindings({ notes, taxonomy, config, taxonomyPath: join(input.kbRoot, TAXONOMY_FILE) }),
     ...configFindings({ config, configPath: join(input.kbRoot, CONFIG_FILE) }),
-    ...notes.flatMap((note) => [...tagAliasFindings(note, aliases), ...pathsFindings(note)]),
+    ...sourceFindings(notes),
+    ...notes.flatMap((note) => [
+      ...tagAliasFindings(note, aliases),
+      ...(isSourceRecordPath(note.relativePath) ? [] : pathsFindings(note)),
+    ]),
   ];
 
   return { config, notes, findings };

@@ -26,6 +26,14 @@ describe(checkVaultIntegrity, () => {
     expect(findings[0]?.path).toBe('a/Guide.md');
   });
 
+  it("doesn't scan a verbatim note's links but still resolves links to it", () => {
+    const notes = [
+      { ...note('sources/Email.md', 'Quoted [[Nonexistent]].'), verbatim: true },
+      note('b/Guide.md', 'See [[Email]].'),
+    ];
+    expect(checkVaultIntegrity(notes)).toEqual([]);
+  });
+
   it('reports the unresolved link at its file-absolute line', () => {
     const body = ['Line one.', 'Line two with [[Missing]] target.', 'Line three.'].join('\n');
     const findings = checkVaultIntegrity([note('a/Guide.md', body, 5)]);
