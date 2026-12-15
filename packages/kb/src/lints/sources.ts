@@ -102,31 +102,41 @@ function describeUnresolvedCitation(
   return undefined;
 }
 
+/** Builds an error-severity finding of a rule against a note. */
+function makeError(note: SourcesNote, rule: string, message: string): Finding {
+  return { path: note.path, rule, severity: 'error', message };
+}
+
 /** Validates one note under the sources directory, appending its findings; returns the record when it parsed. */
 function validateSourceRecord(note: SourcesNote, findings: Finding[]): KbSource | undefined {
-  const report = (rule: string, message: string): void => {
-    findings.push({ path: note.path, rule, severity: 'error', message });
-  };
-
   if (note.error !== undefined) {
-    report('sources.invalid', note.error);
+    findings.push(makeError(note, 'sources.invalid', note.error));
     return undefined;
   }
   const parsed = parseSource(note.fields, note.body);
   if (!parsed.ok) {
-    for (const error of parsed.errors) report('sources.invalid', error);
+    for (const error of parsed.errors) findings.push(makeError(note, 'sources.invalid', error));
     return undefined;
   }
 
   const { record } = parsed;
   if (computeSourceDigest(record.document) !== record.digest) {
-    report('sources.body-changed', 'the document no longer matches its digest; a source record is immutable');
+    findings.push(
+      makeError(
+        note,
+        'sources.body-changed',
+        'the document no longer matches its digest; a source record is immutable',
+      ),
+    );
   }
   const expectedBasename = deriveSourceBasename(record.externalId);
   if (basename(note.relativePath) !== `${expectedBasename}.md`) {
-    report(
-      'sources.misplaced',
-      `the record's external-id derives the file name ${expectedBasename}.md, so a lookup by identifier does not find it`,
+    findings.push(
+      makeError(
+        note,
+        'sources.misplaced',
+        `the record's external-id derives the file name ${expectedBasename}.md, so a lookup by identifier does not find it`,
+      ),
     );
   }
   return record;
