@@ -8,3 +8,4 @@ export {
   type ParseEventResult,
   renderEvent,
 } from './event.ts';
+export { computeSourceDigest, type KbSource, parseSource, type ParseSourceResult, renderSource } from './source.ts';
