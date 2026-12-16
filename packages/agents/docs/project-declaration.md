@@ -146,11 +146,11 @@ tracked-guidance:
 - a relative link that, resolved against the tracked file's directory, leaves the repository, names a file that is absent or that git ignores, or has a `#fragment` that does not name exactly one heading in a Markdown file
 - a fragment-only link that does not name exactly one heading in the file as written
 - an absolute or `~/` link, which resolves on one machine only
-- a damaged region: an unmatched marker, or more than one region
+- a damaged region: an unmatched marker, more than one region, or a marker inside a code block
 
 URLs pass, and links inside code are not checked. A declared file that git ignores is reported as a warning, since it defeats the purpose.
 
-**A file that is no longer declared loses its region.** `sync` finds the repository's Markdown files that contain the region with `git grep`, removes the region from each one that the declaration no longer names, and deletes a file that contains nothing else. Outside a git repository nothing is retracted.
+**A file that is no longer declared loses its region.** `sync` finds the repository's Markdown files that contain the region with `git grep`, removes the region from each one that the declaration no longer names, and deletes a file that contains nothing else. A file that shows the markers only inside a code block is left alone. Outside a git repository nothing is retracted.
 
 **`sync --check` keeps the file current in CI.** It runs the same gates as a dry run, writes nothing, and exits 1 when a gate fails or when a sync would change a tracked file, listing each one; it exits 0 when nothing is declared. A guidance upgrade that changes a rendered rulebook therefore fails the check until the developer runs `sync` and commits the result. `--check` does not apply with `--global`.
 

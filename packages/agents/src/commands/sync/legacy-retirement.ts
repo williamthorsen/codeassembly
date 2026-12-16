@@ -6,7 +6,7 @@ import { readDirEntries, writeIfChanged } from '../../lib/fs-helpers.ts';
 import { isMissingFile } from '../../lib/type-guards.ts';
 import type { InstallOptions } from '../../lib/types.ts';
 import type { SyncDomain } from './sync-domain.ts';
-import { removeRulebookBlocksOutsideTrackedRegion } from './tracked-targets.ts';
+import { removeRulebookBlocksOutsideTrackedRegion } from './tracked-region.ts';
 
 /**
  * Retires a former ambient host: removes the sync-owned rulebook blocks that it contains and writes back the stripped
@@ -48,6 +48,13 @@ export type Retirement =
   | { readonly kind: 'ambient-host'; readonly hostPath: string; readonly emptied: boolean }
   | { readonly kind: 'neutral-rulebooks'; readonly dir: string };
 
+/** Lists the hand-authored project guidance files that once hosted rulebook blocks, which every sync retires. */
+export function listLegacyGuidanceHosts(domain: SyncDomain): ReadonlyArray<string> {
+  return domain.ambient === 'project-local'
+    ? [path.join(domain.baseDir, '.agents', 'PROJECT.md'), path.join(domain.baseDir, 'AGENTS.md')]
+    : [];
+}
+
 /**
  * Retires the outputs that this domain no longer produces: the neutral rulebook tree in both domains, and, in the
  * project domain, the rulebook blocks formerly hosted by the hand-authored project guidance. Runs on every sync that
@@ -60,12 +67,8 @@ export async function retireRetiredOutputs(
   options: InstallOptions,
   domain: SyncDomain,
 ): Promise<ReadonlyArray<Retirement>> {
-  const legacyHosts =
-    domain.ambient === 'project-local'
-      ? [path.join(domain.baseDir, '.agents', 'PROJECT.md'), path.join(domain.baseDir, 'AGENTS.md')]
-      : [];
   const retirements = [await retireNeutralRulebooks(options, domain.baseDir)];
-  for (const hostPath of legacyHosts) {
+  for (const hostPath of listLegacyGuidanceHosts(domain)) {
     retirements.push(await retireAmbientHost(options, hostPath, false));
   }
   return retirements.filter((retirement) => retirement !== undefined);

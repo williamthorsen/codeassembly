@@ -11,16 +11,14 @@ import type { SourceResolver } from '../../lib/content-sources.ts';
 import { writeIfChanged } from '../../lib/fs-helpers.ts';
 import type { AgentsGit } from '../../lib/git.ts';
 import { stripGuidanceHooks } from '../../lib/guidance-hooks.ts';
-import { createGuidanceRegion } from '../../lib/guidance-region.ts';
 import { locateInvocationTokens } from '../../lib/invocation-tokens.ts';
 import { MARKDOWN_LINK_REGEX } from '../../lib/path-rewriter.ts';
 import { type ResolvedRulebook, resolveRulebook } from '../../lib/rulebook-deploy.ts';
-import { injectRulebook, removeAllRulebooks } from '../../lib/sentinel-inliner.ts';
+import { injectRulebook } from '../../lib/sentinel-inliner.ts';
 import { isMissingFile } from '../../lib/type-guards.ts';
+import { listLegacyGuidanceHosts } from './legacy-retirement.ts';
 import type { SyncDomain } from './sync-domain.ts';
-
-/** The region in a tracked file that `sync` owns, delimited by `codeassembly-tracked` markers. */
-export const TRACKED_REGION = createGuidanceRegion('codeassembly-tracked');
+import { classifyTrackedRegion, removeRulebookBlocksOutsideTrackedRegion, TRACKED_REGION } from './tracked-region.ts';
 
 /** What a sync writes to, or retracts from, the tracked files of a repository. */
 export interface TrackedGuidancePlan {
@@ -71,20 +69,6 @@ export function listStaleTrackedPaths(plan: TrackedGuidancePlan): ReadonlyArray<
 }
 
 /**
- * Removes every rulebook sentinel block outside the tracked region of `content`, leaving the region as it is. Only
- * `sync` writes those blocks, and outside a tracked region they are the output of an earlier delivery into the same
- * file.
- */
-export function removeRulebookBlocksOutsideTrackedRegion(content: string): string {
-  const region = TRACKED_REGION.locate(content);
-  return region === undefined
-    ? removeAllRulebooks(content)
-    : removeAllRulebooks(content.slice(0, region.start)) +
-        content.slice(region.start, region.end) +
-        removeAllRulebooks(content.slice(region.end));
-}
-
-/**
  * Plans the tracked guidance that the repository declares: Resolves each target's rulebooks, renders them verbatim
  * into the target's region, and plans the retraction of a region that the declaration no longer names. Returns every
  * defect that would make the written file wrong for an agent that sees only the checkout, rather than throwing, so
@@ -105,23 +89,19 @@ export async function planTrackedGuidance(
   const targets: Array<PlannedTrackedTarget> = [];
   const ignoredTargets: Array<string> = [];
 
+  const legacyHosts = new Set(listLegacyGuidanceHosts(domain));
   for (const declared of declaration.trackedGuidance) {
     const hostPath = path.join(projectRoot, declared.path);
     const body = await renderTrackedBody(declared, hostPath, resolver, defects);
     const current = await readCurrent(hostPath);
-    const state = current === undefined ? 'missing' : TRACKED_REGION.classify(current);
-    if (state === 'malformed') {
-      defects.push({
-        file: hostPath,
-        kind: 'target',
-        detail:
-          'Refusing to render tracked guidance into a file with a damaged codeassembly-tracked region (an unmatched ' +
-          'marker, or more than one region). Repair the markers, then re-run.',
-      });
+    const classified = current === undefined ? undefined : classifyTrackedRegion(current);
+    const state = classified === undefined ? 'missing' : classified.raw;
+    if (state === 'malformed' || (classified !== undefined && classified.raw !== classified.outsideFences)) {
+      defects.push(describeDamagedRegion(hostPath, 'render tracked guidance into'));
       continue;
     }
     const content = buildTargetContent(
-      current === undefined ? undefined : removeRulebookBlocksOutsideTrackedRegion(current),
+      current !== undefined && legacyHosts.has(hostPath) ? removeRulebookBlocksOutsideTrackedRegion(current) : current,
       state,
       body,
     );
@@ -170,6 +150,20 @@ function chooseAction(state: 'absent' | 'complete' | 'missing'): PlannedTrackedT
     return 'inject';
   }
   return state === 'missing' ? 'create' : 'append';
+}
+
+/**
+ * Reports a file whose tracked-region markers `sync` cannot place: an unmatched marker, more than one region, or a
+ * marker shown inside fenced code, which the region transforms would read as the region itself.
+ */
+function describeDamagedRegion(hostPath: string, action: string): ContentDefect {
+  return {
+    file: hostPath,
+    kind: 'target',
+    detail:
+      `Refusing to ${action} a file with a damaged codeassembly-tracked region (an unmatched marker, more than one ` +
+      'region, or a marker inside a code block). Repair the markers, or move the example out of the file, then re-run.',
+  };
 }
 
 /** Describes why a fragment does not name exactly one heading in `content`, or returns `undefined` when it does. */
@@ -318,16 +312,13 @@ async function planRetractions(
     if (current === undefined) {
       continue;
     }
-    const state = TRACKED_REGION.classify(current);
-    if (state === 'malformed') {
-      defects.push({
-        file: hostPath,
-        kind: 'target',
-        detail:
-          'Refusing to retract tracked guidance from a file with a damaged codeassembly-tracked region (an ' +
-          'unmatched marker, or more than one region). Repair the markers, then re-run.',
-      });
-    } else if (state === 'complete') {
+    const { raw, outsideFences } = classifyTrackedRegion(current);
+    if (outsideFences === 'absent') {
+      continue;
+    }
+    if (raw !== 'complete' || outsideFences !== 'complete') {
+      defects.push(describeDamagedRegion(hostPath, 'retract tracked guidance from'));
+    } else {
       const remaining = TRACKED_REGION.remove(current);
       retractions.push({ relativePath, hostPath, content: remaining.trim() === '' ? undefined : remaining });
     }

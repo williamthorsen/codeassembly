@@ -79,6 +79,18 @@ describe(syncCommand, () => {
       expect(outcome.kind === 'reconciled' && listStaleTrackedPaths(outcome.plan.trackedGuidance)).toEqual([]);
     });
 
+    it('keeps a rulebook block outside the region of a target that is not a legacy host', async () => {
+      await writeFixtureRulebook('shell', 'delivery: skill', '# Shell\n\nQuote.');
+      await declareTracked('docs/guide.md', ['shell']);
+      const pasted = '<!-- rulebook:pasted -->\nPasted.\n<!-- /rulebook:pasted -->';
+      await mkdir(path.join(projectRoot, 'docs'), { recursive: true });
+      await writeFile(path.join(projectRoot, 'docs', 'guide.md'), `# Guide\n\n${pasted}\n`, 'utf8');
+
+      await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
+
+      expect(await readTarget('docs/guide.md')).toContain(`# Guide\n\n${pasted}\n\n${OPEN}`);
+    });
+
     it('replaces an edited region and keeps the text around it', async () => {
       await writeFixtureRulebook('shell', 'delivery: skill', '# Shell\n\nQuote.');
       await declareTracked('AGENTS.md', ['shell']);
@@ -191,6 +203,20 @@ describe(syncCommand, () => {
         ]);
         expect(await readTarget('AGENTS.md')).toBe(`# Top\n\n${OPEN}\nhalf\n`);
       });
+
+      it('fails on a target that shows the region markers inside a code block', async () => {
+        await writeFixtureRulebook('shell', 'delivery: skill', '# Shell');
+        await declareTracked('AGENTS.md', ['shell']);
+        const example = `# Top\n\n\`\`\`md\n${OPEN}\nexample\n${CLOSE}\n\`\`\`\n`;
+        await writeFile(path.join(projectRoot, 'AGENTS.md'), example, 'utf8');
+
+        const defects = await collectDefects();
+
+        expect(defects).toEqual([
+          { file: path.join(projectRoot, 'AGENTS.md'), kind: 'target', detail: expect.stringContaining('code block') },
+        ]);
+        expect(await readTarget('AGENTS.md')).toBe(example);
+      });
     });
 
     describe('retraction', () => {
@@ -200,7 +226,13 @@ describe(syncCommand, () => {
         await writeFile(path.join(projectRoot, 'OLD.md'), `# Old\n\n${OPEN}\nx\n${CLOSE}\n`, 'utf8');
         await writeFile(path.join(projectRoot, 'GONE.md'), `${OPEN}\nx\n${CLOSE}\n`, 'utf8');
         await writeFile(path.join(projectRoot, 'MENTION.md'), `Mentions \`${OPEN}\` in prose.\n`, 'utf8');
-        const git = makeFakeGit({ filesContaining: () => ['OLD.md', 'GONE.md', 'MENTION.md', 'fixture.ts'] });
+        const fenced = `# Docs\n\n\`\`\`md\n${OPEN}\nexample\n${CLOSE}\n\`\`\`\n`;
+        const halfFenced = `# Docs\n\n\`\`\`md\n${OPEN}\n\`\`\`\n`;
+        await writeFile(path.join(projectRoot, 'FENCED.md'), fenced, 'utf8');
+        await writeFile(path.join(projectRoot, 'HALF.md'), halfFenced, 'utf8');
+        const git = makeFakeGit({
+          filesContaining: () => ['OLD.md', 'GONE.md', 'MENTION.md', 'FENCED.md', 'HALF.md', 'fixture.ts'],
+        });
 
         const preview = await syncCommand(makeOptions({ dryRun: true }), projectRoot, homeDir, git);
         await syncCommand(makeOptions(), projectRoot, homeDir, git);
@@ -212,6 +244,8 @@ describe(syncCommand, () => {
         expect(await readTarget('OLD.md')).toBe('# Old\n');
         expect(existsSync(path.join(projectRoot, 'GONE.md'))).toBe(false);
         expect(await readTarget('MENTION.md')).toBe(`Mentions \`${OPEN}\` in prose.\n`);
+        expect(await readTarget('FENCED.md')).toBe(fenced);
+        expect(await readTarget('HALF.md')).toBe(halfFenced);
       });
 
       it('retracts nothing when the search cannot answer, as outside a repository', async () => {
