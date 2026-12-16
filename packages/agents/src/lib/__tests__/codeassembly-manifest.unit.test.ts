@@ -59,6 +59,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -75,6 +76,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -91,6 +93,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -107,6 +110,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -123,6 +127,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -141,6 +146,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -160,6 +166,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -177,6 +184,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -194,6 +202,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -210,6 +219,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -227,6 +237,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -278,6 +289,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 
@@ -294,6 +306,7 @@ describe(resolveDeclaration, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
     });
   });
 

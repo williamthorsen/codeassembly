@@ -15,6 +15,11 @@ import {
   describeRetirement,
 } from './report-retractions.ts';
 import { describeSizes } from './report-sizes.ts';
+import {
+  describeIgnoredTrackedTargets,
+  describePlannedTrackedGuidance,
+  describeTrackedDeliveries,
+} from './report-tracked.ts';
 import type { SourceSupportPlan } from './source-support.ts';
 import type { MissingDeclaration, SyncOutcome, SyncPlan } from './sync-plan.ts';
 
@@ -39,6 +44,7 @@ export function renderDryRunReport(outcome: SyncOutcome): ReadonlyArray<ReportLi
   lines.push(
     { level: 'info', text: '[dry-run] sync would:' },
     ...describePlannedWrites(plan),
+    ...describePlannedTrackedGuidance(plan.trackedGuidance),
     ...describePlannedRetractions(plan),
     ...describePlannedDroppedHarnesses(plan),
   );
@@ -55,6 +61,7 @@ export function renderDryRunReport(outcome: SyncOutcome): ReadonlyArray<ReportLi
   // Reported here as well as on a live run: Each names a property of the declaration rather than of the writes, and a
   // dry run is when a declaration gets checked before it is committed to.
   lines.push(
+    ...describeIgnoredTrackedTargets(plan.trackedGuidance),
     ...plan.missingSources.map(describeMissingSource),
     ...plan.guidanceHookAdvisories.map(describeGuidanceHookAdvisory),
   );
@@ -87,7 +94,12 @@ export function renderSyncReport(outcome: SyncOutcome): ReadonlyArray<ReportLine
   for (const hostPath of plan.unignoredHosts) {
     lines.push(describeUnignoredHost(hostPath));
   }
-  lines.push(...plan.missingSources.map(describeMissingSource), { level: 'info', text: describeDeliveries(plan) });
+  lines.push(
+    ...describeIgnoredTrackedTargets(plan.trackedGuidance),
+    ...plan.missingSources.map(describeMissingSource),
+    { level: 'info', text: describeDeliveries(plan) },
+    ...describeTrackedDeliveries(plan.trackedGuidance),
+  );
 
   const shadows = plan.resolutionReport.filter((entry) => entry.shadowedSources.length > 0);
   if (shadows.length > 0) {

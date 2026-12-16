@@ -1,9 +1,11 @@
+import path from 'node:path';
+
 import { chainError } from '@williamthorsen/toolbelt.errors/candidate';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 
 import { isGuidanceHookName } from './guidance-hooks.ts';
-import { ALL_HARNESS_IDS } from './harness.ts';
+import { ALL_HARNESS_IDS, HARNESSES } from './harness.ts';
 
 /** A declaration entry: a bare slug string or a `{ name }` object with tolerated unknown keys, normalized to `{ name }`. */
 export const EntrySchema = z
@@ -70,6 +72,25 @@ export const ReferenceSchema = z
   .loose();
 
 /**
+ * A tracked-guidance target: a Markdown file in the repository, relative to the directory that contains `.agents/`,
+ * and the rulebooks that `sync` renders into it, in order.
+ */
+export const TrackedGuidanceSchema = z
+  .object({
+    path: z
+      .string()
+      .min(1)
+      .superRefine((target, context) => {
+        const problem = describeTrackedPathProblem(target);
+        if (problem !== undefined) {
+          context.addIssue({ code: 'custom', message: problem });
+        }
+      }),
+    rulebooks: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
+
+/**
  * Schema for a single grouped `codeassembly.yaml` declaration. The top level is closed (an unrecognized key triggers
  * an error); entries are open (unknown keys pass through). Each block resolves to `{ use, drop }` lists; an absent or
  * null block is omitted. `packages` and `harnesses` reuse that same block shape, so `use`, `drop`, and `root` apply
@@ -83,6 +104,9 @@ export const ReferenceSchema = z
  *
  * `guidance-hooks` is the one map-valued key: Each hook name owns a `{ use, drop }` block of its own, so a tier binds
  * to one hook without disturbing another.
+ *
+ * `tracked-guidance` names files that git tracks, so only the committed project file may declare it: The home domain
+ * is rejected here, and the `.local` tier by `resolveDeclaration`, which knows which file is which.
  */
 export const CodeAssemblySchema = z
   .object({
@@ -122,6 +146,10 @@ export const CodeAssemblySchema = z
     'guidance-hooks': optionalGuidanceHookBindings().meta({
       description: 'For each guidance-hook name, the rulebooks that fill the hook, as a { use, drop } block.',
     }),
+    'tracked-guidance': optionalTrackedGuidanceList().meta({
+      description:
+        'Markdown files in the repository into which sync renders the named rulebooks verbatim. Read only from the committed .agents/codeassembly.yaml.',
+    }),
   })
   .strict()
   .meta({
@@ -160,6 +188,9 @@ export type DeclarationEntry = z.infer<typeof EntrySchema>;
 export type DeclarationSource =
   | { readonly name: string; readonly path: string; readonly package?: undefined }
   | { readonly name?: string; readonly package: string; readonly path?: undefined };
+
+/** A tracked-guidance target as authored. */
+export type DeclarationTrackedGuidance = z.infer<typeof TrackedGuidanceSchema>;
 
 /** A declared reference as authored, with any unknown keys preserved. */
 export type DeclarationReference = z.infer<typeof ReferenceSchema>;
@@ -203,10 +234,43 @@ export function parseCodeAssemblyFile(
     );
   }
 
+  if (domain === 'home' && result.data['tracked-guidance'].length > 0) {
+    throw new Error(
+      `Invalid codeassembly.yaml${where}: \`tracked-guidance\` names files in a repository and is read only from ` +
+        "a project's committed .agents/codeassembly.yaml, so it does not take effect here.",
+    );
+  }
+
   return result.data;
 }
 
 // region | Helpers
+
+/**
+ * Names why a tracked-guidance path cannot be a target, or `undefined` when it can: It must be a relative Markdown
+ * path inside the repository, and not a file or directory that `sync` already writes for a harness.
+ */
+function describeTrackedPathProblem(target: string): string | undefined {
+  if (path.posix.isAbsolute(target) || path.win32.isAbsolute(target) || target.startsWith('~')) {
+    return 'a tracked-guidance path is relative to the directory that contains .agents/';
+  }
+  const normalized = path.posix.normalize(target);
+  if (normalized === '..' || normalized.startsWith('../')) {
+    return 'a tracked-guidance path stays inside the repository';
+  }
+  if (!normalized.endsWith('.md')) {
+    return 'a tracked-guidance path names a Markdown (.md) file';
+  }
+  const harnesses = ALL_HARNESS_IDS.map((id) => HARNESSES[id]);
+  if (harnesses.some((config) => normalized === config.localGuidanceFileName)) {
+    return `${normalized} is the machine-local ambient host that sync writes, which git ignores`;
+  }
+  const harnessDir = harnesses.find((config) => normalized.startsWith(`${config.homeDir}/`));
+  if (harnessDir !== undefined) {
+    return `a tracked-guidance path is not under ${harnessDir.homeDir}/, which sync manages`;
+  }
+  return undefined;
+}
 
 /**
  * Builds the `guidance-hooks` schema: hook name to that hook's `{ use, drop }` block. Keys are held to the grammar
@@ -267,6 +331,27 @@ function optionalReferenceList() {
     .array(ReferenceSchema)
     .nullish()
     .transform((value) => value ?? []);
+}
+
+/**
+ * Resolves an absent `tracked-guidance` key, or one whose value is `null`, to an empty list, and rejects two entries
+ * that name the same file.
+ */
+function optionalTrackedGuidanceList() {
+  return z
+    .array(TrackedGuidanceSchema)
+    .nullish()
+    .transform((value) => value ?? [])
+    .superRefine((targets, context) => {
+      const seen = new Set<string>();
+      for (const [index, target] of targets.entries()) {
+        const normalized = path.posix.normalize(target.path);
+        if (seen.has(normalized)) {
+          context.addIssue({ code: 'custom', path: [index, 'path'], message: `${normalized} is declared twice` });
+        }
+        seen.add(normalized);
+      }
+    });
 }
 
 /** Resolves an absent `sources` key, or one whose value is `null` (all entries commented out), to an empty list. */

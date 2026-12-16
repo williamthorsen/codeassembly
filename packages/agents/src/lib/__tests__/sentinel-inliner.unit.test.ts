@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractInstalledSlugs, injectRulebook, injectSentinelBlock, removeRulebook } from '../sentinel-inliner.ts';
+import {
+  extractInstalledSlugs,
+  injectRulebook,
+  injectSentinelBlock,
+  removeAllRulebooks,
+  removeRulebook,
+} from '../sentinel-inliner.ts';
 
 describe(extractInstalledSlugs, () => {
   it('returns slugs that have a complete marker pair, in document order', () => {
@@ -118,6 +124,14 @@ describe(injectSentinelBlock, () => {
     const withBoth = injectSentinelBlock(injectRulebook('', 'docs', 'Rules.'), 'reference', 'docs', 'Pointer.');
 
     expect(removeRulebook(withBoth, 'docs')).toBe('<!-- reference:docs -->\nPointer.\n<!-- /reference:docs -->\n');
+  });
+});
+
+describe(removeAllRulebooks, () => {
+  it('removes every complete block and keeps the text around them', () => {
+    const content = injectRulebook(injectRulebook('# Title\n', 'alpha', 'A'), 'beta', 'B');
+
+    expect(removeAllRulebooks(content)).toBe('# Title\n');
   });
 });
 

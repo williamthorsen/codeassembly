@@ -24,6 +24,14 @@ export interface DeclaredReference {
   readonly declaredIn: string;
 }
 
+/** A tracked-guidance target from the committed project file, its path normalized and relative to the project root. */
+export interface DeclaredTrackedGuidance {
+  readonly path: string;
+  readonly rulebooks: ReadonlyArray<string>;
+  /** The chain file that declares the target, named by a defect that the target raises. */
+  readonly declaredIn: string;
+}
+
 /** A declared source after combining the scope chain: a path resolved to a directory, or a package to locate. */
 export type ResolvedSource =
   { readonly name: string; readonly dir: string } | { readonly name: string; readonly package: string };
@@ -62,6 +70,8 @@ export interface ResolvedDeclaration {
    * absent rather than empty, so its presence means something is bound.
    */
   readonly guidanceHooks: ReadonlyMap<string, ReadonlyArray<string>>;
+  /** The tracked-guidance targets, in declaration order. */
+  readonly trackedGuidance: ReadonlyArray<DeclaredTrackedGuidance>;
   /**
    * Each slug, per type, mapped to the chain files that declare it, in chain order, so a caller reporting an
    * unresolvable slug can name the file to edit.
@@ -105,8 +115,15 @@ export async function resolveDeclaration(options: {
   const references = new Map<string, DeclaredReference>();
   // Each hook name accumulates its own binding set, so a tier binding to one hook leaves the others untouched.
   const guidanceHooks = new Map<string, Map<string, Array<string>>>();
+  const trackedGuidance: Array<DeclaredTrackedGuidance> = [];
   for (const filePath of chain) {
     const declaration = parseCodeAssemblyFile(await readFile(filePath, 'utf8'), filePath, options.domain);
+    if (declaration['tracked-guidance'].length > 0 && path.basename(filePath) !== 'codeassembly.yaml') {
+      throw new Error(
+        `Invalid codeassembly.yaml in ${filePath}: \`tracked-guidance\` is read only from the committed ` +
+          '.agents/codeassembly.yaml, so that every checkout renders the same tracked files.',
+      );
+    }
 
     if (declaration.root) {
       rulebooks.clear();
@@ -119,6 +136,7 @@ export async function resolveDeclaration(options: {
       sourcePackages.clear();
       references.clear();
       guidanceHooks.clear();
+      trackedGuidance.length = 0;
     }
     accumulateType(rulebooks, declaration.rulebooks, filePath);
     accumulateType(skills, declaration.skills, filePath);
@@ -133,6 +151,14 @@ export async function resolveDeclaration(options: {
     }
     accumulateReferences(references, declaration.references, filePath);
     accumulateGuidanceHooks(guidanceHooks, declaration['guidance-hooks'], filePath);
+    const trackedTargets = declaration['tracked-guidance'];
+    for (const target of trackedTargets) {
+      trackedGuidance.push({
+        path: path.posix.normalize(target.path),
+        rulebooks: target.rulebooks,
+        declaredIn: filePath,
+      });
+    }
   }
 
   return {
@@ -148,6 +174,7 @@ export async function resolveDeclaration(options: {
     sourcePackages: [...sourcePackages],
     references: references.values().toArray().toReversed(),
     guidanceHooks: buildGuidanceHookMap(guidanceHooks),
+    trackedGuidance,
     declaredIn: { rulebook: rulebooks, skill: skills, subagent: subagents, collection: collections },
   };
 }
