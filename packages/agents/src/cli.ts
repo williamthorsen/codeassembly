@@ -17,6 +17,7 @@ import { libraryListCommand, printLibraryUsage } from './commands/library-list.t
 import { sizesCommand } from './commands/sizes.ts';
 import { statusCommand } from './commands/status.ts';
 import { renderDryRunReport, renderSyncReport } from './commands/sync/report.ts';
+import { renderTrackedCheckReport } from './commands/sync/report-tracked.ts';
 import { syncCommand, syncGlobalCommand } from './commands/sync/sync.ts';
 import { isSyncValidationError } from './commands/sync/sync-validation-error.ts';
 import { uninstallCommand } from './commands/uninstall.ts';
@@ -45,6 +46,8 @@ async function main(): Promise<void> {
     process.exit(help ? 0 : 1);
   }
 
+  rejectMisappliedCheck(command, check);
+
   try {
     switch (command) {
       case 'install':
@@ -54,7 +57,7 @@ async function main(): Promise<void> {
         await (global ? initGlobalCommand(options) : initCommand(options));
         break;
       case 'sync':
-        await runSync({ options, global, growthCeilingKib, warnOnly });
+        await runSync({ options, check, global, growthCeilingKib, warnOnly });
         break;
       case 'uninstall':
         await uninstallCommand({ harness: options.harness, force: options.force });
@@ -133,7 +136,7 @@ Commands:
 
 Options:
   --content <dir>   Content root to act on; defaults to codeassembly.content in ./package.json (validate and bundle-helpers)
-  --check           Fail on a bundle that differs from a fresh build, is not recorded at HEAD, or does not have a helper; writes nothing (bundle-helpers only)
+  --check           Writes nothing and fails on drift: under sync, a tracked-guidance file that differs from what sync would write; under bundle-helpers, a bundle that differs from a fresh build, is not recorded at HEAD, or does not have a helper
   --harness <name>  Target harness: ${HARNESS_ARG_LIST} (default: all)
   --link             Use symlinks instead of copies (install only)
   --force            Overwrite or remove modified files (install/uninstall)
@@ -145,6 +148,16 @@ Options:
   --override-writer  Write the home domain from an installation not designated by \`home-writer\` (install and sync --global only)
   --warn-only        Report a failure and exit 0 instead of failing (sync only; for lifecycle hooks)
   --help, -h         Show this help message`);
+}
+
+/** Exits with a usage error when `--check` accompanies a command that does not read it. */
+function rejectMisappliedCheck(command: string, check: boolean): void {
+  if (!(check && command !== 'bundle-helpers' && command !== 'sync')) {
+    return;
+  }
+
+  console.error('Error: --check applies to `sync` and `bundle-helpers` only.');
+  process.exit(1);
 }
 
 /**
@@ -204,11 +217,16 @@ async function runLibrary(subcommand: string, options: { global: boolean; json: 
  */
 async function runSync(input: {
   options: InstallOptions;
+  check: boolean;
   global: boolean;
   growthCeilingKib: string | undefined;
   warnOnly: boolean;
 }): Promise<void> {
-  const { options, global, growthCeilingKib, warnOnly } = input;
+  const { options, check, global, growthCeilingKib, warnOnly } = input;
+  if (check) {
+    await runSyncCheck(options, global);
+    return;
+  }
   try {
     const growthCeilingBytes = resolveGrowthCeiling({ option: growthCeilingKib, env: process.env });
     const syncOptions = { ...options, growthCeilingBytes };
@@ -223,6 +241,27 @@ async function runSync(input: {
       });
       return;
     }
+    reportSyncFailure(error);
+    process.exit(1);
+  }
+}
+
+/**
+ * Runs `sync --check`: resolves the repository as a dry run, which runs every pre-write gate, and exits 1 when a gate
+ * fails or a tracked file differs from what a sync would write. Writes nothing.
+ */
+async function runSyncCheck(options: InstallOptions, global: boolean): Promise<void> {
+  if (global) {
+    console.error('Error: --check compares the tracked files of a repository, so it does not apply with --global.');
+    process.exit(1);
+  }
+  try {
+    const report = renderTrackedCheckReport(await syncCommand({ ...options, dryRun: true }));
+    emitReport(report.lines);
+    if (report.isStale) {
+      process.exit(1);
+    }
+  } catch (error: unknown) {
     reportSyncFailure(error);
     process.exit(1);
   }
