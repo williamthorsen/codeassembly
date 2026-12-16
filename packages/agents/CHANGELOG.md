@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.23.0 — 2026-12-16
+
+### 🎉 Features
+
+- Adds the `tracked-guidance` key to the committed `.agents/codeassembly.yaml`, through which `codeassembly sync` renders the listed rulebooks verbatim into a `codeassembly-tracked` region of each named Markdown file and leaves the text outside that region as written. (#2414)
+- Makes `sync` fail before writing any file, dry run included, when a tracked-guidance rulebook does not resolve, contains a link that does not resolve in the checkout, a template variable, an invocation token, or a `supported-harnesses` restriction, or when a tracked region is damaged. (#2414)
+- Makes `sync` remove the tracked region from a file that the declaration no longer names, and delete the file when the region was its only content. (#2414)
+- Adds `sync --check`, which writes nothing and exits 1 when a tracked-guidance check fails or when a sync would change a tracked file, for use in CI. (#2414)
+
 ## 0.22.1 — 2026-12-08
 
 ### ♻️ Refactoring

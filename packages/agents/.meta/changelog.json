@@ -1,5 +1,37 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-16",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds the `tracked-guidance` key to the committed `.agents/codeassembly.yaml`, through which `codeassembly sync` renders the listed rulebooks verbatim into a `codeassembly-tracked` region of each named Markdown file and leaves the text outside that region as written. (#2414)",
+            "hash": "d86d042642ce2e0beceded031d0c3efc7c1f325a",
+            "entry": 1
+          },
+          {
+            "description": "Makes `sync` fail before writing any file, dry run included, when a tracked-guidance rulebook does not resolve, contains a link that does not resolve in the checkout, a template variable, an invocation token, or a `supported-harnesses` restriction, or when a tracked region is damaged. (#2414)",
+            "hash": "d86d042642ce2e0beceded031d0c3efc7c1f325a",
+            "entry": 2
+          },
+          {
+            "description": "Makes `sync` remove the tracked region from a file that the declaration no longer names, and delete the file when the region was its only content. (#2414)",
+            "hash": "d86d042642ce2e0beceded031d0c3efc7c1f325a",
+            "entry": 3
+          },
+          {
+            "description": "Adds `sync --check`, which writes nothing and exits 1 when a tracked-guidance check fails or when a sync would change a tracked file, for use in CI. (#2414)",
+            "hash": "d86d042642ce2e0beceded031d0c3efc7c1f325a",
+            "entry": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.22.1",
     "date": "2026-12-08",
     "sections": [
