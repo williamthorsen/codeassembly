@@ -22,6 +22,15 @@ describe(createGuidanceRegion, () => {
     );
   });
 
+  it('locates a single region by its markers, and nothing in a damaged file', () => {
+    const content = `# Agents\n\n${FILLED}\n`;
+    const location = region.locate(content);
+
+    expect(location && content.slice(location.start, location.end)).toBe(FILLED);
+    expect(region.locate(`${FILLED}\n${FILLED}`)).toBeUndefined();
+    expect(region.locate('# Agents\n')).toBeUndefined();
+  });
+
   it('re-injects an identical body byte-identically', () => {
     const appended = region.append('', BODY);
 

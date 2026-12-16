@@ -49,6 +49,15 @@ export function injectSentinelBlock(content: string, kind: SentinelBlockKind, na
   return `${base}\n\n${block}\n`;
 }
 
+/** Removes every complete rulebook block from `content`, each as `removeRulebook` removes it. */
+export function removeAllRulebooks(content: string): string {
+  let stripped = content;
+  for (const slug of extractInstalledSlugs(content)) {
+    stripped = removeRulebook(stripped, slug);
+  }
+  return stripped;
+}
+
 /**
  * Removes the sentinel block for `slug` together with the blank-line separator that precedes it, leaving the
  * surrounding document clean. Returns the content unchanged when the slug is not present.

@@ -15,7 +15,7 @@ import { createGuidanceRegion } from '../../lib/guidance-region.ts';
 import { locateInvocationTokens } from '../../lib/invocation-tokens.ts';
 import { MARKDOWN_LINK_REGEX } from '../../lib/path-rewriter.ts';
 import { type ResolvedRulebook, resolveRulebook } from '../../lib/rulebook-deploy.ts';
-import { injectRulebook } from '../../lib/sentinel-inliner.ts';
+import { injectRulebook, removeAllRulebooks } from '../../lib/sentinel-inliner.ts';
 import { isMissingFile } from '../../lib/type-guards.ts';
 import type { SyncDomain } from './sync-domain.ts';
 
@@ -71,6 +71,20 @@ export function listStaleTrackedPaths(plan: TrackedGuidancePlan): ReadonlyArray<
 }
 
 /**
+ * Removes every rulebook sentinel block outside the tracked region of `content`, leaving the region as it is. Only
+ * `sync` writes those blocks, and outside a tracked region they are the output of an earlier delivery into the same
+ * file.
+ */
+export function removeRulebookBlocksOutsideTrackedRegion(content: string): string {
+  const region = TRACKED_REGION.locate(content);
+  return region === undefined
+    ? removeAllRulebooks(content)
+    : removeAllRulebooks(content.slice(0, region.start)) +
+        content.slice(region.start, region.end) +
+        removeAllRulebooks(content.slice(region.end));
+}
+
+/**
  * Plans the tracked guidance that the repository declares: Resolves each target's rulebooks, renders them verbatim
  * into the target's region, and plans the retraction of a region that the declaration no longer names. Returns every
  * defect that would make the written file wrong for an agent that sees only the checkout, rather than throwing, so
@@ -106,7 +120,11 @@ export async function planTrackedGuidance(
       });
       continue;
     }
-    const content = buildTargetContent(current, state, body);
+    const content = buildTargetContent(
+      current === undefined ? undefined : removeRulebookBlocksOutsideTrackedRegion(current),
+      state,
+      body,
+    );
     defects.push(...(await findUnresolvableLinkDefects(body, content, hostPath, projectRoot, git)));
     targets.push({ relativePath: declared.path, hostPath, action: chooseAction(state), current, content });
     if ((await git.checkIgnored(projectRoot, hostPath)) === true) {
@@ -132,7 +150,7 @@ const TRACKED_REGION_NOTE =
 /** Matches a template variable that a harness render would expand. */
 const TEMPLATE_VARIABLE_REGEX = /\{harness_(?:guidance_file|home_dir|id)\}/g;
 
-/** Matches a link target that names a URL scheme, such as `https:` or `mailto:`, which does not resolve in a checkout. */
+/** Matches a link target that names a URL scheme, such as `https:`, which resolves outside the checkout. */
 const URL_SCHEME_REGEX = /^[a-z][\d+.a-z-]*:/i;
 
 /** Builds the file content that a sync writes: the host with its region replaced, created, or appended. */

@@ -3,10 +3,10 @@ import { readFile, rm, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import { readDirEntries, writeIfChanged } from '../../lib/fs-helpers.ts';
-import { extractInstalledSlugs, removeRulebook } from '../../lib/sentinel-inliner.ts';
 import { isMissingFile } from '../../lib/type-guards.ts';
 import type { InstallOptions } from '../../lib/types.ts';
 import type { SyncDomain } from './sync-domain.ts';
+import { removeRulebookBlocksOutsideTrackedRegion } from './tracked-targets.ts';
 
 /**
  * Retires a former ambient host: removes the sync-owned rulebook blocks that it contains and writes back the stripped
@@ -30,10 +30,8 @@ export async function retireAmbientHost(
     throw error;
   }
 
-  let stripped = content;
-  for (const slug of extractInstalledSlugs(content)) {
-    stripped = removeRulebook(stripped, slug);
-  }
+  // The blocks inside a tracked region are current output rather than legacy output.
+  const stripped = removeRulebookBlocksOutsideTrackedRegion(content);
   const deletable = deleteWhenEmpty && stripped.trim() === '';
   if (stripped === content && !deletable) {
     return undefined;

@@ -31,6 +31,11 @@ export interface GuidanceRegion {
    * copy text that the region does not own.
    */
   readonly extractContent: (content: string) => string | undefined;
+  /**
+   * Returns the offsets of the region's first and last characters, markers included, or `undefined` unless exactly one
+   * well-formed region is present, so that a caller can transform the text around the region without touching it.
+   */
+  readonly locate: (content: string) => { readonly start: number; readonly end: number } | undefined;
   /** True when the content contains exactly one well-formed region. */
   readonly has: (content: string) => boolean;
   /**
@@ -99,6 +104,10 @@ export function createGuidanceRegion(name: string, missingRegionMessage?: string
       return match === null ? undefined : (match[1] ?? '').replace(/\n+$/, '');
     },
     has,
+    locate(content) {
+      const match = has(content) ? regionPattern.exec(content) : null;
+      return match === null ? undefined : { start: match.index, end: match.index + match[0].length };
+    },
     inject(content, body) {
       if (!has(content)) {
         throw new Error(

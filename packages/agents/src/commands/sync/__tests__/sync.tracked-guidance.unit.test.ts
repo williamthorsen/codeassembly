@@ -63,6 +63,22 @@ describe(syncCommand, () => {
       expect(await readTarget('docs/AGENTS.md')).toBe(first);
     });
 
+    it('keeps the rulebook blocks of a tracked AGENTS.md while retiring legacy blocks outside its region', async () => {
+      await writeFixtureRulebook('shell', 'delivery: skill', '# Shell\n\nQuote.');
+      await declareTracked('AGENTS.md', ['shell']);
+      const legacy = '<!-- rulebook:old -->\nOld.\n<!-- /rulebook:old -->';
+      await writeFile(path.join(projectRoot, 'AGENTS.md'), `# Project\n\n${legacy}\n`, 'utf8');
+
+      await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
+      const rendered = await readTarget('AGENTS.md');
+      const outcome = await syncCommand(makeOptions({ dryRun: true }), projectRoot, homeDir, fakeGit);
+
+      expect(rendered).not.toContain('rulebook:old');
+      expect(rendered).toContain('<!-- rulebook:shell -->');
+      expect(outcome.kind === 'reconciled' && outcome.plan.retirements).toEqual([]);
+      expect(outcome.kind === 'reconciled' && listStaleTrackedPaths(outcome.plan.trackedGuidance)).toEqual([]);
+    });
+
     it('replaces an edited region and keeps the text around it', async () => {
       await writeFixtureRulebook('shell', 'delivery: skill', '# Shell\n\nQuote.');
       await declareTracked('AGENTS.md', ['shell']);
