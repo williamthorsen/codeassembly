@@ -9,6 +9,8 @@ export interface FakeGitAnswers {
   ancestor?: boolean | ((cwd: string) => boolean);
   /** The commit that `HEAD` is on. */
   headCommit?: string;
+  /** The files, relative to the working directory, whose content contains a needle; `undefined` outside a repository. */
+  filesContaining?: (needle: string) => string[] | undefined;
   /** The files that `HEAD` records, relative to the content root; giving any means `HEAD` is a commit. */
   headFiles?: Readonly<Record<string, Buffer | string>>;
   /** Whether git ignores a path; `undefined` stands for a check that cannot answer. */
@@ -33,6 +35,7 @@ export function makeFakeGit(answers: FakeGitAnswers = {}): AgentsGit {
     hasHeadCommit: () => headFiles !== undefined,
     isAncestor: (cwd) =>
       Promise.resolve(typeof answers.ancestor === 'function' ? answers.ancestor(cwd) : (answers.ancestor ?? false)),
+    listFilesContaining: (_cwd, needle) => Promise.resolve(answers.filesContaining?.(needle)),
     listHeadFiles: () => {
       if (headFiles === undefined) throw new Error('fake git: HEAD is not a commit');
       return Object.keys(headFiles);

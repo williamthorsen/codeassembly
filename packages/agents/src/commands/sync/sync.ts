@@ -23,6 +23,7 @@ import { planSourceSupportRetractions, reconcileSourceSupport } from './source-s
 import type { SyncDomain } from './sync-domain.ts';
 import type { SyncOutcome, SyncPlan } from './sync-plan.ts';
 import { describeSyncFailure } from './sync-validation-error.ts';
+import { deliverTrackedGuidance } from './tracked-targets.ts';
 
 /** The install options that a sync shares, and the growth ceiling that its size report applies. */
 export type SyncOptions = InstallOptions & { readonly growthCeilingBytes?: number };
@@ -152,6 +153,7 @@ async function reconcileDomain(
     sourceSupportPlans,
     subagentOrphansByDir,
     targets,
+    trackedGuidance,
     unignoredHosts,
   } = resolution;
 
@@ -168,6 +170,7 @@ async function reconcileDomain(
     ambientHosts: ambientHostPlans,
     references,
     unignoredHosts,
+    trackedGuidance,
     retirements,
     resolved,
     harnessSkillTargets,
@@ -200,6 +203,8 @@ async function reconcileDomain(
   await retractDroppedHarnesses(plan.droppedHarnesses);
 
   await deliverAmbient(ambientHostPlans);
+
+  await deliverTrackedGuidance(trackedGuidance);
 
   // Reconcile rulebook-delivered skill files per targeted harness, ahead of the declared-skill pass that shares
   // those dirs. The collision gate has already proven the two namespaces disjoint.

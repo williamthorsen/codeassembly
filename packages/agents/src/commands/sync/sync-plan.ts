@@ -11,6 +11,7 @@ import type { Retirement } from './legacy-retirement.ts';
 import type { SizeReportOutcome } from './record-deployed-sizes.ts';
 import type { HarnessSkillTarget, HarnessSubagentTarget } from './render-contexts.ts';
 import type { SourceSupportPlan } from './source-support.ts';
+import type { TrackedGuidancePlan } from './tracked-targets.ts';
 
 /** A scope without a `codeassembly.yaml` to act on, and the tier whose remedy the report names. */
 export interface MissingDeclaration {
@@ -61,6 +62,8 @@ export interface SyncPlan {
    * commit candidate.
    */
   readonly unignoredHosts: ReadonlyArray<string>;
+  /** The tracked files that the declaration renders rulebooks into, and the regions that it no longer names. */
+  readonly trackedGuidance: TrackedGuidancePlan;
   readonly retirements: ReadonlyArray<Retirement>;
   readonly resolved: ReadonlyArray<ResolvedRulebook>;
   readonly harnessSkillTargets: ReadonlyArray<HarnessSkillTarget>;

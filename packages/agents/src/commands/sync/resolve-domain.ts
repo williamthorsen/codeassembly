@@ -55,6 +55,7 @@ import { renderSourceSupportPlans } from './source-support.ts';
 import type { SyncDomain } from './sync-domain.ts';
 import type { ResolutionEntry, SyncOutcome, SyncPlan } from './sync-plan.ts';
 import { SyncValidationError } from './sync-validation-error.ts';
+import { planTrackedGuidance } from './tracked-targets.ts';
 
 /** What the pre-write phase settles: the resolved, gated artifacts and the renderers that the write phase reuses. */
 export interface ResolvedDomain extends Pick<
@@ -71,6 +72,7 @@ export interface ResolvedDomain extends Pick<
   | 'sourceSupportPlans'
   | 'subagentOrphansByDir'
   | 'targets'
+  | 'trackedGuidance'
   | 'unignoredHosts'
 > {
   readonly kind: 'resolved';
@@ -241,6 +243,11 @@ export async function resolveDomain(
   const ambientHosts = await probeAmbientHosts(harnessIds, domain);
   defects.add(findDamagedAmbientHostDefects(ambientHosts, domain, resolved, references));
 
+  // A tracked file is read by an agent that sees only the checkout, so text that would not resolve there fails the
+  // run like a dead link in any other delivery.
+  const trackedGuidance = await planTrackedGuidance(declaration, domain, resolver, git);
+  defects.add(trackedGuidance.defects);
+
   // Every gate above has reported. Raised here, ahead of `retireRetiredOutputs` in `reconcileDomain`, the first call
   // that writes, so a failing run leaves the previously deployed guidance exactly as it found it.
   if (defects.found.length > 0) {
@@ -287,6 +294,7 @@ export async function resolveDomain(
     sourceSupportPlans,
     subagentOrphansByDir,
     targets,
+    trackedGuidance: trackedGuidance.plan,
     unignoredHosts,
   };
 }

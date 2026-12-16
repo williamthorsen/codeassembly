@@ -50,6 +50,25 @@ describe('realGit', () => {
     });
   });
 
+  describe('listFilesContaining', () => {
+    it('lists untracked files that contain the needle and skips ignored ones', async () => {
+      await initRepo(scratch, '*.local.*\n');
+      await writeFile(path.join(scratch, 'AGENTS.md'), '<!-- marker -->\n', 'utf8');
+      await writeFile(path.join(scratch, 'CLAUDE.local.md'), '<!-- marker -->\n', 'utf8');
+      await writeFile(path.join(scratch, 'README.md'), '# Readme\n', 'utf8');
+
+      expect(await realGit.listFilesContaining(scratch, '<!-- marker -->')).toEqual(['AGENTS.md']);
+    });
+
+    it('returns an empty list when nothing matches, and undefined outside a repository', async () => {
+      expect(await realGit.listFilesContaining(scratch, 'marker')).toBeUndefined();
+
+      await initRepo(scratch);
+
+      expect(await realGit.listFilesContaining(scratch, 'marker')).toEqual([]);
+    });
+  });
+
   describe('findTopLevel', () => {
     it('resolves the working tree root from a subdirectory of it', async () => {
       await initRepo(scratch);

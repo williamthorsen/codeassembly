@@ -17,6 +17,12 @@ export interface AgentsGit {
   hasHeadCommit(cwd: string): boolean;
   /** Reports whether `commit` is an ancestor of `ref`, treating any failure as not. */
   isAncestor(cwd: string, commit: string, ref: string): Promise<boolean>;
+  /**
+   * Lists the tracked and untracked, non-ignored files under `cwd` whose content contains `needle`, relative to `cwd`,
+   * or returns `undefined` when the search cannot answer: git is absent, `cwd` is not a repository, or the search
+   * failed.
+   */
+  listFilesContaining(cwd: string, needle: string): Promise<string[] | undefined>;
   /** Lists every file that `HEAD` records under `cwd`, relative to `cwd`. Throws when `HEAD` is not a commit. */
   listHeadFiles(cwd: string): string[];
   /** Lists the repository's remotes in git's order. Throws when git fails or cannot be spawned. */
@@ -39,6 +45,7 @@ export const realGit: AgentsGit = {
   findTopLevel,
   hasHeadCommit,
   isAncestor,
+  listFilesContaining,
   listHeadFiles,
   listRemotes,
   readHeadBlob,
@@ -98,6 +105,23 @@ async function isAncestor(cwd: string, commit: string, ref: string): Promise<boo
     return true;
   } catch {
     return false;
+  }
+}
+
+/** `git grep`'s exit status when nothing matches, as distinct from a failure to search at all. */
+const NO_MATCH_EXIT_CODE = 1;
+
+/** Runs `git grep --files-with-matches --fixed-strings --untracked`, reading exit 1 as no match. */
+async function listFilesContaining(cwd: string, needle: string): Promise<string[] | undefined> {
+  try {
+    const { stdout } = await execFileAsync(
+      'git',
+      ['-C', cwd, 'grep', '--files-with-matches', '--fixed-strings', '--untracked', '-e', needle],
+      { maxBuffer: GIT_MAX_BUFFER, timeout: GIT_LOOKUP_TIMEOUT_MS },
+    );
+    return stdout.split('\n').filter((line) => line !== '');
+  } catch (error: unknown) {
+    return isRecord(error) && error['code'] === NO_MATCH_EXIT_CODE ? [] : undefined;
   }
 }
 
