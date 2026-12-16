@@ -34,6 +34,8 @@ A third, `harnesses`, names where they go: see [Harness targeting](#harness-targ
 
 A fifth, `references`, names a dependency's bundled documentation to point at rather than artifacts to deploy; see [References](#references).
 
+A sixth, `tracked-guidance`, names files that git tracks, into which `sync` renders rulebooks for an agent that sees only the checkout; see [Tracked guidance](#tracked-guidance).
+
 ### Harness targeting
 
 `harnesses` declares which harnesses a run deploys into, in the same `use`/`drop` shape as a type block, with harness ids for entries:
@@ -119,6 +121,39 @@ A rulebook whose `delivery` names `ambient` alongside `hook` is reported by none
 
 A guidance hook is not a partial. A partial resolves by path, fixed at authoring time; a guidance hook resolves by binding, chosen per project or per machine. Guidance that every consumer of the library should get is a partial; guidance that one user or one project wants is a hook. See `content/_partials/README.md`.
 
+### Tracked guidance
+
+Every other delivery writes into a harness directory or a git-ignored guidance file, so an agent that sees only the repository checkout, such as a hosted coding agent, does not receive it. `tracked-guidance` names a Markdown file in the repository and the rulebooks that `sync` renders into it:
+
+```yaml
+tracked-guidance:
+  - path: AGENTS.md
+    rulebooks:
+      - shell-conventions
+      - writing-preferences
+```
+
+`sync` writes the rulebooks, in the order listed, into a region delimited by `<!-- codeassembly-tracked:start -->` and `<!-- codeassembly-tracked:end -->`, one `<!-- rulebook:<slug> -->` block each, with the rulebook's version when it declares one. It creates the file when it is absent, appends the region below text that the file already contains, and replaces the region on later runs, so text outside the region stays as written. The developer commits the file like any other.
+
+**Only the committed `.agents/codeassembly.yaml` declares it.** The key is rejected in `codeassembly.local.yaml` and in both home-domain files, so that every checkout renders the same file. A `path` is relative to the directory that contains `.agents/`, names a `.md` file inside the repository, and is not a machine-local ambient host (`CLAUDE.local.md`, `AGENTS.local.md`) or under `.claude/` or `.rovo/`. Each path is declared once.
+
+**Rulebooks render verbatim.** A rulebook named here resolves from the declared sources like any other, but it is not added to the deploy closure, and its `dependencies:` are not followed; a rulebook also declared under `rulebooks` still deploys by its own `delivery`. Only its guidance-hook declarations are removed. Links, invocation tokens, and template variables are not rewritten, because the file is read by any harness on any machine and no harness-specific value is correct there. A rulebook that needs a repository value reads it from a tracked file, such as `.agents/preferences.yaml`. The file does not depend on `--harness` or the `harnesses` declaration.
+
+**Text that does not work in the checkout fails the run**, dry run included, before any file is written:
+
+- a rulebook that declares `supported-harnesses`, which a file read by every harness cannot honor
+- a template variable (`{harness_home_dir}`, `{harness_guidance_file}`, `{harness_id}`) or an invocation token (`{skill:<slug>}` and its siblings) outside code
+- a relative link that, resolved against the tracked file's directory, leaves the repository, names a file that is absent or that git ignores, or has a `#fragment` that does not name exactly one heading in a Markdown file
+- a fragment-only link that does not name exactly one heading in the file as written
+- an absolute or `~/` link, which resolves on one machine only
+- a damaged region: an unmatched marker, or more than one region
+
+URLs pass, and links inside code are not checked. A declared file that git ignores is reported as a warning, since it defeats the purpose.
+
+**A file that is no longer declared loses its region.** `sync` finds the repository's Markdown files that contain the region with `git grep`, removes the region from each one that the declaration no longer names, and deletes a file that contains nothing else. Outside a git repository nothing is retracted.
+
+**`sync --check` keeps the file current in CI.** It runs the same gates as a dry run, writes nothing, and exits 1 when a gate fails or when a sync would change a tracked file, listing each one; it exits 0 when nothing is declared. A guidance upgrade that changes a rendered rulebook therefore fails the check until the developer runs `sync` and commits the result. `--check` does not apply with `--global`.
+
 ## Schema
 
 The package publishes a JSON Schema for the declaration, importable as `codeassembly/schemas/codeassembly.v1.json`. One schema validates every tier: `.agents/codeassembly.yaml`, `~/.agents/codeassembly.yaml`, and the `.local` override of each. The build derives it from the parser's own schema, so it describes what the parser accepts.
@@ -137,11 +172,12 @@ An editor that runs the YAML language server validates a declaration through a m
 
 `init` and `init --global` write the first form, naming the release that runs them. `init` does not create a `codeassembly.local.yaml`, so that file takes the modeline only when its author adds it.
 
-The parser enforces three rules that the schema does not express, so an editor accepts a declaration that `sync` still rejects:
+The parser enforces four rules that the schema does not express, so an editor accepts a declaration that `sync` still rejects:
 
 - `home-writer` is read only in the home domain, and a project-domain file that declares it is rejected.
 - A source declares either a `path`, with a `name`, or a `package`.
 - A `guidance-hooks` key is lowercase kebab-case and starts with a letter.
+- `tracked-guidance` is read only from the committed project file, and its paths follow the rules in [Tracked guidance](#tracked-guidance).
 
 The `v1` in the file name is the schema's major version. Adding an optional key keeps it. Removing, renaming, or re-typing a key bumps it, and so does widening a closed set of values, such as the harness ids.
 
@@ -394,7 +430,7 @@ The declaration resolves in two independent **domains**, each with its own base 
 1. **User-global**: `~/.agents/codeassembly.yaml`, created by `init --global` (declares `all` by default).
 2. **User-global-local**: `~/.agents/codeassembly.local.yaml`, for personal overrides that survive reinstalls.
 
-A higher tier adds to and overrides the tiers below it _within the same domain_: `use` adds an entry, `drop` removes one contributed by a broader tier in that domain, and `root: true` discards everything from broader tiers in that domain. Artifact keys never cross the domains: A project tier cannot `drop` a user-global rulebook, skill, subagent, or collection, and bare `sync` never writes the home directories (it refuses to run when invoked from the home directory, directing the caller to `sync --global`). `harnesses` is the one deliberate exception: Which harnesses a developer runs is a fact about the developer rather than about either domain's catalog, so it resolves across both tiers (see [Harness targeting](#harness-targeting)). Guidance-hook bindings do not cross either: `sync` resolves the project chain and `sync --global` the home chain, and neither sees the other. A project that deploys a hook-bearing skill therefore shadows the user's bound home copy with one bound only by the project's own chain. Guidance bound globally by the developer goes missing in that repository until the project binds it too. In both domains, ambient rulebooks are injected into the ambient region of a per-harness guidance file loaded by the harness at launch. In the repo domain the host is each targeted harness's machine-local project guidance file at the project root (`CLAUDE.local.md`, `AGENTS.local.md`), which `sync` creates when the project declares an ambient rulebook and appends its region to when the file already exists; because that host is gitignored, a multi-worktree checkout needs a sync per worktree (see [Keeping deployed guidance current](../README.md#keeping-deployed-guidance-current)). In the home domain the host is each targeted harness's guidance file (`~/.claude/CLAUDE.md`, `~/.rovo/AGENTS.md`), whose region's location comes from `install`'s rendered template while its content belongs to `sync --global`: `install` preserves the region across re-renders and ignores it for drift detection, while hand edits elsewhere in those files still count as drift. Run `install` once before the first `sync --global` so that the region exists to fill; a guidance file without the region is skipped with a warning. `sync --global` also retires a legacy `~/.agents/GLOBAL.md`, removing its sync-owned blocks and deleting the file unless it contains hand-written content; `install` and `uninstall` retire a legacy `~/.agents/AGENTS.md` the same way, removing a copy deployed by the CLI and keeping one that contains hand-written content. For per-machine ambient guidance that should stay out of source control, declare a machine-local source (see [Sources](#sources)) containing a personal rulebook with `delivery: ambient`. In both domains, the deployed Rovo Dev skills are indexed into `.rovo/prompts.yml` so that they appear in Rovo Dev's available-skills list; `sync` owns a single sentinel-delimited region in that file and leaves any hand-authored entries outside it untouched, in the home file as well as the project file.
+A higher tier adds to and overrides the tiers below it _within the same domain_: `use` adds an entry, `drop` removes one contributed by a broader tier in that domain, and `root: true` discards everything from broader tiers in that domain. Artifact keys never cross the domains: A project tier cannot `drop` a user-global rulebook, skill, subagent, or collection, and bare `sync` never writes the home directories (it refuses to run when invoked from the home directory, directing the caller to `sync --global`). `harnesses` is the one deliberate exception: Which harnesses a developer runs is a fact about the developer rather than about either domain's catalog, so it resolves across both tiers (see [Harness targeting](#harness-targeting)). Guidance-hook bindings do not cross either: `sync` resolves the project chain and `sync --global` the home chain, and neither sees the other. A project that deploys a hook-bearing skill therefore shadows the user's bound home copy with one bound only by the project's own chain. Guidance bound globally by the developer goes missing in that repository until the project binds it too. In both domains, ambient rulebooks are injected into the ambient region of a per-harness guidance file loaded by the harness at launch. In the repo domain the host is each targeted harness's machine-local project guidance file at the project root (`CLAUDE.local.md`, `AGENTS.local.md`), which `sync` creates when the project declares an ambient rulebook and appends its region to when the file already exists; because that host is gitignored, a multi-worktree checkout needs a sync per worktree (see [Keeping deployed guidance current](../README.md#keeping-deployed-guidance-current)), and guidance meant for an agent that sees only the checkout goes in [tracked guidance](#tracked-guidance) instead. In the home domain the host is each targeted harness's guidance file (`~/.claude/CLAUDE.md`, `~/.rovo/AGENTS.md`), whose region's location comes from `install`'s rendered template while its content belongs to `sync --global`: `install` preserves the region across re-renders and ignores it for drift detection, while hand edits elsewhere in those files still count as drift. Run `install` once before the first `sync --global` so that the region exists to fill; a guidance file without the region is skipped with a warning. `sync --global` also retires a legacy `~/.agents/GLOBAL.md`, removing its sync-owned blocks and deleting the file unless it contains hand-written content; `install` and `uninstall` retire a legacy `~/.agents/AGENTS.md` the same way, removing a copy deployed by the CLI and keeping one that contains hand-written content. For per-machine ambient guidance that should stay out of source control, declare a machine-local source (see [Sources](#sources)) containing a personal rulebook with `delivery: ambient`. In both domains, the deployed Rovo Dev skills are indexed into `.rovo/prompts.yml` so that they appear in Rovo Dev's available-skills list; `sync` owns a single sentinel-delimited region in that file and leaves any hand-authored entries outside it untouched, in the home file as well as the project file.
 
 When upgrading from a build in which `install` deployed the catalog, run `install` once before `sync --global`: The new `install` prunes the skills and the whole-file `prompts.yml` it previously planted, and `sync --global` then re-deploys the skills as sync-owned and rewrites `prompts.yml` as a merged region. Running `sync --global` first stops at a refuse-to-overwrite error on those still-`install`-owned skill files, and would merge its region beneath the stale whole-file `prompts.yml` entries until the next `install` prunes them.
 
