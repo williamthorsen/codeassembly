@@ -8,7 +8,9 @@ export interface TrackedCheckReport {
   readonly isStale: boolean;
 }
 
-/** Warns about each declared tracked target that git ignores, which an agent that sees only the checkout never reads. */
+/**
+ * Warns about each declared tracked target that git ignores, which an agent that sees only the checkout never reads.
+ */
 export function describeIgnoredTrackedTargets(plan: TrackedGuidancePlan): ReadonlyArray<ReportLine> {
   return plan.ignoredTargets.map((relativePath) => ({
     glyph: 'warning',

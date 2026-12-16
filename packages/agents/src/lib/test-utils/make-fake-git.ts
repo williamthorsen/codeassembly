@@ -9,7 +9,7 @@ export interface FakeGitAnswers {
   ancestor?: boolean | ((cwd: string) => boolean);
   /** The commit that `HEAD` is on. */
   headCommit?: string;
-  /** The files, relative to the working directory, whose content contains a needle; `undefined` outside a repository. */
+  /** The files, relative to the working directory, that contain a needle; `undefined` outside a repository. */
   filesContaining?: (needle: string) => string[] | undefined;
   /** The files that `HEAD` records, relative to the content root; giving any means `HEAD` is a commit. */
   headFiles?: Readonly<Record<string, Buffer | string>>;
