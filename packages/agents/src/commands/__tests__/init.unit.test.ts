@@ -82,6 +82,7 @@ describe(initCommand, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
       declaredIn: { rulebook: new Map(), skill: new Map(), subagent: new Map(), collection: new Map() },
     });
   });
@@ -175,6 +176,7 @@ describe(initGlobalCommand, () => {
       sources: [],
       references: [],
       guidanceHooks: new Map(),
+      trackedGuidance: [],
       declaredIn: {
         rulebook: new Map(),
         skill: new Map(),

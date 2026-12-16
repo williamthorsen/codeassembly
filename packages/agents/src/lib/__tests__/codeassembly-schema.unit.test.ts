@@ -25,8 +25,13 @@ describe(parseCodeAssemblyFile, () => {
   });
 
   it('treats an empty or comment-only file as nothing declared', () => {
-    expect(parseCodeAssemblyFile('')).toEqual({ root: false, sources: [], references: [] });
-    expect(parseCodeAssemblyFile('# just a comment\n')).toEqual({ root: false, sources: [], references: [] });
+    expect(parseCodeAssemblyFile('')).toEqual({ root: false, sources: [], references: [], 'tracked-guidance': [] });
+    expect(parseCodeAssemblyFile('# just a comment\n')).toEqual({
+      root: false,
+      sources: [],
+      references: [],
+      'tracked-guidance': [],
+    });
   });
 
   it('tolerates unknown keys on a structured entry', () => {
@@ -87,6 +92,45 @@ describe(parseCodeAssemblyFile, () => {
 
   it('throws on home-writer when the domain is unstated, so an unread key cannot pass unnoticed', () => {
     expect(() => parseCodeAssemblyFile('home-writer: /repos/live\n')).toThrow(/home-writer/);
+  });
+
+  describe('tracked-guidance', () => {
+    it('reads a target with its rulebooks, and defaults to an empty list', () => {
+      const declaration = parseCodeAssemblyFile('tracked-guidance:\n  - path: AGENTS.md\n    rulebooks: [shell]\n');
+
+      expect(declaration['tracked-guidance']).toEqual([{ path: 'AGENTS.md', rulebooks: ['shell'] }]);
+      expect(parseCodeAssemblyFile('')['tracked-guidance']).toEqual([]);
+    });
+
+    it.each([
+      ['/repo/AGENTS.md', /relative/],
+      ['~/AGENTS.md', /relative/],
+      ['../AGENTS.md', /inside the repository/],
+      ['AGENTS.txt', /Markdown/],
+      ['CLAUDE.local.md', /machine-local ambient host/],
+      ['.claude/rules.md', /\.claude\//],
+    ])('rejects the path %s', (target, message) => {
+      expect(() => parseCodeAssemblyFile(`tracked-guidance:\n  - path: ${target}\n    rulebooks: [shell]\n`)).toThrow(
+        message,
+      );
+    });
+
+    it('rejects an empty rulebook list and a path declared twice', () => {
+      expect(() => parseCodeAssemblyFile('tracked-guidance:\n  - path: AGENTS.md\n    rulebooks: []\n')).toThrow(
+        /rulebooks/,
+      );
+      expect(() =>
+        parseCodeAssemblyFile(
+          'tracked-guidance:\n  - path: AGENTS.md\n    rulebooks: [a]\n  - path: ./AGENTS.md\n    rulebooks: [b]\n',
+        ),
+      ).toThrow(/declared twice/);
+    });
+
+    it('throws on tracked-guidance in a home-domain file', () => {
+      expect(() =>
+        parseCodeAssemblyFile('tracked-guidance:\n  - path: AGENTS.md\n    rulebooks: [shell]\n', 'x.yaml', 'home'),
+      ).toThrow(/tracked-guidance.*committed \.agents\/codeassembly\.yaml/);
+    });
   });
 
   it('throws when the top level is a bare list instead of a mapping', () => {

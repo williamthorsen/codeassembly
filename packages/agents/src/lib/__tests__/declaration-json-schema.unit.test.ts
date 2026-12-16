@@ -83,6 +83,13 @@ describe(buildDeclarationSchema, () => {
     expect(validate(parseYaml(raw) ?? {}), JSON.stringify(validate.errors)).toBe(true);
   });
 
+  it('accepts a tracked-guidance target in a project file, as the parser does', () => {
+    const raw = 'tracked-guidance:\n  - path: AGENTS.md\n    rulebooks:\n      - shell\n';
+
+    expect(() => parseCodeAssemblyFile(raw, undefined, 'project')).not.toThrow();
+    expect(validate(parseYaml(raw)), JSON.stringify(validate.errors)).toBe(true);
+  });
+
   it.each(Object.entries(REJECTED_DECLARATIONS))('rejects %s, as the parser does', (_label, raw) => {
     expect(() => parseCodeAssemblyFile(raw)).toThrow();
     expect(validate(parseYaml(raw))).toBe(false);
