@@ -8,7 +8,9 @@ import { buildDeclarationSchemaUrl } from '../lib/declaration-json-schema.ts';
 import { readPackageVersion } from '../lib/package-version.ts';
 import type { InstallOptions } from '../lib/types.ts';
 
-export const PROJECT_DECLARATION_TEMPLATE = `# CodeAssembly project declaration. Opt into shared artifacts here, then run \`codeassembly sync\`.
+export const PROJECT_DECLARATION_TEMPLATE = `# CodeAssembly project declaration. \`codeassembly sync\` deploys the artifacts declared here into
+# this repository's harness directories.
+# Declare the artifacts below, then run \`codeassembly sync\`.
 #
 # harnesses.use pins the harnesses that this project targets, by id (claude, rovo). Omit this key and sync targets
 # whichever harnesses are installed for this user; an empty list targets none. Use drop to withdraw a harness
@@ -52,8 +54,13 @@ rulebooks:
 #   use: []
 `;
 
-export const GLOBAL_DECLARATION_TEMPLATE = `# CodeAssembly user-global declaration. Opt into shared artifacts for every project here, then run
-# \`codeassembly sync --global\`. Created once by \`init --global\`; the tool never overwrites it.
+export const GLOBAL_DECLARATION_TEMPLATE = `# CodeAssembly user-global declaration. \`codeassembly sync --global\` deploys the artifacts declared here into
+# this user's home harness directories (~/.claude, ~/.rovo), making them available in every project.
+# A repository's own .agents/codeassembly.yaml declares what \`codeassembly sync\` deploys into that repository.
+# Of the keys below, only \`harnesses\` applies also to projects.
+#
+# \`codeassembly init --global\` creates this file when it does not exist and never changes it afterward.
+# Declare the artifacts below, then run \`codeassembly sync --global\`.
 #
 # harnesses.use pins the harnesses targeted by every sync for this user, by id (claude, rovo). Omit this key and sync
 # targets whichever are installed here; an empty list targets none. A project may add to this set, and either
