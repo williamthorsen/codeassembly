@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.23.1",
+    "date": "2026-12-17",
+    "sections": [
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that the header written by `codeassembly init --global` into `~/.agents/codeassembly.yaml` implied that the file declares artifacts for every project's `sync`, by stating that `codeassembly sync --global` deploys them into `~/.claude` and `~/.rovo`, that only `harnesses` applies to projects, and that `init --global` never changes an existing file. (#2416)",
+            "hash": "ec9600a54939077a88a698c76ca1c6014c56444a",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "📚 Documentation",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Corrects the user-global tier entry in `packages/agents/docs/project-declaration.md`, which said that `init --global` declares `all` by default, to point to the Collections section, which names the collections that `init --global` seeds. (#2416)",
+            "hash": "ec9600a54939077a88a698c76ca1c6014c56444a",
+            "entry": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-16",
     "sections": [
