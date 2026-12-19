@@ -279,8 +279,8 @@ importers:
         specifier: workspace:*
         version: link:packages/agents
       codeassembly-guidance:
-        specifier: 0.15.0
-        version: 0.15.0
+        specifier: 0.16.0
+        version: 0.16.0
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -1930,8 +1930,8 @@ packages:
     resolution: {integrity: sha512-5uyZew3nYoDgyltqSI8OER6DuyecorYOSVDAXl9wQ9Y8Re/HaQ/5qP0HmTUOUQqmvtpB+mlsf1gG/FUS3U1gLQ==}
     engines: {node: '>=22'}
 
-  codeassembly-guidance@0.15.0:
-    resolution: {integrity: sha512-sIt2fI01iR/oUZKA/WVmL/wos8TzEOIVz/52aHa4noTZOYRkFL/EYnB8/yqgtloNp8kIkSZCr22fIr7EAqrayQ==}
+  codeassembly-guidance@0.16.0:
+    resolution: {integrity: sha512-ofApcuMGAlDKSonvNXuxEmAkHAhCu4y3+I88tMrZT+70Iwu6p8VKm9+/xQkaDhbMIS7W3HhH6NVQVxJfOsMFzg==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -4962,7 +4962,7 @@ snapshots:
       slice-ansi: 10.0.1
       string-width: 8.3.0
 
-  codeassembly-guidance@0.15.0: {}
+  codeassembly-guidance@0.16.0: {}
 
   comment-parser@1.4.11: {}
 
