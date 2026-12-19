@@ -8,7 +8,7 @@ codeassembly 0.20.0 deployed these with `sync --global` at 2026-11-02T10:26:38.5
 
 The superpowers@claude-plugins-official plugin 7.0.0, from obra/superpowers at `bb92a7774141` (MIT): systematic-debugging.
 
-Current sources: `SKILL.md` blob `fc32c8dde19d`, `docs/extraction-rules.md` blob `cdd8aafffa17`. The Rules column names the rules that each result was converted under; a result converted under older rules was rechecked against the current ones, as its gaps section states.
+Current sources: `SKILL.md` normalized id `b74617d89ec5`, `docs/extraction-rules.md` blob `cdd8aafffa17`. The Rules column names the rules that each result was converted under; a result converted under older rules was rechecked against the current ones, as its gaps section states.
 
 ## Converted
 

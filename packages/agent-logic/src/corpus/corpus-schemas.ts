@@ -4,7 +4,10 @@ const verdictSchema = z.enum(['pass', 'fail']);
 
 const blobSchema = z.string().regex(/^[0-9a-f]{40}$/);
 
-/** The `git hash-object` ids of the skill's `SKILL.md` and of `docs/extraction-rules.md`. */
+/**
+ * The `git hash-object` ids of the skill's `SKILL.md`, with each `codeassembly-agent-logic@<version>` specifier replaced
+ * by that placeholder, and of `docs/extraction-rules.md`.
+ */
 const sourceBlobsSchema = {
   skillBlob: blobSchema,
   rulesBlob: blobSchema,

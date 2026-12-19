@@ -36,7 +36,10 @@ export interface SourceFiles {
   rules: string;
 }
 
-/** The `git hash-object` ids of the sources. */
+/**
+ * The `git hash-object` ids of the sources. The skill's id is that of its text with each CLI version specifier replaced
+ * by a placeholder, so that an agent-logic release that changes only the specifier leaves it unchanged.
+ */
 export interface SourceBlobs {
   skillBlob: string;
   rulesBlob: string;
@@ -57,6 +60,11 @@ export interface Corpus {
   entries: CorpusEntry[];
 }
 
+/** A `codeassembly-agent-logic@<version>` specifier in the skill's commands. */
+const CLI_SPECIFIER_PATTERN = /codeassembly-agent-logic@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/g;
+
+const CLI_SPECIFIER_PLACEHOLDER = 'codeassembly-agent-logic@<version>';
+
 const CRITERION_LABELS: Record<Gap['criterion'], string> = {
   coverage: 'Coverage',
   fidelity: 'Fidelity',
@@ -75,7 +83,7 @@ const CRITERION_LABELS: Record<Gap['criterion'], string> = {
  */
 export function readCorpus(directory: string, sources: SourceFiles = SOURCE_FILES): Corpus {
   const run = runSchema.parse(readJson(path.join(directory, RECORDS_DIRECTORY, 'run.json')));
-  const current = { skillBlob: hashBlob(sources.skill), rulesBlob: hashBlob(sources.rules) };
+  const current = { skillBlob: hashSkill(sources.skill), rulesBlob: hashBlob(readFileSync(sources.rules)) };
   const names = readdirSync(directory)
     .filter((file) => file.endsWith('.md') && file !== SCORECARD_FILE)
     .map((file) => file.slice(0, -'.md'.length))
@@ -132,7 +140,7 @@ export function renderScorecard({ run, current, entries }: Corpus): string {
     `Run on ${run.date} with ${run.model}. Each prompt is the file that Claude Code loads for the skill.`,
     '',
     ...describeOrigins(run).flatMap((line) => [line, '']),
-    `Current sources: \`SKILL.md\` blob \`${shortenId(current.skillBlob)}\`, \`docs/extraction-rules.md\` blob \`${shortenId(current.rulesBlob)}\`. The Rules column names the rules that each result was converted under; a result converted under older rules was rechecked against the current ones, as its gaps section states.`,
+    `Current sources: \`SKILL.md\` normalized id \`${shortenId(current.skillBlob)}\`, \`docs/extraction-rules.md\` blob \`${shortenId(current.rulesBlob)}\`. The Rules column names the rules that each result was converted under; a result converted under older rules was rechecked against the current ones, as its gaps section states.`,
     '',
     '## Converted',
     '',
@@ -209,10 +217,15 @@ function formatPercent(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
-/** Returns the id that `git hash-object` gives the file. */
-function hashBlob(file: string): string {
-  const content = readFileSync(file);
+/** Returns the id that `git hash-object` gives the content. */
+function hashBlob(content: Buffer): string {
   return createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex');
+}
+
+/** Returns the `git hash-object` id of the skill's text with each CLI version specifier replaced by a placeholder. */
+function hashSkill(file: string): string {
+  const text = readFileSync(file, 'utf8').replaceAll(CLI_SPECIFIER_PATTERN, () => CLI_SPECIFIER_PLACEHOLDER);
+  return hashBlob(Buffer.from(text, 'utf8'));
 }
 
 /** Reads one prompt's files, and checks that its review agrees with its output and with itself. */
@@ -237,7 +250,9 @@ function readEntry(directory: string, name: string, current: SourceBlobs): Corpu
   }
   const checked = review.recheck ?? review;
   if (checked.skillBlob !== current.skillBlob || checked.rulesBlob !== current.rulesBlob) {
-    throw new Error(`${name}: the result was neither converted nor rechecked under the current SKILL.md and rules`);
+    throw new Error(
+      `${name}: the result was neither converted nor rechecked under the current SKILL.md and rules (skillBlob ${current.skillBlob}, rulesBlob ${current.rulesBlob})`,
+    );
   }
   return { name, prompt, output, review };
 }
