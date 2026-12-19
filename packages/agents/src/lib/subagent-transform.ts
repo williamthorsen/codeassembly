@@ -43,8 +43,8 @@ export interface SubagentRenderContext extends TemplateVariables {
 
 /**
  * Renders a subagent's harness-specific deployed body from its include-expanded source: resolves guidance-hook
- * declarations, compiles any `rulebooks:` injection into `skills:`, merges the harness overlay frontmatter, rewrites
- * `{tool:NAME}` placeholders, rewrites relative Markdown links, then expands template variables.
+ * declarations, fills delegate slots, compiles any `rulebooks:` injection into `skills:`, merges the harness overlay
+ * frontmatter, rewrites `{tool:NAME}` placeholders, rewrites relative Markdown links, then expands template variables.
  *
  * The injection precedes the overlay merge, so that the overlay takes precedence in the deployed frontmatter and its
  * line-based replacement runs over the re-serialized text rather than being undone by it. Pure string in,

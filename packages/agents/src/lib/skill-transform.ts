@@ -166,10 +166,10 @@ async function collectEntries(
 }
 
 /**
- * Applies the skill `.md` transform chain: include expansion, guidance-hook fill, tool-name rewrite, invocation-token
- * rewrite, link rewrite, template expansion. Invocation tokens are rewritten after tool names (their relative order is
- * immaterial, because the two grammars are disjoint) and before link rewriting (a rendered `/slug` is not a Markdown
- * link, so path rewriting leaves it untouched).
+ * Applies the skill `.md` transform chain: include expansion, guidance-hook fill, delegate-slot fill, tool-name
+ * rewrite, invocation-token rewrite, link rewrite, template expansion. Invocation tokens are rewritten after tool
+ * names (their relative order is immaterial, because the two grammars are disjoint) and before link rewriting (a
+ * rendered `/slug` is not a Markdown link, so path rewriting leaves it untouched).
  *
  * Hooks resolve after includes expand, which makes a hook declared in a partial a declaration by every body
  * that inlines it. The fill inserts a bound body that is already rendered, and the rewrites below leave it alone: Its
