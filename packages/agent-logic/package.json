@@ -89,8 +89,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -104,7 +104,7 @@
     "@williamthorsen/toolbelt.llm": "0.6.1",
     "@williamthorsen/tour-react": "0.3.0",
     "eslint": "catalog:",
-    "eslint-plugin-jest-dom": "5.12.1",
+    "eslint-plugin-jest-dom": "5.12.3",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-testing-library": "7.16.3",

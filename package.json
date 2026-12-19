@@ -44,19 +44,19 @@
     "dotenv": "18.0.10",
     "eslint": "catalog:",
     "eslint-plugin-pnpm": "1.9.1",
-    "glob": "15.0.5",
+    "glob": "15.0.8",
     "lefthook": "2.3.3",
     "prettier": "catalog:",
     "readyup": "catalog:",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
-    "v11y-check": "1.0.6",
+    "v11y-check": "1.0.7",
     "vite": "catalog:",
     "vitest": "catalog:",
     "yaml": "catalog:"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24"
   }
