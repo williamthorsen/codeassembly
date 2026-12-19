@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.24.0 — 2026-12-19
+
+### 🎉 Features
+
+- Adds the delegate-slot directive `<!-- delegate-slot: <name> [<platform>, ...] -->` and a skill's `delegate:` field, which names a `slot` and a `platform`, and renders each slot into one line per platform that names the delegate deployed to the same harness or tells the agent to stop when none is deployed, under content format 4. (#2420)
+- Makes `validate` report delegate-slot defects across all of a root's skills and subagents, such as a delegate whose slot isn't declared by any skill or subagent body, a delegate platform outside its slot's set, or two delegates for one slot and platform, and makes `sync` fail before writing when the deployed set contains a conflicting or out-of-set delegate. (#2420)
+
+### 🧪 Tests
+
+- Moves the `resolveDeclaration` sources tests from `codeassembly-manifest.unit.test.ts` to a new `codeassembly-manifest.sources.unit.test.ts`, which brings the original file within the `max-lines` limit that `nmr lint:check` enforces. (#2418)
+
 ## 0.23.1 — 2026-12-17
 
 ### 🐛 Bug fixes

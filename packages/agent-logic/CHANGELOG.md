@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.1 — 2026-12-19
+
+### ⚙️ Tooling
+
+- Stops a guidance upgrade that changes only the CLI version in `convert-agent-prompt` from failing the agent-logic scorecard test, by hashing the skill with each `codeassembly-agent-logic@<version>` specifier replaced by a placeholder. (#2424)
+- Adds the current `skillBlob` and `rulesBlob` ids to the error that `pnpm run score-corpus` reports for a result that was neither converted nor rechecked under the current sources. (#2424)
+
+### 📦 Dependencies
+
+- Upgrade codeassembly-guidance to 0.16.0 (#2423)
+
+  Upgrades the root `codeassembly-guidance` pin from 0.15.0 to 0.16.0 and rechecks the agent-logic corpus against the 0.16.0 `convert-agent-prompt` skill. The new skill changes only the package version that its commands run, now 0.30.0, so every corpus verdict and gap stays as recorded.
+
 ## 0.30.0 — 2026-12-15
 
 ### 🎉 Features
