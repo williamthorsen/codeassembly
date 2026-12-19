@@ -101,20 +101,22 @@ function findConflictDefects(
   for (const harnessId of harnessIds) {
     const byKey = new Map<string, Array<DelegateEntry>>();
     for (const entry of delegates) {
-      if (artifactTargetsHarness(entry, harnessId)) {
-        const key = `${entry.delegate.slot}\u0000${entry.delegate.platform}`;
-        byKey.set(key, [...(byKey.get(key) ?? []), entry]);
+      if (!artifactTargetsHarness(entry, harnessId)) {
+        continue;
       }
+
+      const key = `${entry.delegate.slot}\0${entry.delegate.platform}`;
+      byKey.set(key, [...(byKey.get(key) ?? []), entry]);
     }
     for (const [key, entries] of byKey) {
       if (entries.length < 2) {
         continue;
       }
-      const slugs = entries.map((entry) => entry.slug).sort();
-      const id = `${key}\u0000${slugs.join(',')}`;
+      const slugs = entries.map((entry) => entry.slug).toSorted();
+      const id = `${key}\0${slugs.join(',')}`;
       const known = conflicts.get(id);
       if (known === undefined) {
-        const [first] = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
+        const [first] = entries.toSorted((a, b) => a.slug.localeCompare(b.slug));
         conflicts.set(id, { file: first?.file ?? '.', slugs, harnesses: [harnessId] });
       } else {
         known.harnesses.push(harnessId);
@@ -122,8 +124,8 @@ function findConflictDefects(
     }
   }
 
-  return [...conflicts.entries()].map(([id, { file, slugs, harnesses }]): ContentDefect => {
-    const [slot, platform] = id.split('\u0000');
+  return [...conflicts].map(([id, { file, slugs, harnesses }]): ContentDefect => {
+    const [slot, platform] = id.split('\0', 2);
     return {
       file,
       kind: 'collision',

@@ -9,9 +9,9 @@ import { ARTIFACT_TYPES, artifactFrontmatterPath, type ArtifactType } from './ar
 import type { ContentDefect } from './content-defects.ts';
 import type { ContentRootRef } from './content-root-manifest.ts';
 import { createSourceResolver, type SourceResolver } from './content-sources.ts';
+import { buildHarnessDelegateCatalog } from './delegate-slots.ts';
 import { type DirectArtifacts, type ResolvedClosure, resolveSeedClosures } from './dependency-resolver.ts';
 import { listVisibleMarkdownFiles } from './fs-helpers.ts';
-import { buildHarnessDelegateCatalog } from './delegate-slots.ts';
 import { buildGuidanceHookFills } from './guidance-hook-fills.ts';
 import type { GuidanceHookFills } from './guidance-hooks.ts';
 import {

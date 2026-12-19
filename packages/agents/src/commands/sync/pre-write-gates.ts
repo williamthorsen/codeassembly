@@ -7,13 +7,13 @@ import { ARTIFACT_TYPE_VALUES, artifactFrontmatterPath, type ArtifactType } from
 import type { ResolvedDeclaration } from '../../lib/codeassembly-manifest.ts';
 import type { ContentDefect } from '../../lib/content-defects.ts';
 import { describeSearchedLocations, type SourceResolver } from '../../lib/content-sources.ts';
-import type { DirectArtifacts } from '../../lib/dependency-resolver.ts';
 import {
   type DelegateEntry,
   findDelegateDefects,
   readSlotBody,
   type SlotBody,
 } from '../../lib/delegate-slot-defects.ts';
+import type { DirectArtifacts } from '../../lib/dependency-resolver.ts';
 import { findCrossNamespaceCollisions, findSkillNameCollisions } from '../../lib/deploy-collisions.ts';
 import { listGuidanceHooks } from '../../lib/guidance-hooks.ts';
 import { artifactTargetsHarness } from '../../lib/harness.ts';

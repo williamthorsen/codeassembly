@@ -54,7 +54,7 @@ export function readDelegateDeclaration(content: string, sourceLabel?: string): 
     return undefined;
   }
   const where = sourceLabel === undefined ? '' : ` in ${sourceLabel}`;
-  const keys = isRecord(value) ? Object.keys(value).sort() : [];
+  const keys = isRecord(value) ? Object.keys(value).toSorted() : [];
   const slot = isRecord(value) ? value['slot'] : undefined;
   const platform = isRecord(value) ? value['platform'] : undefined;
   if (

@@ -63,8 +63,8 @@ export async function resolveDeclaredSkill(slug: string, resolver: SourceResolve
     srcDir,
     contentRoot,
     source: resolved.source,
-    ...(targetHarnesses === undefined ? {} : { targetHarnesses }),
-    ...(delegate === undefined ? {} : { delegate }),
+    ...(targetHarnesses !== undefined && { targetHarnesses }),
+    ...(delegate !== undefined && { delegate }),
   };
 }
 

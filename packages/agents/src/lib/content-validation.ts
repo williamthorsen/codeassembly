@@ -9,8 +9,8 @@ import { readDispositionClaims } from './collection-dispositions.ts';
 import { type ContentDefect, foldHarnessDefects, type HarnessDefect } from './content-defects.ts';
 import {
   CONTENT_MANIFEST_FILENAME,
-  DELEGATE_SLOT_CONTENT_FORMAT,
   type ContentFormatProblem,
+  DELEGATE_SLOT_CONTENT_FORMAT,
   describeSupportedFormats,
   findContentFormatProblem,
   OPTIONAL_TOKEN_CONTENT_FORMAT,

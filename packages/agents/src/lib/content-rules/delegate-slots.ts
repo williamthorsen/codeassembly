@@ -23,7 +23,9 @@ export async function findDelegateSlotDefects(
   const delegates: Array<DelegateEntry> = [];
   const bodies: Array<SlotBody> = [];
 
-  for (const slug of catalog.skill ?? []) {
+  const skillSlugs = catalog.skill ?? [];
+  const subagentSlugs = catalog.subagent ?? [];
+  for (const slug of skillSlugs) {
     const file = artifactFrontmatterPath('skill', slug);
     const entry = await readDelegateEntry(root, file, slug);
     if (entry !== undefined) {
@@ -34,7 +36,7 @@ export async function findDelegateSlotDefects(
       bodies.push(body);
     }
   }
-  for (const slug of catalog.subagent ?? []) {
+  for (const slug of subagentSlugs) {
     const body = await readSlotBody(artifactFrontmatterPath('subagent', slug), root);
     if (body !== undefined) {
       bodies.push(body);

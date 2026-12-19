@@ -102,7 +102,7 @@ export function buildDelegateCatalog(
       if (slugs.length === 1 && only !== undefined) {
         served.set(platform, only);
       } else {
-        conflicts.push({ slot, platform, slugs: [...slugs].sort() });
+        conflicts.push({ slot, platform, slugs: slugs.toSorted() });
       }
     }
     catalog.set(slot, served);
@@ -122,11 +122,13 @@ export function buildHarnessDelegateCatalog(
   }>,
   harnessId: HarnessId,
 ): DelegateCatalog {
-  return buildDelegateCatalog(
-    skills.flatMap(({ slug, delegate, ...skill }) =>
-      delegate !== undefined && artifactTargetsHarness(skill, harnessId) ? [{ slug, delegate }] : [],
-    ),
-  ).catalog;
+  const delegates: Array<{ readonly slug: string; readonly delegate: DelegateDeclaration }> = [];
+  for (const skill of skills) {
+    if (skill.delegate !== undefined && artifactTargetsHarness(skill, harnessId)) {
+      delegates.push({ slug: skill.slug, delegate: skill.delegate });
+    }
+  }
+  return buildDelegateCatalog(delegates).catalog;
 }
 
 /**
@@ -280,7 +282,8 @@ function renderSlot(
   skillSigil: string,
   sourceLabel: string,
 ): string {
-  for (const [platform, slug] of served ?? []) {
+  const delegates = served ?? new Map<string, string>();
+  for (const [platform, slug] of delegates) {
     if (!declaration.platforms.includes(platform)) {
       throw new DelegateSlotError(
         `Delegate serves a platform outside its slot's set: ${sourceLabel}:${declaration.lineNumber} ` +

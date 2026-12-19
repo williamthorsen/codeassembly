@@ -4,9 +4,9 @@ import { ARTIFACT_TYPES, type ArtifactType } from '../../lib/artifact-types.ts';
 import { type ResolvedDeclaration, resolveDeclaration } from '../../lib/codeassembly-manifest.ts';
 import { findShadowedSources, type SourceResolver } from '../../lib/content-sources.ts';
 import { listDeclaredGuidanceHooks } from '../../lib/declared-guidance-hooks.ts';
-import { buildHarnessDelegateCatalog } from '../../lib/delegate-slots.ts';
 import { resolveDeclaredReferences } from '../../lib/declared-references.ts';
 import type { DeclaredSource } from '../../lib/declared-sources.ts';
+import { buildHarnessDelegateCatalog } from '../../lib/delegate-slots.ts';
 import type { AgentsGit } from '../../lib/git.ts';
 import { buildGuidanceHookFills } from '../../lib/guidance-hook-fills.ts';
 import { buildRulebookInvocationCatalog } from '../../lib/invocation-tokens.ts';
@@ -34,8 +34,8 @@ import {
   collectOwnedTargets,
   createDefectCollector,
   findCrossNamespaceCollisionDefects,
-  findDelegateSlotGateDefects,
   findDamagedAmbientHostDefects,
+  findDelegateSlotGateDefects,
   findForeignOwnedTargetDefects,
 } from './pre-write-gates.ts';
 import {
