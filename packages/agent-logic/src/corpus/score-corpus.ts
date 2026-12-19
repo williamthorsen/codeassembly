@@ -224,7 +224,7 @@ function hashBlob(content: Buffer): string {
 
 /** Returns the `git hash-object` id of the skill's text with each CLI version specifier replaced by a placeholder. */
 function hashSkill(file: string): string {
-  const text = readFileSync(file, 'utf8').replaceAll(CLI_SPECIFIER_PATTERN, CLI_SPECIFIER_PLACEHOLDER);
+  const text = readFileSync(file, 'utf8').replaceAll(CLI_SPECIFIER_PATTERN, () => CLI_SPECIFIER_PLACEHOLDER);
   return hashBlob(Buffer.from(text, 'utf8'));
 }
 

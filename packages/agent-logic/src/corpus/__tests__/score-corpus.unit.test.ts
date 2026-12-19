@@ -321,7 +321,7 @@ describe(readCorpus, () => {
     'accepts a skill that differs from the recorded one only in its CLI version, %s',
     (version) => {
       const skill = writeSkillVariant(directory, (text) =>
-        text.replace('codeassembly-agent-logic@1.2.3', `codeassembly-agent-logic@${version}`),
+        text.replace('codeassembly-agent-logic@1.2.3', () => `codeassembly-agent-logic@${version}`),
       );
 
       const { current } = readCorpus(directory, { ...SOURCES, skill });
@@ -334,7 +334,7 @@ describe(readCorpus, () => {
     const skill = writeSkillVariant(directory, (text) => text.replace('Convert the prompt.', 'Convert the file.'));
 
     expect(() => readCorpus(directory, { ...SOURCES, skill })).toThrow(
-      new RegExp(String.raw`neither converted nor rechecked.*skillBlob [0-9a-f]{40}, rulesBlob ${RULES_BLOB}`),
+      new RegExp(`neither converted nor rechecked.*skillBlob [0-9a-f]{40}, rulesBlob ${RULES_BLOB}`),
     );
   });
 });
