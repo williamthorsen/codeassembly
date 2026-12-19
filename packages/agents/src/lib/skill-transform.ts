@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { expandIncludes } from './directive-expander.ts';
 import { isTestDirectory } from './fs-helpers.ts';
+import { type DelegateCatalog, fillDelegateSlots } from './delegate-slots.ts';
 import { assertFilledAnchorsResolve, fillGuidanceHooks, type GuidanceHookFills } from './guidance-hooks.ts';
 import { rewriteInvocationTokens, type RulebookInvocationCatalog } from './invocation-tokens.ts';
 import {
@@ -32,6 +33,11 @@ export interface SkillDeployContext extends TemplateVariables {
    * output does not depend on any one declaration, so a token there is rejected rather than rendered.
    */
   readonly rulebooks?: RulebookInvocationCatalog | undefined;
+  /**
+   * The deployed delegates that a delegate slot may render. Absent for the support-entry route, whose output does not
+   * depend on any one declaration, so a slot there is rejected rather than rendered.
+   */
+  readonly delegates?: DelegateCatalog | undefined;
 }
 
 /**
@@ -95,8 +101,9 @@ export async function renderSkillDirectory(
  * here. A support entry is reached by a link rather than inlined, and the hook mechanism exists so that guidance is
  * inlined rather than linked. Its rulebook catalog is dropped for a different reason: A source's support entries
  * deliver to every consumer of the source, whichever rulebooks that consumer declares, so a `{rulebook:<slug>}` token
- * in one could name a rulebook that the consumer does not deploy. Dropping both here rather than at each call site
- * keeps every route agreeing on what a support entry is.
+ * in one could name a rulebook that the consumer does not deploy. Its delegate catalog is dropped for the same reason,
+ * so a delegate slot in a support entry is rejected. Dropping all three here rather than at each call site keeps every
+ * route agreeing on what a support entry is.
  *
  * `destName` is the entry's deployed name, which anchors link rewriting: the directory that contains a directory
  * entry's files, and the file's own name for a Markdown file entry.
@@ -107,7 +114,12 @@ export async function renderSupportEntry(
   contentRoot: string,
   context: SkillDeployContext,
 ): Promise<RenderedSupportEntry> {
-  const unbound: SkillDeployContext = { ...context, guidanceHookFills: undefined, rulebooks: undefined };
+  const unbound: SkillDeployContext = {
+    ...context,
+    delegates: undefined,
+    guidanceHookFills: undefined,
+    rulebooks: undefined,
+  };
   if ((await stat(srcPath)).isDirectory()) {
     return { kind: 'directory', entries: await renderSkillDirectory(srcPath, destName, contentRoot, unbound) };
   }
@@ -180,7 +192,8 @@ async function renderMarkdown(
   const contextLabel = path.relative(contentRoot, srcPath).split(path.sep).join('/');
   const filled = fillGuidanceHooks(await expandIncludes(srcPath, contentRoot), context.guidanceHookFills, contextLabel);
   assertFilledAnchorsResolve(filled, contextLabel);
-  const toolRewritten = rewriteToolNames(filled.content, harnessId, contextLabel);
+  const slotted = fillDelegateSlots(filled.content, context.delegates, skillSigil, contextLabel);
+  const toolRewritten = rewriteToolNames(slotted, harnessId, contextLabel);
   const invocationRewritten = rewriteInvocationTokens(
     toolRewritten,
     { skillSigil, subagentSigil },

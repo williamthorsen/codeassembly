@@ -1,4 +1,6 @@
 import { FENCE_REGEX } from './guidance-hooks.ts';
+import { artifactTargetsHarness } from './harness.ts';
+import type { HarnessId } from './types.ts';
 
 /**
  * Recognition and filling of the `<!-- delegate-slot: <name> [<platform>, ...] -->` directive, the named slot that an
@@ -106,6 +108,25 @@ export function buildDelegateCatalog(
     catalog.set(slot, served);
   }
   return { catalog, conflicts };
+}
+
+/**
+ * Builds one harness's catalog from the skills that deploy there, leaving out a skill that excludes the harness and
+ * each slot and platform that more than one deployed delegate serves.
+ */
+export function buildHarnessDelegateCatalog(
+  skills: ReadonlyArray<{
+    readonly slug: string;
+    readonly delegate?: DelegateDeclaration;
+    readonly targetHarnesses?: ReadonlyArray<HarnessId>;
+  }>,
+  harnessId: HarnessId,
+): DelegateCatalog {
+  return buildDelegateCatalog(
+    skills.flatMap(({ slug, delegate, ...skill }) =>
+      delegate !== undefined && artifactTargetsHarness(skill, harnessId) ? [{ slug, delegate }] : [],
+    ),
+  ).catalog;
 }
 
 /**

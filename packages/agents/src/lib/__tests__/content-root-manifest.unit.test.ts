@@ -70,7 +70,7 @@ describe(describeSupportedFormats, () => {
   // The sentence that this renders is the whole remedy given to a refused producer, so the noun agrees with the count
   // and the last element joins with "and" rather than a comma.
   it('names the supported formats as a reader says them', () => {
-    expect(describeSupportedFormats()).toBe('content formats 1, 2, and 3');
+    expect(describeSupportedFormats()).toBe('content formats 1, 2, 3, and 4');
   });
 });
 
@@ -98,9 +98,9 @@ describe(findContentFormatProblem, () => {
   });
 
   it('classifies a format outside the supported set as unsupported', async () => {
-    const root = await makeRoot(baseDir, 'ahead', 'format: 4\n');
+    const root = await makeRoot(baseDir, 'ahead', 'format: 5\n');
 
-    expect(await findContentFormatProblem(root)).toEqual({ kind: 'unsupported', detail: expect.stringContaining('4') });
+    expect(await findContentFormatProblem(root)).toEqual({ kind: 'unsupported', detail: expect.stringContaining('5') });
   });
 
   it('classifies an unreadable manifest as malformed, naming the file', async () => {
@@ -139,20 +139,20 @@ describe(assertSupportedContentFormats, () => {
   });
 
   it('names every unsupported root, its declared format, and the supported formats', async () => {
-    const first = await makeRoot(baseDir, 'first', 'format: 4\n');
-    const second = await makeRoot(baseDir, 'second', 'format: 5\n');
+    const first = await makeRoot(baseDir, 'first', 'format: 5\n');
+    const second = await makeRoot(baseDir, 'second', 'format: 6\n');
 
     const failure = assertSupportedContentFormats([
       { name: 'org-guidance', dir: first },
       { name: 'personal', dir: second },
     ]);
 
-    await expect(failure).rejects.toThrow(/org-guidance.*4.*personal.*5/s);
-    await expect(failure).rejects.toThrow(/supports content formats 1, 2, and 3/);
+    await expect(failure).rejects.toThrow(/org-guidance.*5.*personal.*6/s);
+    await expect(failure).rejects.toThrow(/supports content formats 1, 2, 3, and 4/);
   });
 
   it('attributes a root by its name and its directory', async () => {
-    const root = await makeRoot(baseDir, 'library', 'format: 4\n');
+    const root = await makeRoot(baseDir, 'library', 'format: 5\n');
 
     await expect(assertSupportedContentFormats([{ name: 'codeassembly', dir: root }])).rejects.toThrow(
       `"codeassembly" (${root})`,
@@ -163,7 +163,7 @@ describe(assertSupportedContentFormats, () => {
   // rather than folding it into the version mismatch that a reader would then be told to fix by upgrading.
   it('raises a malformed manifest separately from an unsupported format', async () => {
     const malformed = await makeRoot(baseDir, 'malformed', 'format: [1\n');
-    const unsupported = await makeRoot(baseDir, 'unsupported', 'format: 4\n');
+    const unsupported = await makeRoot(baseDir, 'unsupported', 'format: 5\n');
 
     await expect(
       assertSupportedContentFormats([

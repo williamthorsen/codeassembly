@@ -25,10 +25,16 @@ export const OPTIONAL_TOKEN_CONTENT_FORMAT = 2;
 export const UNCLAIMED_MEMBERS_CONTENT_FORMAT = 3;
 
 /**
+ * The format that first supports the delegate-slot directive. A tool implementing only a lower contract does not
+ * recognize the directive and deploys it as a stray comment.
+ */
+export const DELEGATE_SLOT_CONTENT_FORMAT = 4;
+
+/**
  * The content formats that this tool can deploy. A root declaring anything else is refused, because it was authored
  * against a contract that this tool does not implement.
  */
-export const SUPPORTED_CONTENT_FORMATS: ReadonlyArray<number> = [1, 2, 3];
+export const SUPPORTED_CONTENT_FORMATS: ReadonlyArray<number> = [1, 2, 3, 4];
 
 /**
  * The format that a root without a manifest is treated as declaring: the contract that predates the manifest itself.

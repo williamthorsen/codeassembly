@@ -277,7 +277,7 @@ describe(validateContentRoot, () => {
 
   // The root also contains a defect that the later stages would report, so a second entry would mean they ran anyway.
   it('reports an unsupported content format on its own, naming the declared and supported formats', async () => {
-    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 4\n');
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 5\n');
     await writeCollection(root, 'starter', { skills: ['no-such-skill'] });
 
     const defects = await validateContentRoot(root, ALL_HARNESS_IDS);
@@ -286,7 +286,7 @@ describe(validateContentRoot, () => {
       {
         file: '.',
         kind: 'root',
-        detail: 'Content root declares content format 4; this codeassembly supports content formats 1, 2, and 3.',
+        detail: 'Content root declares content format 5; this codeassembly supports content formats 1, 2, 3, and 4.',
       },
     ]);
   });

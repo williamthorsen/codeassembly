@@ -1,3 +1,4 @@
+import { type DelegateCatalog, fillDelegateSlots } from './delegate-slots.ts';
 import { mergeFrontmatter } from './frontmatter-merger.ts';
 import { assertFilledAnchorsResolve, fillGuidanceHooks, type GuidanceHookFills } from './guidance-hooks.ts';
 import { rewriteInvocationTokens, type RulebookInvocationCatalog } from './invocation-tokens.ts';
@@ -36,6 +37,8 @@ export interface SubagentRenderContext extends TemplateVariables {
    * output.
    */
   readonly guidanceHookFills?: GuidanceHookFills | undefined;
+  /** The deployed delegates that a delegate slot in the subagent's body may render. */
+  readonly delegates?: DelegateCatalog | undefined;
 }
 
 /**
@@ -61,7 +64,8 @@ export function renderSubagentForHarness(expandedSource: string, context: Subage
   const { overlayYaml, harnessId, fileRelPath, sourceLabel, anchor, skillSigil, subagentSigil, rulebooks } = context;
   const filled = fillGuidanceHooks(expandedSource, context.guidanceHookFills, sourceLabel);
   assertFilledAnchorsResolve(filled, sourceLabel);
-  const injected = injectDeclaredRulebooks(filled.content, rulebooks, sourceLabel);
+  const slotted = fillDelegateSlots(filled.content, context.delegates, skillSigil, sourceLabel);
+  const injected = injectDeclaredRulebooks(slotted, rulebooks, sourceLabel);
   const merged = mergeFrontmatter(injected, overlayYaml);
   const rewrittenTools = rewriteToolNames(merged, harnessId, sourceLabel);
   const rewrittenInvocations = rewriteInvocationTokens(

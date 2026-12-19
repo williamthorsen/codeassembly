@@ -4,6 +4,7 @@ import { ARTIFACT_TYPES, type ArtifactType } from '../../lib/artifact-types.ts';
 import { type ResolvedDeclaration, resolveDeclaration } from '../../lib/codeassembly-manifest.ts';
 import { findShadowedSources, type SourceResolver } from '../../lib/content-sources.ts';
 import { listDeclaredGuidanceHooks } from '../../lib/declared-guidance-hooks.ts';
+import { buildHarnessDelegateCatalog } from '../../lib/delegate-slots.ts';
 import { resolveDeclaredReferences } from '../../lib/declared-references.ts';
 import type { DeclaredSource } from '../../lib/declared-sources.ts';
 import type { AgentsGit } from '../../lib/git.ts';
@@ -170,6 +171,7 @@ export async function resolveDomain(
       domain.baseDir,
       buildRulebookInvocationCatalog(resolved, harnessId),
       fillsByHarness.get(harnessId),
+      buildHarnessDelegateCatalog(resolvedSkills, harnessId),
     ),
   );
 
@@ -182,6 +184,7 @@ export async function resolveDomain(
       domain.baseDir,
       buildRulebookInvocationCatalog(resolved, harnessId),
       fillsByHarness.get(harnessId),
+      buildHarnessDelegateCatalog(resolvedSkills, harnessId),
     ),
   );
 
