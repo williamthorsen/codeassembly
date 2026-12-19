@@ -6,6 +6,8 @@ import { parse as parseYaml } from 'yaml';
 import { makeArtifactMarker } from './artifact-marker.ts';
 import { artifactFrontmatterPath } from './artifact-types.ts';
 import { describeSearchedLocations, type SourceResolver } from './content-sources.ts';
+import type { DelegateDeclaration } from './delegate-slots.ts';
+import { readDelegateDeclaration } from './dependency-frontmatter.ts';
 import { parseFrontmatter } from './frontmatter-merger.ts';
 import { ALL_HARNESS_IDS, isHarnessId, SUPPORTED_HARNESSES_KEY } from './harness.ts';
 import { writeRenderedTree } from './rendered-tree.ts';
@@ -33,6 +35,7 @@ export interface ResolvedSkill {
   readonly contentRoot: string;
   readonly source: string;
   readonly targetHarnesses?: ReadonlyArray<HarnessId>;
+  readonly delegate?: DelegateDeclaration;
 }
 
 /**
@@ -54,8 +57,15 @@ export async function resolveDeclaredSkill(slug: string, resolver: SourceResolve
   const content = await readFile(path.join(srcDir, 'SKILL.md'), 'utf8');
 
   const targetHarnesses = readTargetHarnesses(content, slug);
-  const base = { slug, srcDir, contentRoot, source: resolved.source };
-  return targetHarnesses === undefined ? base : { ...base, targetHarnesses };
+  const delegate = readDelegateDeclaration(content, `skill ${slug}`);
+  return {
+    slug,
+    srcDir,
+    contentRoot,
+    source: resolved.source,
+    ...(targetHarnesses !== undefined && { targetHarnesses }),
+    ...(delegate !== undefined && { delegate }),
+  };
 }
 
 /**

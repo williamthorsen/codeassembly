@@ -9,6 +9,7 @@ import { ARTIFACT_TYPES, artifactFrontmatterPath, type ArtifactType } from './ar
 import type { ContentDefect } from './content-defects.ts';
 import type { ContentRootRef } from './content-root-manifest.ts';
 import { createSourceResolver, type SourceResolver } from './content-sources.ts';
+import { buildHarnessDelegateCatalog } from './delegate-slots.ts';
 import { type DirectArtifacts, type ResolvedClosure, resolveSeedClosures } from './dependency-resolver.ts';
 import { listVisibleMarkdownFiles } from './fs-helpers.ts';
 import { buildGuidanceHookFills } from './guidance-hook-fills.ts';
@@ -153,16 +154,20 @@ export async function renderResolvedContentRoot(
     bindings === undefined
       ? undefined
       : buildGuidanceHookFills(bindings, artifacts.rulebooks, harnessId, () => rulebookContext);
+  // Built from every skill in the root, as the rulebook catalog is, so that a slot renders here as under `sync`.
+  const delegates = buildHarnessDelegateCatalog(artifacts.skills, harnessId);
   const skillContext: SkillDeployContext = {
     ...rulebookContext,
     anchor: createSkillLinkAnchor(anchorContext),
     guidanceHookFills,
+    delegates,
   };
   const subagentContext: SubagentDeployContext = {
     ...rulebookContext,
     // The root's own overlay, which a consumer's `sync` merges into a subagent resolved from this root.
     overlayYaml: await loadHarnessOverlay(root, config),
     guidanceHookFills,
+    delegates,
   };
 
   const files: Array<RenderedFile> = [];

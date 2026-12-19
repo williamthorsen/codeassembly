@@ -229,6 +229,17 @@ describe(resolveDeclaredSkill, () => {
     expect(resolved.contentRoot).toBe(sourceDir);
   });
 
+  it('reads the delegate that the frontmatter declares', async () => {
+    await writeLibrarySkill('create-gh-pr', 'delegate:\n  slot: pr-create\n  platform: github');
+
+    const resolved = await resolveDeclaredSkill(
+      'create-gh-pr',
+      createSourceResolver([{ name: 'codeassembly', dir: contentDir }]),
+    );
+
+    expect(resolved.delegate).toEqual({ slot: 'pr-create', platform: 'github' });
+  });
+
   it('leaves the target harnesses undefined when the frontmatter does not contain a `supported-harnesses:` field', async () => {
     await writeLibrarySkill('people-report');
 

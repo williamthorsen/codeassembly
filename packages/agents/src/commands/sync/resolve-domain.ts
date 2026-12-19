@@ -6,6 +6,7 @@ import { findShadowedSources, type SourceResolver } from '../../lib/content-sour
 import { listDeclaredGuidanceHooks } from '../../lib/declared-guidance-hooks.ts';
 import { resolveDeclaredReferences } from '../../lib/declared-references.ts';
 import type { DeclaredSource } from '../../lib/declared-sources.ts';
+import { buildHarnessDelegateCatalog } from '../../lib/delegate-slots.ts';
 import type { AgentsGit } from '../../lib/git.ts';
 import { buildGuidanceHookFills } from '../../lib/guidance-hook-fills.ts';
 import { buildRulebookInvocationCatalog } from '../../lib/invocation-tokens.ts';
@@ -34,6 +35,7 @@ import {
   createDefectCollector,
   findCrossNamespaceCollisionDefects,
   findDamagedAmbientHostDefects,
+  findDelegateSlotGateDefects,
   findForeignOwnedTargetDefects,
 } from './pre-write-gates.ts';
 import {
@@ -170,6 +172,7 @@ export async function resolveDomain(
       domain.baseDir,
       buildRulebookInvocationCatalog(resolved, harnessId),
       fillsByHarness.get(harnessId),
+      buildHarnessDelegateCatalog(resolvedSkills, harnessId),
     ),
   );
 
@@ -182,6 +185,7 @@ export async function resolveDomain(
       domain.baseDir,
       buildRulebookInvocationCatalog(resolved, harnessId),
       fillsByHarness.get(harnessId),
+      buildHarnessDelegateCatalog(resolvedSkills, harnessId),
     ),
   );
 
@@ -210,6 +214,10 @@ export async function resolveDomain(
   // placeholder fails the whole run (dry-run included) before any file is written. The rendered output is discarded
   // here; `deploySkill` re-renders it at write time.
   defects.add(await findDeclaredSkillRenderDefects(harnessSkillTargets, resolvedSkills, resolveAnchorContext));
+
+  // Checked across every harness, so that a delegate deployed to one harness with a platform outside its slot's set
+  // fails the run although no render on another harness sees it.
+  defects.add(await findDelegateSlotGateDefects(resolvedSkills, resolvedSubagents, harnessIds));
 
   // Same gate for each source's support entries, whose defects would otherwise appear only at the write in
   // `reconcileDomain`. The rendered result is passed to the preview and the delivery pass rather than rendered again by

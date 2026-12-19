@@ -1,3 +1,4 @@
+import type { DelegateCatalog } from '../../lib/delegate-slots.ts';
 import type { GuidanceHookFills } from '../../lib/guidance-hooks.ts';
 import { artifactTargetsHarness, HARNESSES, resolveHarnessPaths } from '../../lib/harness.ts';
 import { loadHarnessOverlay } from '../../lib/harness-overlay.ts';
@@ -118,6 +119,7 @@ export function resolveSkillTarget(
   projectRoot: string,
   rulebooks: RulebookInvocationCatalog,
   guidanceHookFills: GuidanceHookFills | undefined,
+  delegates: DelegateCatalog,
 ): HarnessSkillTarget {
   const harnessConfig = HARNESSES[harnessId];
   return {
@@ -131,6 +133,7 @@ export function resolveSkillTarget(
       subagentSigil: harnessConfig.subagentSigil,
       rulebooks,
       guidanceHookFills,
+      delegates,
     },
   };
 }
@@ -145,6 +148,7 @@ export function resolveSubagentTarget(
   projectRoot: string,
   rulebooks: RulebookInvocationCatalog,
   guidanceHookFills: GuidanceHookFills | undefined,
+  delegates: DelegateCatalog,
 ): HarnessSubagentTarget {
   const harnessConfig = HARNESSES[harnessId];
   return {
@@ -158,6 +162,7 @@ export function resolveSubagentTarget(
       subagentSigil: harnessConfig.subagentSigil,
       rulebooks,
       guidanceHookFills,
+      delegates,
     },
   };
 }

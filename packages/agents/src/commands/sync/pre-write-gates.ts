@@ -7,6 +7,13 @@ import { ARTIFACT_TYPE_VALUES, artifactFrontmatterPath, type ArtifactType } from
 import type { ResolvedDeclaration } from '../../lib/codeassembly-manifest.ts';
 import type { ContentDefect } from '../../lib/content-defects.ts';
 import { describeSearchedLocations, type SourceResolver } from '../../lib/content-sources.ts';
+import {
+  type DelegateEntry,
+  findDelegateDefects,
+  readSkillSlotBodies,
+  readSlotBody,
+  type SlotBody,
+} from '../../lib/delegate-slot-defects.ts';
 import type { DirectArtifacts } from '../../lib/dependency-resolver.ts';
 import { findCrossNamespaceCollisions, findSkillNameCollisions } from '../../lib/deploy-collisions.ts';
 import { listGuidanceHooks } from '../../lib/guidance-hooks.ts';
@@ -16,6 +23,7 @@ import { extractRulebookSkillSlug } from '../../lib/rulebook-skill.ts';
 import type { ResolvedSkill } from '../../lib/skill-deploy.ts';
 import type { ResolvedSubagent } from '../../lib/subagent-deploy.ts';
 import { isMissingFile } from '../../lib/type-guards.ts';
+import type { HarnessId } from '../../lib/types.ts';
 import type { PlannedReference, ProbedAmbientHost } from './ambient-hosts.ts';
 import { skillMarker, subagentMarker } from './owned-artifacts.ts';
 import type { HarnessSkillTarget, HarnessSubagentTarget } from './render-contexts.ts';
@@ -213,6 +221,37 @@ export async function findForeignOwnedTargetDefects(
     }
   }
   return defects;
+}
+
+/**
+ * Reports the delegate defects of the deployed set: two delegates for one slot and platform on a harness that both
+ * deploy to, a delegate whose platform is outside the set of a deployed slot, and a slot that two deployed bodies
+ * declare with different sets. A delegate whose slot no deployed body declares deploys like any skill.
+ */
+export async function findDelegateSlotGateDefects(
+  resolvedSkills: ReadonlyArray<ResolvedSkill>,
+  resolvedSubagents: ReadonlyArray<ResolvedSubagent>,
+  harnessIds: ReadonlyArray<HarnessId>,
+): Promise<ReadonlyArray<ContentDefect>> {
+  const delegates: Array<DelegateEntry> = [];
+  const bodies: Array<SlotBody> = [];
+  for (const skill of resolvedSkills) {
+    const file = artifactFrontmatterPath('skill', skill.slug);
+    if (skill.delegate !== undefined) {
+      const entry = { slug: skill.slug, file, delegate: skill.delegate };
+      delegates.push(
+        skill.targetHarnesses === undefined ? entry : { ...entry, targetHarnesses: skill.targetHarnesses },
+      );
+    }
+    bodies.push(...(await readSkillSlotBodies(path.dirname(file), skill.contentRoot)));
+  }
+  for (const subagent of resolvedSubagents) {
+    const body = await readSlotBody(path.relative(subagent.contentRoot, subagent.srcPath), subagent.contentRoot);
+    if (body !== undefined) {
+      bodies.push(body);
+    }
+  }
+  return findDelegateDefects({ delegates, bodies, harnessIds, requireDeclaredSlot: false });
 }
 
 /**

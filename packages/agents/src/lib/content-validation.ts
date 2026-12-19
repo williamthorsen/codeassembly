@@ -10,6 +10,7 @@ import { type ContentDefect, foldHarnessDefects, type HarnessDefect } from './co
 import {
   CONTENT_MANIFEST_FILENAME,
   type ContentFormatProblem,
+  DELEGATE_SLOT_CONTENT_FORMAT,
   describeSupportedFormats,
   findContentFormatProblem,
   OPTIONAL_TOKEN_CONTENT_FORMAT,
@@ -17,6 +18,7 @@ import {
   UNCLAIMED_MEMBERS_CONTENT_FORMAT,
 } from './content-root-manifest.ts';
 import { findCollectionDispositionDefects } from './content-rules/collection-dispositions.ts';
+import { findDelegateSlotDefects } from './content-rules/delegate-slots.ts';
 import { findInjectionPlacementDefects } from './content-rules/injection-placement.ts';
 import { findLinkResolutionDefects } from './content-rules/link-resolution.ts';
 import { findNonBreakingSpaceDefects } from './content-rules/non-breaking-space.ts';
@@ -25,6 +27,7 @@ import { findScriptInvocationDefects } from './content-rules/script-invocation.t
 import { findSharedGuidanceLinkDefects } from './content-rules/shared-guidance-links.ts';
 import { findSharedGuidanceReferenceDefects } from './content-rules/shared-guidance-references.ts';
 import { findSupportEntryTokenDefects } from './content-rules/support-entry-tokens.ts';
+import { type DelegateSlotDeclaration, listDelegateSlots } from './delegate-slots.ts';
 import { UNCLAIMED_TOKEN } from './dependency-frontmatter.ts';
 import { findCrossNamespaceCollisions, findSkillNameCollisions } from './deploy-collisions.ts';
 import { parseFrontmatter } from './frontmatter-merger.ts';
@@ -104,6 +107,7 @@ export async function validateContentRoot(
     ...(await findRetiredOverlayKeyDefects(root, harnessIds)),
     ...foldHarnessDefects(rendered, harnessIds),
     ...(await findCollectionDispositionDefects(context)),
+    ...(await findDelegateSlotDefects(context, harnessIds)),
     ...(await findInjectionPlacementDefects(context)),
     ...(await findLinkResolutionDefects(context)),
     ...(await findNonBreakingSpaceDefects(context)),
@@ -231,7 +235,8 @@ async function findRetiredOverlayKeyDefects(
  * Reports every file that uses a form that the root's declared content format predates, which deploys wrongly on a
  * tool implementing only that lower contract: the outcome that the format field exists to prevent. An optional
  * invocation token needs format 2, and deploys as literal text below it; the `'@unclaimed'` members token needs
- * format 3, and fails to resolve below it. The walk reads files rather than resolved bodies: A partial's token appears
+ * format 3, and fails to resolve below it; a delegate-slot directive needs format 4, and deploys as a stray comment
+ * below it. The walk reads files rather than resolved bodies: A partial's token appears
  * in every body that inlines it, and a partial resolves only within its own root.
  */
 async function findUnderdeclaredFormatDefects(root: string): Promise<ReadonlyArray<ContentDefect>> {
@@ -257,6 +262,23 @@ async function findUnderdeclaredFormatDefects(root: string): Promise<ReadonlyArr
     }
   }
 
+  if (format < DELEGATE_SLOT_CONTENT_FORMAT) {
+    const files = await listMarkdownFilesRecursively(root);
+    for (const file of files) {
+      const slots = listSlotsLeniently(await readFile(file, 'utf8'), file);
+      if (slots.length === 0) {
+        continue;
+      }
+      defects.push({
+        file: path.relative(root, file),
+        kind: 'root',
+        detail:
+          `Declares a delegate slot (${slots.map((slot) => slot.name).join(', ')}) under declared content format ` +
+          `${format}. Declare format ${DELEGATE_SLOT_CONTENT_FORMAT} in ${CONTENT_MANIFEST_FILENAME}.`,
+      });
+    }
+  }
+
   if (format < UNCLAIMED_MEMBERS_CONTENT_FORMAT) {
     const claims = await readDispositionClaims(root);
     for (const collection of claims.collections) {
@@ -273,6 +295,15 @@ async function findUnderdeclaredFormatDefects(root: string): Promise<ReadonlyArr
   }
 
   return defects;
+}
+
+/** Lists a file's delegate slots, or none when a directive is malformed, which the render pass reports. */
+function listSlotsLeniently(content: string, file: string): ReadonlyArray<DelegateSlotDeclaration> {
+  try {
+    return listDelegateSlots(content, file);
+  } catch {
+    return [];
+  }
 }
 
 // endregion | Helpers

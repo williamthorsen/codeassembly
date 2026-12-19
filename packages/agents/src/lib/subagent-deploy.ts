@@ -4,6 +4,7 @@ import path from 'node:path';
 import { makeArtifactMarker } from './artifact-marker.ts';
 import { artifactFrontmatterPath } from './artifact-types.ts';
 import { describeSearchedLocations, type SourceResolver } from './content-sources.ts';
+import type { DelegateCatalog } from './delegate-slots.ts';
 import { expandIncludes } from './directive-expander.ts';
 import { writeIfChanged } from './fs-helpers.ts';
 import type { GuidanceHookFills } from './guidance-hooks.ts';
@@ -40,6 +41,8 @@ export interface SubagentDeployContext extends TemplateVariables {
    * resolve a binding.
    */
   readonly guidanceHookFills?: GuidanceHookFills | undefined;
+  /** The deployed delegates that a delegate slot in the subagent's body may render. */
+  readonly delegates?: DelegateCatalog | undefined;
 }
 
 const subagentMarker = makeArtifactMarker('subagent');
@@ -90,6 +93,7 @@ export async function renderSubagent(resolved: ResolvedSubagent, context: Subage
     subagentSigil: context.subagentSigil,
     rulebooks: context.rulebooks,
     guidanceHookFills: context.guidanceHookFills,
+    delegates: context.delegates,
   });
 }
 

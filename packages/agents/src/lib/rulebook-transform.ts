@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { assertAnchorsResolve } from './anchor-resolution.ts';
+import { fillDelegateSlots } from './delegate-slots.ts';
 import { stripGuidanceHooks } from './guidance-hooks.ts';
 import {
   extractInvocationEdges,
@@ -69,6 +70,8 @@ export function renderRulebookBody(body: string, slug: string, context: Rulebook
   // and subagents, so it identifies a rulebook the way it identifies them.
   const sourceLabel = `${RULEBOOK_SOURCE_DIR}/${slug}.md`;
   const stripped = stripGuidanceHooks(body, sourceLabel);
+  // A rulebook never renders against a deployed set of delegates, so a slot in its body is rejected.
+  fillDelegateSlots(stripped, undefined, context.skillSigil, sourceLabel);
   assertAnchorsResolve(stripped, sourceLabel);
   assertLinkTargetsAreDeliverable(stripped, slug);
   assertRulebookTokensResolve(stripped, slug, context.rulebooks);

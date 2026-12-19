@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ARTIFACT_TYPES, type ArtifactType } from './artifact-types.ts';
 import { EntrySchema } from './codeassembly-schema.ts';
+import type { DelegateDeclaration } from './delegate-slots.ts';
 import { parseFrontmatter } from './frontmatter-merger.ts';
 import { isRecord } from './type-guards.ts';
 
@@ -22,6 +23,12 @@ export type MembersResult =
 /** The values that a collection's `disposition:` may declare. */
 export const DISPOSITIONS = ['opt-in', 'personal', 'public'] as const;
 
+/** The frontmatter key with which a skill declares the delegate slot and the platform that it serves. */
+const DELEGATE_KEY = 'delegate';
+
+/** The kebab-case, letter-led slug grammar that a delegate's slot and platform must satisfy. */
+const DELEGATE_VALUE_REGEX = /^[a-z][a-z0-9-]*$/;
+
 /** The computed token that a collection's `members:` may name to mean every deployable artifact in its own source. */
 const LIBRARY_TOKEN = '@library';
 
@@ -35,6 +42,33 @@ export const UNCLAIMED_TOKEN = '@unclaimed';
 const TYPE_BY_KEY: Record<string, ArtifactType> = {};
 for (const meta of Object.values(ARTIFACT_TYPES)) {
   TYPE_BY_KEY[meta.key] = meta.type;
+}
+
+/**
+ * Reads a skill's `delegate:` field, the slot and the platform that the skill serves as a delegate, or `undefined` when
+ * it does not declare one. Throws on a value that is not a mapping of exactly `slot` and `platform`, each a slug.
+ */
+export function readDelegateDeclaration(content: string, sourceLabel?: string): DelegateDeclaration | undefined {
+  const value = readFrontmatterRecord(content)[DELEGATE_KEY];
+  if (value === undefined) {
+    return undefined;
+  }
+  const where = sourceLabel === undefined ? '' : ` in ${sourceLabel}`;
+  const keys = isRecord(value) ? Object.keys(value).toSorted() : [];
+  const slot = isRecord(value) ? value['slot'] : undefined;
+  const platform = isRecord(value) ? value['platform'] : undefined;
+  if (
+    keys.join(',') !== 'platform,slot' ||
+    typeof slot !== 'string' ||
+    typeof platform !== 'string' ||
+    !DELEGATE_VALUE_REGEX.test(slot) ||
+    !DELEGATE_VALUE_REGEX.test(platform)
+  ) {
+    throw new Error(
+      `Invalid delegate${where}: expected a mapping of exactly "slot" and "platform", each kebab-case and letter-led.`,
+    );
+  }
+  return { slot, platform };
 }
 
 /**
@@ -69,9 +103,10 @@ export function readCollectionDisposition(content: string, sourceLabel?: string)
  * follows transitively. The block groups slugs by their plural type key (`rulebooks`, `skills`, `subagents`, `collections`);
  * each entry is a bare slug or a `{ name }` object (extra keys tolerated). Absent frontmatter, an absent block, or a
  * null value all resolve to an empty set of dependencies. A `members:` key is collections-only and throws here; an
- * unknown type key or a non-list value also throws. Every error names `sourceLabel` when provided.
+ * unknown type key or a non-list value also throws. A `delegate:` key throws when `type` names a rulebook or a
+ * subagent, since only a skill can be a delegate. Every error names `sourceLabel` when provided.
  */
-export function readDependencies(content: string, sourceLabel?: string): ArtifactDependencies {
+export function readDependencies(content: string, sourceLabel?: string, type?: ArtifactType): ArtifactDependencies {
   const { lines } = parseFrontmatter(content);
   const parsed: unknown = parseYaml(lines.join('\n'));
   if (!isRecord(parsed)) {
@@ -88,6 +123,11 @@ export function readDependencies(content: string, sourceLabel?: string): Artifac
   if (parsed['disposition'] !== undefined) {
     throw new Error(
       `Invalid frontmatter${where}: "disposition:" is only valid on collections; an artifact outside every collection declares "standalone:".`,
+    );
+  }
+  if (parsed[DELEGATE_KEY] !== undefined && (type === 'rulebook' || type === 'subagent')) {
+    throw new Error(
+      `Invalid frontmatter${where}: "delegate:" is only valid on a skill; a ${type} cannot be a delegate.`,
     );
   }
   if (parsed['dependencies'] === undefined || parsed['dependencies'] === null) {
@@ -145,6 +185,11 @@ export function readMembers(content: string, sourceLabel?: string): MembersResul
   if (parsed['standalone'] !== undefined) {
     throw new Error(
       `Invalid frontmatter${where}: "standalone:" is only valid on an artifact that no collection contains, not on a collection.`,
+    );
+  }
+  if (parsed[DELEGATE_KEY] !== undefined) {
+    throw new Error(
+      `Invalid frontmatter${where}: "delegate:" is only valid on a skill; a collection cannot be a delegate.`,
     );
   }
 

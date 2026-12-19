@@ -1,3 +1,4 @@
+import { type DelegateCatalog, fillDelegateSlots } from './delegate-slots.ts';
 import { mergeFrontmatter } from './frontmatter-merger.ts';
 import { assertFilledAnchorsResolve, fillGuidanceHooks, type GuidanceHookFills } from './guidance-hooks.ts';
 import { rewriteInvocationTokens, type RulebookInvocationCatalog } from './invocation-tokens.ts';
@@ -36,12 +37,14 @@ export interface SubagentRenderContext extends TemplateVariables {
    * output.
    */
   readonly guidanceHookFills?: GuidanceHookFills | undefined;
+  /** The deployed delegates that a delegate slot in the subagent's body may render. */
+  readonly delegates?: DelegateCatalog | undefined;
 }
 
 /**
  * Renders a subagent's harness-specific deployed body from its include-expanded source: resolves guidance-hook
- * declarations, compiles any `rulebooks:` injection into `skills:`, merges the harness overlay frontmatter, rewrites
- * `{tool:NAME}` placeholders, rewrites relative Markdown links, then expands template variables.
+ * declarations, fills delegate slots, compiles any `rulebooks:` injection into `skills:`, merges the harness overlay
+ * frontmatter, rewrites `{tool:NAME}` placeholders, rewrites relative Markdown links, then expands template variables.
  *
  * The injection precedes the overlay merge, so that the overlay takes precedence in the deployed frontmatter and its
  * line-based replacement runs over the re-serialized text rather than being undone by it. Pure string in,
@@ -61,7 +64,8 @@ export function renderSubagentForHarness(expandedSource: string, context: Subage
   const { overlayYaml, harnessId, fileRelPath, sourceLabel, anchor, skillSigil, subagentSigil, rulebooks } = context;
   const filled = fillGuidanceHooks(expandedSource, context.guidanceHookFills, sourceLabel);
   assertFilledAnchorsResolve(filled, sourceLabel);
-  const injected = injectDeclaredRulebooks(filled.content, rulebooks, sourceLabel);
+  const slotted = fillDelegateSlots(filled.content, context.delegates, skillSigil, sourceLabel);
+  const injected = injectDeclaredRulebooks(slotted, rulebooks, sourceLabel);
   const merged = mergeFrontmatter(injected, overlayYaml);
   const rewrittenTools = rewriteToolNames(merged, harnessId, sourceLabel);
   const rewrittenInvocations = rewriteInvocationTokens(
