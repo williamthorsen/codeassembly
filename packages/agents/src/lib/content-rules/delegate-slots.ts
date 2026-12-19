@@ -3,7 +3,13 @@ import path from 'node:path';
 
 import { artifactFrontmatterPath } from '../artifact-types.ts';
 import type { ContentDefect } from '../content-defects.ts';
-import { type DelegateEntry, findDelegateDefects, readSlotBody, type SlotBody } from '../delegate-slot-defects.ts';
+import {
+  type DelegateEntry,
+  findDelegateDefects,
+  readSkillSlotBodies,
+  readSlotBody,
+  type SlotBody,
+} from '../delegate-slot-defects.ts';
 import { readDelegateDeclaration } from '../dependency-frontmatter.ts';
 import { enumerateCatalogSlugs } from '../library-catalog.ts';
 import { readTargetHarnesses } from '../skill-deploy.ts';
@@ -12,7 +18,7 @@ import type { RuleContext } from './rule-context.ts';
 
 /**
  * Reports the delegate defects of a content root across its files: each delegate checked against the slots that the
- * root's skill and subagent bodies declare, and each slot against its other declarations. A malformed directive or
+ * root's subagent bodies and skill Markdown files declare, and each slot against its other declarations. A malformed directive or
  * `delegate:` field is left to the render and resolution passes, which report it against its file.
  */
 export async function findDelegateSlotDefects(
@@ -31,10 +37,7 @@ export async function findDelegateSlotDefects(
     if (entry !== undefined) {
       delegates.push(entry);
     }
-    const body = await readSlotBody(file, root);
-    if (body !== undefined) {
-      bodies.push(body);
-    }
+    bodies.push(...(await readSkillSlotBodies(path.dirname(file), root)));
   }
   for (const slug of subagentSlugs) {
     const body = await readSlotBody(artifactFrontmatterPath('subagent', slug), root);

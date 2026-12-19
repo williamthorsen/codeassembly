@@ -10,6 +10,7 @@ import { describeSearchedLocations, type SourceResolver } from '../../lib/conten
 import {
   type DelegateEntry,
   findDelegateDefects,
+  readSkillSlotBodies,
   readSlotBody,
   type SlotBody,
 } from '../../lib/delegate-slot-defects.ts';
@@ -242,10 +243,7 @@ export async function findDelegateSlotGateDefects(
         skill.targetHarnesses === undefined ? entry : { ...entry, targetHarnesses: skill.targetHarnesses },
       );
     }
-    const body = await readSlotBody(file, skill.contentRoot);
-    if (body !== undefined) {
-      bodies.push(body);
-    }
+    bodies.push(...(await readSkillSlotBodies(path.dirname(file), skill.contentRoot)));
   }
   for (const subagent of resolvedSubagents) {
     const body = await readSlotBody(path.relative(subagent.contentRoot, subagent.srcPath), subagent.contentRoot);

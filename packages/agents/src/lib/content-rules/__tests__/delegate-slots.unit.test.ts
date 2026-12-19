@@ -35,6 +35,25 @@ describe(findDelegateSlotDefects, () => {
     ]);
   });
 
+  it("accepts a delegate whose slot only a skill's secondary Markdown file declares", async () => {
+    await writeSkill(root, 'create-pr', '');
+    await writeFileAt(root, 'skills/create-pr/reference/platforms.md', `${SLOT}\n`);
+    await writeSkill(root, 'create-gh-pr', delegateOf('pr-create', 'github'));
+
+    expect(await findDelegateSlotDefects(buildRuleContext(root), ['claude'])).toEqual([]);
+  });
+
+  it("reports a slot that a skill's secondary Markdown file declares with a different set", async () => {
+    await writeSkill(root, 'create-pr', '', SLOT);
+    await writeFileAt(root, 'skills/create-pr/reference.md', '<!-- delegate-slot: pr-create [github] -->\n');
+
+    expect(await findDelegateSlotDefects(buildRuleContext(root), ['claude'])).toEqual([
+      expect.objectContaining({
+        detail: expect.stringContaining('skills/create-pr/reference.md declares it with [github]'),
+      }),
+    ]);
+  });
+
   it("reports a delegate whose platform is outside its slot's set", async () => {
     await writeSkill(root, 'create-pr', '', SLOT);
     await writeSkill(root, 'create-gitlab-pr', delegateOf('pr-create', 'gitlab'));

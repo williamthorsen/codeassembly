@@ -1,9 +1,12 @@
+import type { Dirent } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { ContentDefect } from './content-defects.ts';
 import { type DelegateDeclaration, type DelegateSlotDeclaration, listDelegateSlots } from './delegate-slots.ts';
 import { expandIncludes } from './directive-expander.ts';
 import { artifactTargetsHarness } from './harness.ts';
+import { isSkippedSkillEntry } from './skill-transform.ts';
 import type { HarnessId } from './types.ts';
 
 /** A delegate skill to check: its slug, the file that a defect names, its declaration, and the harnesses it targets. */
@@ -90,6 +93,23 @@ export async function readSlotBody(file: string, contentRoot: string): Promise<S
   }
 }
 
+/**
+ * Lists the delegate slots of every Markdown file that a skill directory renders, `skillDir` being relative to
+ * `contentRoot`: A slot fills in any of them, so each is a body that declares it. A file that does not expand or parse
+ * is left out, as `readSlotBody` leaves it.
+ */
+export async function readSkillSlotBodies(skillDir: string, contentRoot: string): Promise<ReadonlyArray<SlotBody>> {
+  const bodies: Array<SlotBody> = [];
+  const files = await listRenderedMarkdownFiles(skillDir, contentRoot);
+  for (const file of files) {
+    const body = await readSlotBody(file, contentRoot);
+    if (body !== undefined) {
+      bodies.push(body);
+    }
+  }
+  return bodies;
+}
+
 // region | Helpers
 
 /** Reports each slot and platform that two or more delegates serve on a harness to which each of them deploys. */
@@ -134,6 +154,34 @@ function findConflictDefects(
         `${harnesses.join(', ')}. Deploy one delegate per slot and platform.`,
     };
   });
+}
+
+/** Lists the entries of `dir` sorted by name, or none when `dir` cannot be read. */
+async function readDirEntriesSorted(dir: string): Promise<ReadonlyArray<Dirent>> {
+  try {
+    const entries = await readdir(dir, { withFileTypes: true });
+    return entries.toSorted((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
+/** Lists the Markdown files under `dir`, relative to `contentRoot`, that a skill render reaches, in sorted order. */
+async function listRenderedMarkdownFiles(dir: string, contentRoot: string): Promise<ReadonlyArray<string>> {
+  const files: Array<string> = [];
+  const entries = await readDirEntriesSorted(path.join(contentRoot, dir));
+  for (const entry of entries) {
+    if (isSkippedSkillEntry(entry.name)) {
+      continue;
+    }
+    const relPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await listRenderedMarkdownFiles(relPath, contentRoot)));
+    } else if (entry.name.endsWith('.md')) {
+      files.push(relPath);
+    }
+  }
+  return files;
 }
 
 // endregion | Helpers
