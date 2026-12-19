@@ -1,0 +1,137 @@
+import path from 'node:path';
+
+import type { ContentDefect } from './content-defects.ts';
+import { type DelegateDeclaration, type DelegateSlotDeclaration, listDelegateSlots } from './delegate-slots.ts';
+import { expandIncludes } from './directive-expander.ts';
+import { artifactTargetsHarness } from './harness.ts';
+import type { HarnessId } from './types.ts';
+
+/** A delegate skill to check: its slug, the file that a defect names, its declaration, and the harnesses it targets. */
+export interface DelegateEntry {
+  readonly slug: string;
+  readonly file: string;
+  readonly delegate: DelegateDeclaration;
+  readonly targetHarnesses?: ReadonlyArray<HarnessId>;
+}
+
+/** The delegate slots that one skill or subagent body declares once its includes are expanded. */
+export interface SlotBody {
+  readonly file: string;
+  readonly declarations: ReadonlyArray<DelegateSlotDeclaration>;
+}
+
+/**
+ * Reports the delegate defects that no single body's render can see: a slot declared with two different sets, a
+ * delegate whose platform is outside its slot's set, two delegates for one slot and platform on a harness that both
+ * deploy to, and, when `requireDeclaredSlot` is set, a delegate whose slot no body declares. The set check compares
+ * every body with every delegate, whatever harnesses each targets.
+ */
+export function findDelegateDefects(input: {
+  readonly delegates: ReadonlyArray<DelegateEntry>;
+  readonly bodies: ReadonlyArray<SlotBody>;
+  readonly harnessIds: ReadonlyArray<HarnessId>;
+  readonly requireDeclaredSlot: boolean;
+}): ReadonlyArray<ContentDefect> {
+  const defects: Array<ContentDefect> = [];
+
+  const setBySlot = new Map<string, { readonly platforms: ReadonlyArray<string>; readonly file: string }>();
+  for (const { file, declarations } of input.bodies) {
+    for (const { name, platforms } of declarations) {
+      const first = setBySlot.get(name);
+      if (first === undefined) {
+        setBySlot.set(name, { platforms, file });
+      } else if (first.platforms.join(',') !== platforms.join(',')) {
+        defects.push({
+          file,
+          kind: 'invocation',
+          detail:
+            `Declares delegate slot "${name}" with the set [${platforms.join(', ')}], but ${first.file} declares it ` +
+            `with [${first.platforms.join(', ')}]. Declare one slot with one set.`,
+        });
+      }
+    }
+  }
+
+  for (const { file, delegate } of input.delegates) {
+    const declared = setBySlot.get(delegate.slot);
+    if (declared === undefined) {
+      if (input.requireDeclaredSlot) {
+        defects.push({
+          file,
+          kind: 'invocation',
+          detail: `Serves delegate slot "${delegate.slot}", which no skill or subagent in the content root declares.`,
+        });
+      }
+    } else if (!declared.platforms.includes(delegate.platform)) {
+      defects.push({
+        file,
+        kind: 'invocation',
+        detail:
+          `Serves platform "${delegate.platform}" of delegate slot "${delegate.slot}", whose set in ` +
+          `${declared.file} is [${declared.platforms.join(', ')}].`,
+      });
+    }
+  }
+
+  defects.push(...findConflictDefects(input.delegates, input.harnessIds));
+  return defects;
+}
+
+/**
+ * Lists the delegate slots that a body declares once its includes are expanded, or `undefined` when the body does not
+ * expand or parse: Its render reports that failure, so it is not reported again here.
+ */
+export async function readSlotBody(file: string, contentRoot: string): Promise<SlotBody | undefined> {
+  try {
+    const expanded = await expandIncludes(path.join(contentRoot, file), contentRoot);
+    return { file: file.split(path.sep).join('/'), declarations: listDelegateSlots(expanded, file) };
+  } catch {
+    return undefined;
+  }
+}
+
+// region | Helpers
+
+/** Reports each slot and platform that two or more delegates serve on a harness to which each of them deploys. */
+function findConflictDefects(
+  delegates: ReadonlyArray<DelegateEntry>,
+  harnessIds: ReadonlyArray<HarnessId>,
+): ReadonlyArray<ContentDefect> {
+  const conflicts = new Map<string, { file: string; slugs: ReadonlyArray<string>; harnesses: Array<HarnessId> }>();
+  for (const harnessId of harnessIds) {
+    const byKey = new Map<string, Array<DelegateEntry>>();
+    for (const entry of delegates) {
+      if (artifactTargetsHarness(entry, harnessId)) {
+        const key = `${entry.delegate.slot}\u0000${entry.delegate.platform}`;
+        byKey.set(key, [...(byKey.get(key) ?? []), entry]);
+      }
+    }
+    for (const [key, entries] of byKey) {
+      if (entries.length < 2) {
+        continue;
+      }
+      const slugs = entries.map((entry) => entry.slug).sort();
+      const id = `${key}\u0000${slugs.join(',')}`;
+      const known = conflicts.get(id);
+      if (known === undefined) {
+        const [first] = [...entries].sort((a, b) => a.slug.localeCompare(b.slug));
+        conflicts.set(id, { file: first?.file ?? '.', slugs, harnesses: [harnessId] });
+      } else {
+        known.harnesses.push(harnessId);
+      }
+    }
+  }
+
+  return [...conflicts.entries()].map(([id, { file, slugs, harnesses }]): ContentDefect => {
+    const [slot, platform] = id.split('\u0000');
+    return {
+      file,
+      kind: 'collision',
+      detail:
+        `Delegates ${slugs.join(', ')} all serve platform "${platform ?? ''}" of delegate slot "${slot ?? ''}" on ` +
+        `${harnesses.join(', ')}. Deploy one delegate per slot and platform.`,
+    };
+  });
+}
+
+// endregion | Helpers

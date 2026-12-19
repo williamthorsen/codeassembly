@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -102,6 +103,39 @@ describe('syncCommand with delegate slots', () => {
     const deployed = await readFile(path.join(projectRoot, '.claude', 'agents', 'pr-agent.md'), 'utf8');
     expect(deployed).toContain('- `github`: /create-gh-pr');
     expect(deployed).not.toContain('<!-- delegate-slot:');
+  });
+
+  it('fails before writing when two deployed delegates serve one slot and platform', async () => {
+    await writeLibrarySkill(contentDir, 'create-pr', `${SLOT}\n`);
+    await writeLibrarySkill(contentDir, 'create-gh-pr', 'Create it.\n', DELEGATE_GITHUB);
+    await writeLibrarySkill(contentDir, 'alt-gh-pr', 'Create it.\n', DELEGATE_GITHUB);
+    await declare(projectRoot, contentDir, [
+      'skills:',
+      '  use:',
+      '    - create-pr',
+      '    - create-gh-pr',
+      '    - alt-gh-pr',
+    ]);
+
+    await expect(syncCommand(makeOptions('claude'), projectRoot, homeDir, fakeGit)).rejects.toThrow(
+      /Delegates alt-gh-pr, create-gh-pr all serve platform "github" of delegate slot "pr-create"/,
+    );
+    expect(existsSync(path.join(projectRoot, '.claude', 'skills', 'create-pr'))).toBe(false);
+  });
+
+  it("fails on every harness when a delegate deployed to another harness serves a platform outside the slot's set", async () => {
+    await writeLibrarySkill(contentDir, 'create-pr', `${SLOT}\n`);
+    await writeLibrarySkill(
+      contentDir,
+      'create-gitlab-pr',
+      'Create it.\n',
+      'delegate:\n  slot: pr-create\n  platform: gitlab\nsupported-harnesses: rovo',
+    );
+    await declare(projectRoot, contentDir, ['skills:', '  use:', '    - create-pr', '    - create-gitlab-pr']);
+
+    await expect(syncCommand(makeOptions('claude'), projectRoot, homeDir, fakeGit)).rejects.toThrow(
+      /Serves platform "gitlab" of delegate slot "pr-create"/,
+    );
   });
 
   it('fails the run on a slot in a rulebook body', async () => {

@@ -356,6 +356,44 @@ describe(validateContentRoot, () => {
     expect(await validateContentRoot(root, ALL_HARNESS_IDS)).toEqual([]);
   });
 
+  it('reports a delegate slot under a format that predates the directive, naming the remedy', async () => {
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 3\n');
+    await writeSkill(root, 'create-pr', { body: '<!-- delegate-slot: pr-create [github] -->' });
+
+    const defects = await validateContentRoot(root, ALL_HARNESS_IDS);
+
+    expect(defects).toHaveLength(1);
+    expect(defects[0]).toMatchObject({ file: 'skills/create-pr/SKILL.md', kind: 'root' });
+    expect(defects[0]?.detail).toContain('Declare format 4');
+  });
+
+  it('accepts a delegate slot and its delegate under format 4', async () => {
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 4\n');
+    await writeSkill(root, 'create-pr', { body: '<!-- delegate-slot: pr-create [github, bitbucket] -->' });
+    await writeFileAt(
+      root,
+      'skills/create-gh-pr/SKILL.md',
+      '---\nname: create-gh-pr\ndelegate:\n  slot: pr-create\n  platform: github\n---\n\n# Create\n',
+    );
+
+    expect(await validateContentRoot(root, ALL_HARNESS_IDS)).toEqual([]);
+  });
+
+  it('reports a near-miss delegate-slot directive as a render defect', async () => {
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 4\n');
+    await writeSkill(root, 'create-pr', { body: '<!-- delegate-slots: pr-create [github] -->' });
+
+    const defects = await validateContentRoot(root, ALL_HARNESS_IDS);
+
+    expect(defects).toEqual([
+      expect.objectContaining({
+        file: 'skills/create-pr/SKILL.md',
+        kind: 'render',
+        detail: expect.stringContaining('reason=unrecognized-directive'),
+      }),
+    ]);
+  });
+
   it('accepts a required token under format 1, which the form predates', async () => {
     await writeFileAt(root, 'codeassembly-content.yaml', 'format: 1\n');
     await writeSkill(root, 'alpha');
