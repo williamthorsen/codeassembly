@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   readCollectionDisposition,
+  readDelegateDeclaration,
   readDependencies,
   readInjectedRulebooks,
   readInjectedSkills,
@@ -76,6 +77,52 @@ describe(readDependencies, () => {
     const content = withFrontmatter('disposition: public');
 
     expect(() => readDependencies(content, 'skills/people-report/SKILL.md')).toThrow(/people-report.*disposition/s);
+  });
+});
+
+describe(readDelegateDeclaration, () => {
+  it('reads the slot and the platform', () => {
+    const content = withFrontmatter('name: create-gh-pr\ndelegate:\n  slot: pr-create\n  platform: github');
+
+    expect(readDelegateDeclaration(content)).toEqual({ slot: 'pr-create', platform: 'github' });
+  });
+
+  it('returns undefined when the skill does not declare a delegate', () => {
+    expect(readDelegateDeclaration(withFrontmatter('name: create-pr'))).toBeUndefined();
+  });
+
+  it.each([
+    ['a string', 'delegate: pr-create'],
+    ['a missing platform', 'delegate:\n  slot: pr-create'],
+    ['an extra key', 'delegate:\n  slot: pr-create\n  platform: github\n  rank: 1'],
+    ['a non-slug platform', 'delegate:\n  slot: pr-create\n  platform: GitHub'],
+    ['a non-string slot', 'delegate:\n  slot: 3\n  platform: github'],
+  ])('rejects %s, naming the file', (_label, frontmatter) => {
+    expect(() => readDelegateDeclaration(withFrontmatter(frontmatter), 'skill create-gh-pr')).toThrow(
+      /Invalid delegate in skill create-gh-pr/,
+    );
+  });
+});
+
+describe(readDependencies, () => {
+  it.each(['rulebook', 'subagent'] as const)('rejects `delegate:` on a %s', (type) => {
+    const content = withFrontmatter('name: x\ndelegate:\n  slot: pr-create\n  platform: github');
+
+    expect(() => readDependencies(content, `${type} x`, type)).toThrow(/"delegate:" is only valid on a skill/);
+  });
+
+  it('accepts `delegate:` on a skill', () => {
+    const content = withFrontmatter('name: x\ndelegate:\n  slot: pr-create\n  platform: github');
+
+    expect(readDependencies(content, 'skill x', 'skill')).toEqual({});
+  });
+});
+
+describe(readMembers, () => {
+  it('rejects `delegate:` on a collection', () => {
+    const content = withFrontmatter('name: c\nmembers: {}\ndelegate:\n  slot: pr-create\n  platform: github');
+
+    expect(() => readMembers(content, 'collection c')).toThrow(/"delegate:" is only valid on a skill/);
   });
 });
 

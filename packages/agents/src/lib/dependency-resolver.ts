@@ -225,7 +225,7 @@ async function readArtifactEdges(
     }
   }
 
-  const dependencies = readDependencies(content, label);
+  const dependencies = readDependencies(content, label, type);
   if (type === 'rulebook') {
     // Expand its includes to match the render surface, so a token inside an inlined partial becomes an edge for the
     // rulebook that inlines it.
