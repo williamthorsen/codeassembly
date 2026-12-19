@@ -14,8 +14,8 @@ const SOURCES = {
   skill: path.join(import.meta.dirname, 'fixtures/sources/SKILL.md'),
   rules: path.join(import.meta.dirname, 'fixtures/sources/extraction-rules.md'),
 };
-// `git hash-object` of the fixture sources.
-const SKILL_BLOB = 'f888c2767f69';
+// `git hash-object` of the fixture sources, the skill's with its CLI version specifier replaced.
+const SKILL_BLOB = 'f925b0ac9f28';
 const RULES_BLOB = '59d89862c8e9';
 const OLDER_BLOB = '0123456789abcdef0123456789abcdef01234567';
 
@@ -88,7 +88,7 @@ describe(renderScorecard, () => {
       'The superpowers@claude-plugins-official plugin 7.0.0, from obra/superpowers at `333333333333` (MIT): rules.',
     );
     expect(scorecard).toContain(
-      `\`SKILL.md\` blob \`${SKILL_BLOB}\`, \`docs/extraction-rules.md\` blob \`${RULES_BLOB}\``,
+      `\`SKILL.md\` normalized id \`${SKILL_BLOB}\`, \`docs/extraction-rules.md\` blob \`${RULES_BLOB}\``,
     );
     expect(scorecard).toContain(
       `| greeter | \`${RULES_BLOB}\` | 2 | 3 | 2 | 1 | 1 | 1 | 1 | 93% | pass | fail | fail | pass | pass | pass |`,
@@ -316,6 +316,27 @@ describe(readCorpus, () => {
 
     expect(() => readCorpus(directory, SOURCES)).toThrow(message);
   });
+
+  it.each(['4.5.6', '10.0.0-beta.1'])(
+    'accepts a skill that differs from the recorded one only in its CLI version, %s',
+    (version) => {
+      const skill = writeSkillVariant(directory, (text) =>
+        text.replace('codeassembly-agent-logic@1.2.3', `codeassembly-agent-logic@${version}`),
+      );
+
+      const { current } = readCorpus(directory, { ...SOURCES, skill });
+
+      expect(current.skillBlob.slice(0, 12)).toBe(SKILL_BLOB);
+    },
+  );
+
+  it('throws, naming the current ids, when any other text of the skill changes', () => {
+    const skill = writeSkillVariant(directory, (text) => text.replace('Convert the prompt.', 'Convert the file.'));
+
+    expect(() => readCorpus(directory, { ...SOURCES, skill })).toThrow(
+      new RegExp(String.raw`neither converted nor rechecked.*skillBlob [0-9a-f]{40}, rulesBlob ${RULES_BLOB}`),
+    );
+  });
 });
 
 // region | Helpers
@@ -331,5 +352,12 @@ function readRun(): Record<string, unknown> {
   const value: unknown = JSON.parse(readFileSync(path.join(FIXTURE, 'records/run.json'), 'utf8'));
   if (typeof value !== 'object' || value === null) throw new Error('The run.json fixture is not an object.');
   return { ...value };
+}
+
+/** Writes the fixture skill, changed by `change`, into the corpus's records directory and returns its path. */
+function writeSkillVariant(directory: string, change: (text: string) => string): string {
+  const skill = path.join(directory, 'records', 'SKILL.md');
+  writeFileSync(skill, change(readFileSync(SOURCES.skill, 'utf8')));
+  return skill;
 }
 // endregion | Helpers

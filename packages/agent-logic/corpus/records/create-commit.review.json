@@ -3,7 +3,7 @@
   "skillBlob": "8e8aba33395ed9735066082aab046a9755230e12",
   "rulesBlob": "2db0dd048d7f9f7d55908f3e4b64d2364a2f8de2",
   "recheck": {
-    "skillBlob": "fc32c8dde19dc19f7dfe160c35913d9dcd83eb75",
+    "skillBlob": "b74617d89ec54f2a31a72e7feb2fcf9f681f84b3",
     "rulesBlob": "cdd8aafffa1743e133329fa4029366a5af93c5a1",
     "note": "Converted before the rules added findings, the draft check of inputs, rule tables, and quotes on any action. Findings and the inputs check add to no part of the rubric, and an action's quote is optional, so neither changes a verdict. The public skill changes only how the converter runs the package's commands, where it reads the rules, and the name of its output, now a prompt-logic file, which the corpus files already use. The 0.14.0 skill also runs package 0.24.0, writes its working files beside the output, adds a defect check that records `unhandled-case` and `inferred-resolution` findings, adds report lines for inferred `always` transitions and for conditions that can hold at once, and adds a rule-table check that applies the rules' own test for a rule table; findings and report lines add to no part of the rubric, and the rules' test is the one applied below. The 0.15.0 skill changes only the package version that its commands run, now 0.25.0, which changes no conversion step. The 0.16.0 skill changes only the package version that its commands run, now 0.30.0, which changes no conversion step. The prompt states no rule table: \"Two questions decide it, in order\" is an ordered sequence, which the rules name as such, and the guidance bullets that type a change are neither ordered nor stated to apply together. The verdicts and gaps stand."
   },
