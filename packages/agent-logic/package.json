@@ -85,7 +85,7 @@
     "@williamthorsen/toolbelt.text-file-store": "0.2.0",
     "@xyflow/react": "13.1.0",
     "elkjs": "0.12.2",
-    "srvx": "1.0.10",
+    "srvx": "1.0.11",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -104,7 +104,7 @@
     "@williamthorsen/toolbelt.llm": "0.6.1",
     "@williamthorsen/tour-react": "0.3.0",
     "eslint": "catalog:",
-    "eslint-plugin-jest-dom": "5.12.3",
+    "eslint-plugin-jest-dom": "5.12.4",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-testing-library": "7.16.3",
