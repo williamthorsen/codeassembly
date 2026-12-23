@@ -62,6 +62,26 @@ describe(validateCommand, () => {
     await expect(validateCommand({ harness: 'all' }, projectDir)).rejects.toThrow(/^No content root to validate:/);
   });
 
+  it('points to sync --dry-run when no content root resolves', async () => {
+    await expect(validateCommand({ harness: 'all' }, projectDir)).rejects.toThrow(/run codeassembly sync --dry-run\.$/);
+  });
+
+  it('points a clean run in a directory with a declaration to sync --dry-run', async () => {
+    await writeSkill(path.join(projectDir, 'content'), 'alpha');
+    await mkdir(path.join(projectDir, '.agents'), { recursive: true });
+    await writeFile(path.join(projectDir, '.agents', 'codeassembly.yaml'), 'skills: []\n', 'utf8');
+
+    expect(await validateCommand({ content: 'content', harness: 'all' }, projectDir)).toBe(true);
+    expect(stdio.stdout).toContain('codeassembly sync --dry-run checks what it deploys');
+  });
+
+  it('does not mention sync after a clean run in a directory without a declaration', async () => {
+    await writeSkill(path.join(projectDir, 'content'), 'alpha');
+
+    expect(await validateCommand({ content: 'content', harness: 'all' }, projectDir)).toBe(true);
+    expect(stdio.stdout).not.toContain('sync --dry-run');
+  });
+
   it('checks only the named harness when one is given', async () => {
     await writeSkill(path.join(projectDir, 'content'), 'alpha');
 

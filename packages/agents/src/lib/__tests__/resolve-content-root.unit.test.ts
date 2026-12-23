@@ -47,6 +47,15 @@ describe(resolveContentRoot, () => {
       /^No content root to validate: .*doesn't exist\. Pass --content <dir>/,
     );
   });
+
+  it('ends either error with the hint when one is given', async () => {
+    await expect(resolveContentRoot(undefined, projectDir, 'validate', 'Try this.')).rejects.toThrow(/\. Try this\.$/);
+
+    await writeManifest(projectDir, { name: 'no-content-here' });
+    await expect(resolveContentRoot(undefined, projectDir, 'validate', 'Try this.')).rejects.toThrow(
+      /add the key\. Try this\.$/,
+    );
+  });
 });
 
 // region | Helpers
