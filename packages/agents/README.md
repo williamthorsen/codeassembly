@@ -15,12 +15,15 @@ git clone https://github.com/williamthorsen/codeassembly-guidance.git ~/repos/co
 npx codeassembly init --global
 ```
 
-Uncomment the `sources:` entry in `~/.agents/codeassembly.yaml` and point it at the clone:
+Uncomment the `sources:` entry in `~/.agents/codeassembly.yaml` and point it at the clone, then uncomment the suggested `collections:` entry, adding any other collection that [Collections](docs/project-declaration.md#collections) describes:
 
 ```yaml
 sources:
   - name: codeassembly-guidance
     path: ~/repos/codeassembly-guidance/packages/guidance/content
+
+collections:
+  use: [recommended]
 ```
 
 Then deploy:
@@ -73,7 +76,7 @@ Global options: `--harness <claude\|rovo\|all>` (default `all`), `--link`, `--fo
 
 ## Project declaration
 
-A project opts into shared artifacts through `.agents/codeassembly.yaml`. Run `codeassembly init` to scaffold one, declare the artifacts that the project needs, then run `codeassembly sync` to materialize them. The same declaration format resolves in two independent domains: the repo (via `sync`) and the user-global home (via `sync --global`). For the home domain, `codeassembly init --global` scaffolds `~/.agents/codeassembly.yaml`, seeded with the `recommended` and `triage` collections. See [Scopes](docs/project-declaration.md#scopes).
+A project opts into shared artifacts through `.agents/codeassembly.yaml`. Run `codeassembly init` to scaffold one, declare the artifacts that the project needs, then run `codeassembly sync` to materialize them. The same declaration format resolves in two independent domains: the repo (via `sync`) and the user-global home (via `sync --global`). For the home domain, `codeassembly init --global` scaffolds `~/.agents/codeassembly.yaml`, which declares nothing until a source and a collection are uncommented in it. See [Scopes](docs/project-declaration.md#scopes).
 
 Authoring conventions for the declared artifacts (frontmatter fields, the `dependencies:` and `members:` blocks, and naming) are stated in the library's `codeassembly-content-specification` rulebook ([`codeassembly-content-specification.md`](https://github.com/williamthorsen/codeassembly-guidance/blob/main/packages/guidance/content/guidance/rulebooks/codeassembly-content-specification.md)). [Project declaration](docs/project-declaration.md) documents the declaration mechanism itself:
 

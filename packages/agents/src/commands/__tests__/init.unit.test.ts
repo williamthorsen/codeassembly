@@ -122,13 +122,13 @@ describe(initGlobalCommand, () => {
 
   const declarationPath = (): string => path.join(homeDir, '.agents', 'codeassembly.yaml');
 
-  it('creates the home codeassembly.yaml seeded with the dispositioned collections, creating .agents if absent', async () => {
+  it('creates the home codeassembly.yaml with recommended as a commented suggestion, creating .agents if absent', async () => {
     await initGlobalCommand(makeOptions(), homeDir);
 
     const content = await readFile(declarationPath(), 'utf8');
-    expect(content).toContain('collections:');
-    expect(content).toContain('- recommended');
-    expect(content).toContain('- triage');
+    expect(content).not.toMatch(/^collections:/mu);
+    expect(content).toContain('# collections:\n#   use: [recommended]');
+    expect(content).not.toContain('`all`');
     // A personal collection is fitted to one author by definition, so the scaffold names none.
     expect(content).not.toContain('williamthorsen');
   });
@@ -162,14 +162,14 @@ describe(initGlobalCommand, () => {
     expect(prose).toContain('either project-tier file may withdraw from it with drop');
   });
 
-  it('scaffolds a file that declares the seeded collections', async () => {
+  it('scaffolds a file that declares no collections', async () => {
     await initGlobalCommand(makeOptions(), homeDir);
 
     expect(await resolveDeclaration({ cwd: homeDir })).toEqual({
       rulebooks: [],
       skills: [],
       subagents: [],
-      collections: ['recommended', 'triage'],
+      collections: [],
       packages: [],
       declinedPackages: [],
       sourcePackages: [],
@@ -181,10 +181,7 @@ describe(initGlobalCommand, () => {
         rulebook: new Map(),
         skill: new Map(),
         subagent: new Map(),
-        collection: new Map([
-          ['recommended', [declarationPath()]],
-          ['triage', [declarationPath()]],
-        ]),
+        collection: new Map(),
       },
     });
   });
@@ -200,12 +197,14 @@ describe(initGlobalCommand, () => {
     expect(uncommented).not.toBe(content);
     await writeFile(declarationPath(), uncommented, 'utf8');
 
-    expect((await resolveDeclaration({ cwd: homeDir }))?.sources).toEqual([
+    const resolved = await resolveDeclaration({ cwd: homeDir });
+    expect(resolved?.sources).toEqual([
       {
         name: 'codeassembly-guidance',
         dir: path.join(homedir(), 'repos', 'codeassembly-guidance', 'packages', 'guidance', 'content'),
       },
     ]);
+    expect(resolved?.collections).toEqual([]);
   });
 
   it('refuses to overwrite an existing codeassembly.yaml', async () => {

@@ -79,13 +79,12 @@ export const GLOBAL_DECLARATION_TEMPLATE = `# CodeAssembly user-global declarati
 #   - name: codeassembly-guidance
 #     path: ~/repos/codeassembly-guidance/packages/guidance/content
 #
-# Each collection makes a claim about its members: \`recommended\` is vetted and generally applicable, and \`triage\`
-# contains what nobody has examined yet. Add any other collection provided by a declared source, or declare \`all\` in
-# their place to take the whole catalog, including the artifacts that every collection deliberately omits.
-collections:
-  use:
-    - recommended
-    - triage
+# collections.use lists the collections to deploy; nothing is deployed until one is declared. Each collection makes a
+# claim about its members: \`recommended\` is vetted and generally applicable, and \`triage\` contains what nobody has
+# examined yet. Uncomment the entry below to start from \`recommended\`, and add any other collection provided by a
+# declared source.
+# collections:
+#   use: [recommended]
 `;
 
 /**
@@ -100,8 +99,8 @@ export async function initCommand(options: InstallOptions, projectRoot: string =
 }
 
 /**
- * Scaffolds the user-global `~/.agents/codeassembly.yaml` seeded with the `recommended` and `triage` collections and a
- * commented `sources:` entry, which the user uncomments and points at a clone of the content before `install` and
+ * Scaffolds the user-global `~/.agents/codeassembly.yaml`, which declares nothing: The user uncomments its `sources:`
+ * entry, pointing it at a clone of the content, and its suggested `collections:` entry before `install` and
  * `sync --global` deploy anything.
  */
 export async function initGlobalCommand(options: InstallOptions, homeDir: string = homedir()): Promise<void> {
