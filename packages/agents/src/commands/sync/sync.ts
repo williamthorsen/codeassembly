@@ -4,12 +4,13 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
+import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
+
 import { type DeclaredSource, NoContentSourceError } from '../../lib/declared-sources.ts';
 import { type AgentsGit, realGit } from '../../lib/git.ts';
 import { recordFailedHomeAttempt, recordHomeProvenance } from '../../lib/home-provenance.ts';
 import { assertDesignatedWriter } from '../../lib/home-writer-guard.ts';
 import { findUndeclaredGuidancePackages } from '../../lib/package-sources.ts';
-import { resolveRunningPackageRoot } from '../../lib/running-package.ts';
 import type { InstallOptions } from '../../lib/types.ts';
 import { deliverAmbient } from './ambient-hosts.ts';
 import { reconcileDeclaredSkills, reconcileDeclaredSubagents, reconcileRulebookSkills } from './artifact-delivery.ts';
@@ -72,7 +73,7 @@ export async function syncGlobalCommand(
   await assertDesignatedWriter({
     command: 'sync --global',
     homeDir,
-    packageRoot: resolveRunningPackageRoot(),
+    packageRoot: findPackageRoot(import.meta.url),
     shouldOverrideWriter: options.shouldOverrideWriter,
   });
 
@@ -238,7 +239,7 @@ async function reconcileDomain(
     git,
     growthCeilingBytes: options.growthCeilingBytes,
     homeDir,
-    packageRoot: resolveRunningPackageRoot(),
+    packageRoot: findPackageRoot(import.meta.url),
     resolveSourceRoot: (source) => sourceRoots.get(source),
   });
 

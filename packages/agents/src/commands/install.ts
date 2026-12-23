@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { findPackageRoot, resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import { resolveDeclaration } from '../lib/codeassembly-manifest.ts';
 import { describeMissingSource, NoContentSourceError, resolveDeclaredSources } from '../lib/declared-sources.ts';
@@ -13,7 +14,6 @@ import { assertDesignatedWriter } from '../lib/home-writer-guard.ts';
 import { checkSymlinkSafety } from '../lib/installer.ts';
 import { getManifestPath, readManifest, writeManifest } from '../lib/manifest.ts';
 import { removeRetiredHookEntries } from '../lib/retired-hook-entries.ts';
-import { readRunningPackageVersion, resolveRunningPackageRoot } from '../lib/running-package.ts';
 import { retireSharedGuidance, withoutSharedTier } from '../lib/shared-guidance-retirement.ts';
 import { describeHarnessTargeting, resolveTargetHarnesses } from '../lib/target-harnesses.ts';
 import type { AgentsManifest, HarnessId, HarnessManifest, InstallOptions, ManifestEntry } from '../lib/types.ts';
@@ -35,7 +35,7 @@ export async function installCommand(
   await assertDesignatedWriter({
     command: 'install',
     homeDir: baseDir,
-    packageRoot: resolveRunningPackageRoot(),
+    packageRoot: findPackageRoot(import.meta.url),
     shouldOverrideWriter: options.shouldOverrideWriter,
   });
 
@@ -152,7 +152,7 @@ async function deployHomeDomain(options: InstallOptions, baseDir: string | undef
 
     updatedHarnesses[harnessId] = {
       harness: harnessId,
-      version: readRunningPackageVersion(),
+      version: resolveSelfVersion(import.meta.url),
       installedAt: new Date().toISOString(),
       entries,
     };

@@ -3,12 +3,12 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { hasAmbientRegion } from '../../../lib/ambient-region.ts';
 import { HARNESSES } from '../../../lib/harness.ts';
 import { getHomeProvenancePath, readHomeProvenance } from '../../../lib/home-provenance.ts';
-import { resolveRunningPackageRoot } from '../../../lib/running-package.ts';
 import { makeFakeGit } from '../../../lib/test-utils/make-fake-git.ts';
 import type { InstallOptions } from '../../../lib/types.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../../test-utils/declare-fixture-source.ts';
@@ -549,7 +549,7 @@ describe(syncGlobalCommand, () => {
     it('deploys when the setting designates the running installation', async () => {
       const guidanceFile = await seedGuidanceFile('.claude', 'CLAUDE.md');
       await writeFixtureRulebook('alpha', 'delivery: ambient', 'Alpha rules.');
-      await declareRaw(`home-writer: ${resolveRunningPackageRoot()}\nrulebooks:\n  use:\n    - alpha\n`);
+      await declareRaw(`home-writer: ${findPackageRoot(import.meta.url)}\nrulebooks:\n  use:\n    - alpha\n`);
 
       await syncGlobalCommand(makeOptions(), homeDir, fakeGit);
 

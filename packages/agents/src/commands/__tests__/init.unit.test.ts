@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolveDeclaration } from '../../lib/codeassembly-manifest.ts';
 import { buildDeclarationSchemaUrl } from '../../lib/declaration-json-schema.ts';
 import type { InstallOptions } from '../../lib/types.ts';
+import { readManifestVersion } from '../../test-utils/read-manifest-version.ts';
 import { initCommand, initGlobalCommand } from '../init.ts';
 
 describe(initCommand, () => {
@@ -40,7 +41,7 @@ describe(initCommand, () => {
     await initCommand(makeOptions(), projectRoot);
 
     const [firstLine] = (await readFile(declarationPath(), 'utf8')).split('\n', 1);
-    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(MANIFEST_VERSION)}`);
+    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readManifestVersion())}`);
   });
 
   it('names the machine-local guidance file of each harness as the ambient destination', async () => {
@@ -136,7 +137,7 @@ describe(initGlobalCommand, () => {
     await initGlobalCommand(makeOptions(), homeDir);
 
     const [firstLine] = (await readFile(declarationPath(), 'utf8')).split('\n', 1);
-    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(MANIFEST_VERSION)}`);
+    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readManifestVersion())}`);
   });
 
   it('includes the harnesses key, which belongs most naturally in this tier', async () => {
@@ -223,18 +224,3 @@ describe(initGlobalCommand, () => {
     expect(existsSync(declarationPath())).toBe(false);
   });
 });
-
-const MANIFEST_VERSION = readManifestVersion();
-
-// region | Helpers
-/** Reads the version from the package manifest directly, independent of the helper under test. */
-function readManifestVersion(): string {
-  const manifest: unknown = JSON.parse(
-    readFileSync(path.resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
-  );
-  const version: unknown =
-    typeof manifest === 'object' && manifest !== null && 'version' in manifest ? manifest.version : undefined;
-  if (typeof version !== 'string') throw new TypeError('package.json does not declare a string version');
-  return version;
-}
-// endregion | Helpers
