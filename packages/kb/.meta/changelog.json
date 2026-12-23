@@ -1,5 +1,66 @@
 [
   {
+    "version": "0.17.0",
+    "date": "2026-12-23",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds `--version` and `-V` to the `kb` command, which print the package's version and exit 0, and lists them with `--help` and `-h` in the top-level help. (#2432)",
+            "hash": "5ff88e9c5b6027f4302ffef9fbb591b4be704f3c",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that a store scaffolded by kb 0.16.0 failed the repository-setup check of the shared `kb-checks.yaml` workflow and `kb-hooks.yml` hooks, whose 0.14.0 kit reported that the store's `.prettierrc.yaml` differs from its seed, by raising their kb pin to 0.16.0 for both `kb check` and the readyup kit. (#2426)",
+            "hash": "6b45cd33091e63add6a73695aa56459adf7d6cf9",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "⚙️ Tooling",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Declare the kb pins as release-kit version references (#2431)",
+            "body": "Declares the kb pins in `.github/workflows/kb-checks.yaml` and `packages/kb/lefthook/kb-hooks.yml` as `versionReferences` of the kb workspace in `.config/release-kit.config.ts`, so that `release-kit prepare` rewrites them whenever it bumps kb, including in a run outside the release workflow, and removes the `scripts/prepare-release.ts` wrapper and `scripts/sync-kb-check-pins.ts`, which had set the pins only in that workflow.",
+            "hash": "58c4821c62b989e0e3a34464faed6958bbec62f9"
+          }
+        ]
+      },
+      {
+        "title": "📦 Dependencies",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Upgrade lint packages (#2428)",
+            "body": "Upgrades `@williamthorsen/eslint-config-typescript` from 23.2.1 to 23.3.0 and `typescript-eslint` from 8.76.0 to 8.77.0. Replaces the inline numeric escape sequences in `agent-logic`, `agents`, and `kb` with named constants, as required by `unicorn/no-magic-escape-sequences`, which the new config version enforces.",
+            "hash": "13529c855ad6b894561090cb5619e48d96b8a99e"
+          }
+        ]
+      },
+      {
+        "title": "📚 Documentation",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Documents in the kb README that a release commit sets the new kb version in the shared checks before the publish workflow puts it on npm, so every store's checks fail until the publish succeeds and a failed publish must be rerun. (#2426)",
+            "hash": "6b45cd33091e63add6a73695aa56459adf7d6cf9",
+            "entry": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.16.0",
     "date": "2026-12-15",
     "sections": [

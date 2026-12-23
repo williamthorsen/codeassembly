@@ -1,5 +1,44 @@
 [
   {
+    "version": "0.25.0",
+    "date": "2026-12-23",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds `--version` and `-V` to the `codeassembly` command, which print the package's version, unless `--help` is also given, and exit 0. (#2432)",
+            "hash": "5ff88e9c5b6027f4302ffef9fbb591b4be704f3c",
+            "entry": 2
+          }
+        ]
+      },
+      {
+        "title": "♻️ Refactoring",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Replaces the local package-version and package-root helpers in agent-logic and agents with `resolveSelfVersion` and `findPackageRoot` from `@williamthorsen/toolbelt.packaging`, now pinned in the workspace catalog. (#2432)",
+            "hash": "5ff88e9c5b6027f4302ffef9fbb591b4be704f3c",
+            "entry": 3
+          }
+        ]
+      },
+      {
+        "title": "📦 Dependencies",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Upgrade lint packages (#2428)",
+            "body": "Upgrades `@williamthorsen/eslint-config-typescript` from 23.2.1 to 23.3.0 and `typescript-eslint` from 8.76.0 to 8.77.0. Replaces the inline numeric escape sequences in `agent-logic`, `agents`, and `kb` with named constants, as required by `unicorn/no-magic-escape-sequences`, which the new config version enforces.",
+            "hash": "13529c855ad6b894561090cb5619e48d96b8a99e"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-19",
     "sections": [

@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.2 — 2026-12-23
+
+### ♻️ Refactoring
+
+- Replaces the local package-version and package-root helpers in agent-logic and agents with `resolveSelfVersion` and `findPackageRoot` from `@williamthorsen/toolbelt.packaging`, now pinned in the workspace catalog. (#2432)
+
+### 📦 Dependencies
+
+- Upgrade lint packages (#2428)
+
+  Upgrades `@williamthorsen/eslint-config-typescript` from 23.2.1 to 23.3.0 and `typescript-eslint` from 8.76.0 to 8.77.0. Replaces the inline numeric escape sequences in `agent-logic`, `agents`, and `kb` with named constants, as required by `unicorn/no-magic-escape-sequences`, which the new config version enforces.
+
 ## 0.30.1 — 2026-12-19
 
 ### ⚙️ Tooling
