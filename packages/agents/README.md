@@ -67,12 +67,21 @@ Run via the `codeassembly` CLI: `codeassembly <command> [options]`.
 | `uninstall`         | Remove installed guidance, skills, and subagents                                                                                                                             |
 | `sizes`             | Rank the last recorded deployment's documents by size, with the context aggregates beneath them                                                                              |
 | `status`            | Show the current state of installed items                                                                                                                                    |
-| `validate`          | Check a content root for defects that would affect a consumer; writes nothing                                                                                                |
+| `validate`          | For content authors: check a content root for defects that would affect a consumer; writes nothing. See [Checking guidance](#checking-guidance)                              |
 | `bundle-helpers`    | Bundle the helpers that a content root declares; `--check` fails on a stale bundle                                                                                           |
 | `library list`      | List each declared source's artifacts, marking those that a higher-precedence source shadows; `--json` prints each source's name, content directory, and artifacts           |
 | `generate <target>` | Generate a configuration file (e.g., `label-map`, whose scopes come from `pnpm-workspace.yaml`, with `root` as the only scope when its `packages` list matches no workspace) |
 
 Global options: `--harness <claude\|rovo\|all>` (default `all`), `--link`, `--force`, `--dry-run`, `--output-style <auto\|plain\|rich>`, `--help`, and `--version` (`-V`), which prints the package's version. `--output-style` prints status glyphs as emoji (`rich`) or as words (`plain`); `auto`, the default, prints plain to a stream that is not a terminal or in CI, and `CODEASSEMBLY_OUTPUT_STYLE` sets it when the flag is absent. `--content <dir>` applies to `validate` and `bundle-helpers`, `--check` to `bundle-helpers` and `sync` (see [Tracked guidance](docs/project-declaration.md#tracked-guidance)), `--json` to `library list`, `--growth-ceiling-kib <n>` to `sync`, and `--override-writer` to `install` and `sync --global` (see [Designated home-domain writer](docs/project-declaration.md#designated-home-domain-writer)). Run `codeassembly --help` for the authoritative list.
+
+### Checking guidance
+
+Two commands check guidance without writing anything, and each answers a different question:
+
+- **Is this content root well-formed?** `validate` answers this for a content author. It reads the content root alone and never a declaration; see [Shipping guidance from a package](docs/project-declaration.md#shipping-guidance-from-a-package) for what it checks.
+- **What does this project's declaration deploy on this machine?** `sync --dry-run` answers this for a user of guidance. It names the source of each artifact and each shadowed artifact, and reports every failure that a real `sync` would hit.
+
+`codeassembly validate --help` and `codeassembly sync --help` print each command's own help.
 
 ## Project declaration
 
