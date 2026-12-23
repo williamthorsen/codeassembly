@@ -3,10 +3,10 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import type { ConversionEvent, ConvertWithAgentOptions } from '../agent/convert-with-agent.ts';
 import type { ConvertResult } from '../convert/convert-prompt.ts';
-import { readPackageVersion } from '../package-files/find-package-root.ts';
 import { PROMPT_LOGIC_SUFFIX } from '../schema/prompt-logic-file-name.ts';
 import type { CommandOutput } from './run.ts';
 
@@ -182,7 +182,7 @@ async function runCli(
     return 0;
   }
   if (parsed.values.version === true) {
-    stdout.push(`${readPackageVersion()}\n`);
+    stdout.push(`${resolveSelfVersion(import.meta.url)}\n`);
     return 0;
   }
 

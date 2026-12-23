@@ -2,10 +2,10 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 import { z } from 'zod';
 
 import { convertPrompt } from '../convert/convert-prompt.ts';
-import { readPackageVersion } from '../package-files/find-package-root.ts';
 import type { CommandOutput } from './run.ts';
 
 const PROGRAM = 'agent-logic convert';
@@ -73,7 +73,7 @@ function runCli(args: readonly string[], stdout: string[], stderr: string[]): nu
     return 0;
   }
   if (parsed.values.version === true) {
-    stdout.push(`${readPackageVersion()}\n`);
+    stdout.push(`${resolveSelfVersion(import.meta.url)}\n`);
     return 0;
   }
 
