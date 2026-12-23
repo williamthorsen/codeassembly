@@ -23,6 +23,8 @@ import {
   SOURCES_GITATTRIBUTES_FILE,
 } from '../../layout/index.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
+import { makeFakeLefthook } from '../../test-utils/make-fake-lefthook.ts';
+import { makeLefthookCommonDir } from '../../test-utils/make-lefthook-common-dir.ts';
 import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
@@ -33,7 +35,7 @@ describe('kb scaffold', () => {
   it('writes every canonical file that a bare store lacks', async () => {
     const store = await makeStore({});
 
-    const result = await run({ argv: ['scaffold'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
 
     expect(result.exitCode).toBe(0);
     for (const path of [
@@ -57,7 +59,7 @@ describe('kb scaffold', () => {
   it('reports each canonical path and what it did about it', async () => {
     const store = await makeStore({ [CONFIG_FILE]: 'targets: []\n' });
 
-    const result = await run({ argv: ['scaffold'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
 
     expect(result.stdout).toBe(
       `Scaffolded knowledge base at ${store}\n` +
@@ -74,14 +76,15 @@ describe('kb scaffold', () => {
         `  created  ${SOURCES_GITATTRIBUTES_FILE}\n` +
         `  created  ${CONTENT_DIR}/\n` +
         `  created  ${EVENTS_DIR}/\n` +
-        `  created  ${SOURCES_DIR}/\n`,
+        `  created  ${SOURCES_DIR}/\n` +
+        'Shared hooks: not refreshed, the store is not in a git repository\n',
     );
   });
 
   it('leaves an existing canonical file untouched', async () => {
     const store = await makeStore({ [CONFIG_FILE]: 'targets: []\n' });
 
-    await run({ argv: ['scaffold'], cwd: store });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
 
     expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe('targets: []\n');
   });
@@ -89,7 +92,7 @@ describe('kb scaffold', () => {
   it('replaces an existing managed file under --force', async () => {
     const store = await makeStore({ [LEFTHOOK_FILE]: 'pre-commit: {}\n' });
 
-    const result = await run({ argv: ['scaffold', '--force'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--force'], cwd: store });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain(`replaced ${LEFTHOOK_FILE}`);
@@ -99,7 +102,7 @@ describe('kb scaffold', () => {
   it('leaves the store config as found under --force', async () => {
     const store = await makeStore({});
 
-    const result = await run({ argv: ['scaffold', '--force'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--force'], cwd: store });
 
     expect(result.stdout).toContain(`present  ${CONFIG_FILE}`);
     expect(await readFile(join(store, CONFIG_FILE), 'utf8')).toBe(DECLARED_CONFIG);
@@ -110,7 +113,7 @@ describe('kb scaffold', () => {
     const home = await makeTempDir('kb-scaffold-home-');
     await seedRegistry(getRegistryPathFor(home), `kbs:\n  mirror:\n    path: ${store}\n`);
 
-    await run({ argv: ['scaffold', '--kb', 'mirror'], cwd: store, home });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--kb', 'mirror'], cwd: store, home });
 
     expect(await readSlug(store)).toBe('mirror');
   });
@@ -119,7 +122,7 @@ describe('kb scaffold', () => {
     const store = await makeStore({});
     const git = makeFakeGit({ findCommonDir: { ok: true, value: '/repos/notes-kb/.git' } });
 
-    await run({ argv: ['scaffold'], cwd: store, git });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store, git });
 
     expect(await readSlug(store)).toBe('notes-kb');
   });
@@ -127,7 +130,7 @@ describe('kb scaffold', () => {
   it("declares an unregistered store's directory name as the slug outside a repository", async () => {
     const store = await makeStore({});
 
-    await run({ argv: ['scaffold'], cwd: store, git: makeFakeGit() });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store, git: makeFakeGit() });
 
     expect(await readSlug(store)).toBe(basename(store));
   });
@@ -135,7 +138,7 @@ describe('kb scaffold', () => {
   it('writes the declared scope into the README', async () => {
     const store = await makeStore({});
 
-    await run({ argv: ['scaffold'], cwd: store, git: makeFakeGit() });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store, git: makeFakeGit() });
 
     expect(await readFile(join(store, README_FILE), 'utf8')).toContain('Notes for a test store.');
   });
@@ -143,8 +146,8 @@ describe('kb scaffold', () => {
   it('writes nothing on a second run', async () => {
     const store = await makeStore({});
 
-    await run({ argv: ['scaffold'], cwd: store });
-    const result = await run({ argv: ['scaffold'], cwd: store });
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).not.toContain('created');
@@ -157,7 +160,12 @@ describe('kb scaffold', () => {
     await seedRegistry(getRegistryPathFor(home), `kbs:\n  mirror:\n    path: ${store}\n`);
     const elsewhere = await makeTempDir('kb-scaffold-elsewhere-');
 
-    const result = await run({ argv: ['scaffold', '--kb', 'mirror'], cwd: elsewhere, home });
+    const result = await run({
+      lefthook: makeFakeLefthook(),
+      argv: ['scaffold', '--kb', 'mirror'],
+      cwd: elsewhere,
+      home,
+    });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('"mirror"');
@@ -167,7 +175,7 @@ describe('kb scaffold', () => {
   it("exits 2 when a .kb/ directory isn't found", async () => {
     const empty = await makeTempDir('kb-scaffold-empty-');
 
-    const result = await run({ argv: ['scaffold'], cwd: empty });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: empty });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('no .kb/');
@@ -177,7 +185,7 @@ describe('kb scaffold', () => {
   it('exits 2 for a --kb name that is not registered', async () => {
     const store = await makeStore({});
 
-    const result = await run({ argv: ['scaffold', '--kb', 'absent'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--kb', 'absent'], cwd: store });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('does not match any registered knowledge base');
@@ -188,7 +196,7 @@ describe('kb scaffold', () => {
     const home = await makeTempDir('kb-scaffold-home-');
     await seedRegistry(getRegistryPathFor(home), `kbs:\n  phantom:\n    path: ${bare}\n`);
 
-    const result = await run({ argv: ['scaffold', '--kb', 'phantom'], cwd: bare, home });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--kb', 'phantom'], cwd: bare, home });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('kb create');
@@ -199,7 +207,7 @@ describe('kb scaffold', () => {
     const store = await makeStore({});
     const home = await makeReadonlyHome(store);
 
-    const result = await run({ argv: ['scaffold', '--kb', 'mirror'], cwd: store, home });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--kb', 'mirror'], cwd: store, home });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
@@ -210,7 +218,7 @@ describe('kb scaffold', () => {
     const store = await makeStore({});
     const home = await makeReadonlyHome(store);
 
-    const result = await run({ argv: ['scaffold'], cwd: store, home });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store, home });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('readonly');
@@ -222,7 +230,7 @@ describe('kb scaffold', () => {
     const home = await makeTempDir('kb-scaffold-home-');
     await seedRegistry(getRegistryPathFor(home), `kbs:\n  mirror:\n    path: ${store}\n`);
 
-    const result = await run({ argv: ['scaffold', '--kb=mirror'], cwd: store, home });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--kb=mirror'], cwd: store, home });
 
     expect(result.exitCode).toBe(0);
   });
@@ -230,7 +238,7 @@ describe('kb scaffold', () => {
   it('exits 2 for an unknown flag', async () => {
     const store = await makeStore({});
 
-    const result = await run({ argv: ['scaffold', '--merge'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--merge'], cwd: store });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('unknown flag');
@@ -239,17 +247,52 @@ describe('kb scaffold', () => {
   it('exits 2 for a positional argument', async () => {
     const store = await makeStore({});
 
-    const result = await run({ argv: ['scaffold', 'init'], cwd: store });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', 'init'], cwd: store });
 
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('unexpected argument');
   });
 
   it('prints help for scaffold --help', async () => {
-    const result = await run({ argv: ['scaffold', '--help'], cwd: process.cwd() });
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold', '--help'], cwd: process.cwd() });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Usage: kb scaffold');
+  });
+
+  it('reports a refresh of the shared hooks in a clone whose hooks are installed', async () => {
+    const store = await makeStore({});
+    const git = makeFakeGit({ findCommonDir: { ok: true, value: await makeLefthookCommonDir({ installed: true }) } });
+    const lefthook = makeFakeLefthook({ ok: true, output: '' });
+
+    const result = await run({ argv: ['scaffold'], cwd: store, git, lefthook });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/\nShared hooks: refreshed\n$/);
+    expect(result.stderr).toBe('');
+    expect(lefthook.calls).toEqual([store]);
+  });
+
+  it('warns on stderr and exits 0 when the refresh fails', async () => {
+    const store = await makeStore({});
+    const git = makeFakeGit({ findCommonDir: { ok: true, value: await makeLefthookCommonDir({ installed: true }) } });
+    const lefthook = makeFakeLefthook({ ok: false, message: 'lefthook is not on PATH' });
+
+    const result = await run({ argv: ['scaffold'], cwd: store, git, lefthook });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain('Shared hooks');
+    expect(result.stderr).toBe('kb scaffold: shared hooks not refreshed: lefthook is not on PATH\n');
+  });
+
+  it('reports a skipped refresh in a clone whose hooks are not installed', async () => {
+    const store = await makeStore({});
+    const git = makeFakeGit({ findCommonDir: { ok: true, value: await makeLefthookCommonDir({ installed: false }) } });
+
+    const result = await run({ argv: ['scaffold'], cwd: store, git, lefthook: makeFakeLefthook() });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/\nShared hooks: not refreshed, lefthook hooks are not installed in this clone\n$/);
   });
 
   it('lists scaffold in the top-level help', async () => {

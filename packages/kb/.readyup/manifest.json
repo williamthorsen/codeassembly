@@ -60,7 +60,7 @@
           "path": "../src/scaffold/canonical-set.ts"
         },
         {
-          "hash": "7e597e81",
+          "hash": "02a6d73c",
           "kind": "module",
           "path": "../src/scaffold/render-seeds.ts"
         }
@@ -70,7 +70,7 @@
       "readyupVersion": "0.47.4",
       "source": "kits/default.ts",
       "sourceHash": "afc54693",
-      "targetHash": "670a5bf8"
+      "targetHash": "af53fa8f"
     }
   ]
 }

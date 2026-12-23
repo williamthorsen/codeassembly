@@ -8,6 +8,8 @@ import { loadKbConfig } from '../../config/load-config.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
 import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
+import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
+import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
 import type { StoreRef } from '../format.ts';
 import { takeInlineValue, takeValue } from '../parse-flag-value.ts';
@@ -48,6 +50,12 @@ adopt them, move any hook of the store's own into lefthook-local.yml and any CI
 job into a workflow file of its own, run "kb scaffold --force", then run
 "lefthook install" in each clone.
 
+In a clone where lefthook's hooks are installed, the command then runs
+"lefthook install" to refresh lefthook's copy of the shared hooks, so that a
+newer pin takes effect at once; lefthook otherwise refetches them hourly. The
+last line of the report says whether the refresh ran, and a refresh that
+failed is reported on stderr.
+
 The kb package's readyup kit reports a canonical file that is absent, or a
 managed file that differs from its seed, and names this command as the fix.
 See "Checking a store's repository setup" in the kb README.
@@ -62,13 +70,16 @@ Options:
   -h, --help    Show this help.
 
 Exit codes:
-  0  every canonical file is present, whether it was written or already there
+  0  every canonical file is present, whether it was written or already there,
+     and whether or not the shared hooks were refreshed
   2  usage error, unresolvable store, a store marked readonly in kb.yaml, or a
      resolved path containing no ${KB_DIR}/
 `;
 
 /**
- * Runs `kb scaffold`: parses options, resolves the store, and writes the canonical files that it lacks.
+ * Runs `kb scaffold`: parses options, resolves the store, writes the canonical files that it lacks, and refreshes
+ * lefthook's copy of the shared hooks in a clone whose hooks are installed. A refresh that does not run is reported
+ * without changing the exit code.
  *
  * A store that the registry marks `readonly` is refused. A resolved path without a `.kb/` is refused too: The
  * command back-fills a store rather than creating one, and a registry entry names a path without guaranteeing that a
@@ -79,6 +90,7 @@ export async function runScaffold(input: {
   cwd: string;
   git?: KbGit;
   home?: string;
+  lefthook?: KbLefthook;
 }): Promise<CommandOutput> {
   let options: ScaffoldOptions;
   try {
@@ -109,13 +121,19 @@ export async function runScaffold(input: {
     return buildRefusal(`no ${KB_DIR}/ directory at ${store.path}; run "kb create" to make a store there`);
   }
 
+  const git = input.git ?? realGit;
   const entries = await scaffold({
     storePath: store.path,
-    name: store.name ?? resolveRepositoryName({ storePath: store.path, git: input.git ?? realGit }),
+    name: store.name ?? resolveRepositoryName({ storePath: store.path, git }),
     force: options.force,
     declaration: await readDeclaredScope(store.path),
   });
-  return { exitCode: 0, stdout: formatScaffolded(store, entries), stderr: '' };
+  const refresh = refreshSharedHooks({ storePath: store.path, git, lefthook: input.lefthook ?? realLefthook });
+  return {
+    exitCode: 0,
+    stdout: `${formatScaffolded(store, entries)}${formatRefreshLine(refresh)}`,
+    stderr: refresh.status === 'failed' ? `kb scaffold: shared hooks not refreshed: ${refresh.reason}\n` : '',
+  };
 }
 
 interface ScaffoldOptions {
@@ -196,6 +214,13 @@ function resolveRepositoryName(input: { storePath: string; git: KbGit }): string
     return basename(dirname(commonDir.value));
   }
   return basename(input.storePath);
+}
+
+/** Builds the stdout line that reports a refresh, which a failure reports on stderr in its place. */
+function formatRefreshLine(outcome: RefreshOutcome): string {
+  if (outcome.status === 'refreshed') return 'Shared hooks: refreshed\n';
+  if (outcome.status === 'skipped') return `Shared hooks: not refreshed, ${outcome.reason}\n`;
+  return '';
 }
 
 /** Builds a human summary naming the store and what the scaffold did about each canonical path. */

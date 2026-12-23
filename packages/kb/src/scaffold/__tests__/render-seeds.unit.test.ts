@@ -172,7 +172,7 @@ describe(renderLefthookSeed, () => {
         {
           git_url: SHARED_CHECKS_REPO_URL,
           ref: SHARED_CHECKS_REF,
-          refetch_frequency: '24h',
+          refetch_frequency: '1h',
           configs: [SHARED_HOOKS_CONFIG_PATH],
         },
       ],

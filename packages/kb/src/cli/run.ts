@@ -1,6 +1,7 @@
 import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import type { KbGit } from '../git/git.ts';
+import type { KbLefthook } from '../lefthook/lefthook.ts';
 import { type CommandOutput, runCheck } from './commands/check.ts';
 import { runCreate } from './commands/create.ts';
 import { runScaffold } from './commands/scaffold.ts';
@@ -42,7 +43,7 @@ const VERSION_COMMANDS: ReadonlySet<string | undefined> = new Set(['--version', 
  * command directly. A bare invocation or `--help`/`-h` prints top-level usage (exit 0), `--version`/`-V` prints the
  * package's version (exit 0), and an unknown command prints usage to stderr (exit 2). The optional `selectKb` picker
  * is forwarded to `set-default`'s interactive form and to `create`'s ambiguous default-KB prompt. The optional `git`
- * adapter is forwarded to the commands that query git.
+ * adapter is forwarded to the commands that query git, and the optional `lefthook` adapter to `scaffold`.
  *
  * `--output-style` is accepted anywhere before `--` and removed before dispatch; with `env` and `isTty` it resolves
  * the style of stdout, which is plain when neither is given.
@@ -54,6 +55,7 @@ export async function run(input: {
   git?: KbGit;
   home?: string;
   isTty?: boolean;
+  lefthook?: KbLefthook;
   selectKb?: SelectKbPrompt;
 }): Promise<CommandOutput> {
   const resolved = resolveCliOutputStyle({ argv: input.argv, env: input.env ?? {}, isTty: input.isTty ?? false });
@@ -61,6 +63,11 @@ export async function run(input: {
     return { exitCode: 2, stdout: '', stderr: `kb: ${resolved.message}\n` };
   }
   const [command, ...rest] = resolved.argv;
+  // Each optional input as an object to spread into a command's input, empty when the caller omitted it.
+  const git = input.git === undefined ? {} : { git: input.git };
+  const home = input.home === undefined ? {} : { home: input.home };
+  const lefthook = input.lefthook === undefined ? {} : { lefthook: input.lefthook };
+  const selectKb = input.selectKb === undefined ? {} : { selectKb: input.selectKb };
 
   const informational = resolveInformationalOutput(command);
   if (informational !== undefined) return informational;
@@ -70,8 +77,8 @@ export async function run(input: {
       argv: rest,
       cwd: input.cwd,
       style: resolved.style,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
+      ...git,
+      ...home,
     });
   }
 
@@ -79,8 +86,8 @@ export async function run(input: {
     return runCreate({
       argv: rest,
       cwd: input.cwd,
-      ...(input.home !== undefined && { home: input.home }),
-      ...(input.selectKb !== undefined && { selectKb: input.selectKb }),
+      ...home,
+      ...selectKb,
     });
   }
 
@@ -88,8 +95,9 @@ export async function run(input: {
     return runScaffold({
       argv: rest,
       cwd: input.cwd,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
+      ...git,
+      ...home,
+      ...lefthook,
     });
   }
 
@@ -97,16 +105,16 @@ export async function run(input: {
     return runTaxonomy({
       argv: rest,
       cwd: input.cwd,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
+      ...git,
+      ...home,
     });
   }
 
   if (command === 'set-default') {
     return runSetDefault({
       argv: rest,
-      ...(input.home !== undefined && { home: input.home }),
-      ...(input.selectKb !== undefined && { selectKb: input.selectKb }),
+      ...home,
+      ...selectKb,
     });
   }
 
