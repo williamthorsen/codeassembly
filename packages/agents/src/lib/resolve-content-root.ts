@@ -10,9 +10,15 @@ import { isMissingFile } from './type-guards.ts';
  * Resolves the content root on which a producer command acts: the `--content` value when given, otherwise the
  * `codeassembly.content` key already declared by the producer's own `package.json`. When neither yields one, the error
  * names both routes, since a producer that has not adopted the key is as likely to be here as one that mistyped the
- * flag. `purpose` completes the error's opening phrase, as in "No content root to validate".
+ * flag. `purpose` completes the error's opening phrase, as in "No content root to validate", and `hint`, when given,
+ * ends the error.
  */
-export async function resolveContentRoot(content: string | undefined, cwd: string, purpose: string): Promise<string> {
+export async function resolveContentRoot(
+  content: string | undefined,
+  cwd: string,
+  purpose: string,
+  hint?: string,
+): Promise<string> {
   if (content !== undefined) {
     return path.resolve(cwd, content);
   }
@@ -26,7 +32,10 @@ export async function resolveContentRoot(content: string | undefined, cwd: strin
       throw error;
     }
     throw new Error(
-      `No content root to ${purpose}: ${manifestPath} doesn't exist. Pass --content <dir>, or run from a package that declares "codeassembly": { "content": "<dir>" }.`,
+      appendHint(
+        `No content root to ${purpose}: ${manifestPath} doesn't exist. Pass --content <dir>, or run from a package that declares "codeassembly": { "content": "<dir>" }.`,
+        hint,
+      ),
       { cause: error },
     );
   }
@@ -34,13 +43,21 @@ export async function resolveContentRoot(content: string | undefined, cwd: strin
   const declared = findContentPath(manifestPath, parseManifest(manifestPath, raw));
   if (declared === undefined) {
     throw new Error(
-      `No content root to ${purpose}: ${manifestPath} doesn't declare a "codeassembly": { "content": "<dir>" } key. Pass --content <dir>, or add the key.`,
+      appendHint(
+        `No content root to ${purpose}: ${manifestPath} doesn't declare a "codeassembly": { "content": "<dir>" } key. Pass --content <dir>, or add the key.`,
+        hint,
+      ),
     );
   }
   return path.resolve(cwd, declared);
 }
 
 // region | Helpers
+
+/** Appends `hint` to `message` as a sentence of its own, when a hint is given. */
+function appendHint(message: string, hint: string | undefined): string {
+  return hint === undefined ? message : `${message} ${hint}`;
+}
 
 /** Parses a `package.json`, naming the file so that a syntax error points at what to fix. */
 function parseManifest(manifestPath: string, raw: string): unknown {

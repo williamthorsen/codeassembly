@@ -10,6 +10,7 @@ import {
   resolveOutputStyle,
 } from '@williamthorsen/toolbelt.terminal/candidate';
 
+import { findCommandHelp } from './command-help.ts';
 import { bundleHelpersCommand } from './commands/bundle-helpers.ts';
 import { generateLabelMap, printGenerateUsage } from './commands/generate-label-map.ts';
 import { initCommand, initGlobalCommand } from './commands/init.ts';
@@ -47,8 +48,7 @@ async function main(): Promise<void> {
   }
 
   if (help || !command) {
-    printUsage();
-    process.exit(help ? 0 : 1);
+    printHelpAndExit(command, help);
   }
 
   rejectMisappliedCheck(command, check);
@@ -122,6 +122,20 @@ function configureStreamStyles(): void {
 }
 
 /**
+ * Prints the help of `command` when it has its own, and the global usage otherwise, then exits: 0 when help was
+ * requested, 1 when the command is missing.
+ */
+function printHelpAndExit(command: string, help: boolean): never {
+  const commandHelp = help ? findCommandHelp(command) : undefined;
+  if (commandHelp !== undefined) {
+    console.info(commandHelp);
+    process.exit(0);
+  }
+  printUsage();
+  process.exit(help ? 0 : 1);
+}
+
+/**
  * Prints usage information to stdout.
  */
 function printUsage(): void {
@@ -134,7 +148,8 @@ Commands:
   uninstall        Remove installed guidance, skills, and subagents
   sizes            Rank the last recorded deployment's documents by size, with the context aggregates beneath them
   status           Show the current state of installed items
-  validate         Check a content root for defects that would affect a consumer; writes nothing
+  validate         For content authors: check a content root for defects that would affect a consumer; writes nothing.
+                   To check this project's declaration, run sync --dry-run
   bundle-helpers   Bundle the helpers declared by a content root's manifest (needs the optional esbuild peer)
   library list     List each declared source's artifacts (rulebooks, skills, subagents, collections)
   generate <target> Generate a configuration file (e.g., label-map)
@@ -152,7 +167,7 @@ Options:
   --output-style <auto|plain|rich>  Print status glyphs as emoji (rich) or words (plain); auto (default) prints plain off a terminal, in CI, or under TERM=linux. Overrides CODEASSEMBLY_OUTPUT_STYLE
   --override-writer  Write the home domain from an installation not designated by \`home-writer\` (install and sync --global only)
   --warn-only        Report a failure and exit 0 instead of failing (sync only; for lifecycle hooks)
-  --help, -h         Show this help message
+  --help, -h         Show this help message; after validate or sync, that command's own help
   --version, -V      Print the version`);
 }
 
