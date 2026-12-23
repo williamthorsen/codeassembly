@@ -12,6 +12,9 @@ import type { SkillDeployContext } from '../../lib/skill-transform.ts';
 import type { SubagentDeployContext } from '../../lib/subagent-deploy.ts';
 import type { HarnessId } from '../../lib/types.ts';
 
+/** Separates the parts of a composite cache key: a NUL cannot occur in a harness id or in a path. */
+const CACHE_KEY_DELIMITER = '\u{0}';
+
 /**
  * Builds the resolver of anchor inputs for one harness and one owning source. `rulebookSkillDirs` maps each harness to
  * the skill directories that the rulebook-delivery pass writes there, keyed by slug; `resolvedSkills` is filtered per
@@ -49,7 +52,7 @@ export function createAnchorContextResolver(
 export function createOverlayLoader(): ResolveOverlay {
   const cache = new Map<string, Promise<string>>();
   return (harnessId, contentRoot) => {
-    const key = `${harnessId}\u{0}${contentRoot}`;
+    const key = `${harnessId}${CACHE_KEY_DELIMITER}${contentRoot}`;
     const cached = cache.get(key);
     if (cached !== undefined) {
       return cached;

@@ -5,8 +5,10 @@ import { defaultKbConfig } from '../../../config/default-config.ts';
 import { makeTree } from '../../../test-utils/make-tree.ts';
 import { selectNotes } from '../select-notes.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 /** `Cafe.md` with a combining acute after the `e`: the decomposed form that macOS returns from `readdir`. */
-const DECOMPOSED_NAME = 'Cafe\u{301}.md';
+const DECOMPOSED_NAME = `Cafe${COMBINING_ACUTE_ACCENT}.md`;
 
 const NOTE =
   '---\ntitle: A\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\n---\n\nBody.\n';

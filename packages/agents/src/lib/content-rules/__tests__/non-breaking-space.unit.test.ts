@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findNonBreakingSpaceDefects } from '../non-breaking-space.ts';
 import { buildRuleContext, createTempRoot, removeTempRoot, writeFileAt } from '../test-utils/rule-fixture.ts';
 
+const NON_BREAKING_SPACE = '\u{A0}';
+
 describe(findNonBreakingSpaceDefects, () => {
   let root: string;
 
@@ -15,7 +17,7 @@ describe(findNonBreakingSpaceDefects, () => {
   });
 
   it('reports each line containing a non-breaking space, naming its line number', async () => {
-    await writeFileAt(root, 'skills/alpha/SKILL.md', '# Alpha\n\n1. Option:\n\u{A0}\u{A0}\u{A0}reason\n');
+    await writeFileAt(root, 'skills/alpha/SKILL.md', `# Alpha\n\n1. Option:\n${NON_BREAKING_SPACE.repeat(3)}reason\n`);
 
     const defects = await findNonBreakingSpaceDefects(buildRuleContext(root));
 
@@ -26,7 +28,7 @@ describe(findNonBreakingSpaceDefects, () => {
 
   it('reads every authored extension', async () => {
     for (const name of ['data.json', 'run.sh', 'helper.ts', 'config.yaml']) {
-      await writeFileAt(root, `scripts/${name}`, 'a\u{A0}b\n');
+      await writeFileAt(root, `scripts/${name}`, `a${NON_BREAKING_SPACE}b\n`);
     }
 
     const defects = await findNonBreakingSpaceDefects(buildRuleContext(root));
@@ -47,8 +49,8 @@ describe(findNonBreakingSpaceDefects, () => {
   });
 
   it('does not read a build-written bundle or the test tree', async () => {
-    await writeFileAt(root, 'skills/alpha/helper.mjs', 'a\u{A0}b\n');
-    await writeFileAt(root, 'skills/alpha/__tests__/fixture.md', 'a\u{A0}b\n');
+    await writeFileAt(root, 'skills/alpha/helper.mjs', `a${NON_BREAKING_SPACE}b\n`);
+    await writeFileAt(root, 'skills/alpha/__tests__/fixture.md', `a${NON_BREAKING_SPACE}b\n`);
 
     expect(await findNonBreakingSpaceDefects(buildRuleContext(root))).toEqual([]);
   });

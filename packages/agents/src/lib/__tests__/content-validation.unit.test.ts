@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type ContentDefect, validateContentRoot } from '../content-validation.ts';
 import { ALL_HARNESS_IDS } from '../harness.ts';
 
+const NON_BREAKING_SPACE = '\u{A0}';
+
 describe(validateContentRoot, () => {
   let root: string;
 
@@ -258,7 +260,7 @@ describe(validateContentRoot, () => {
   });
 
   it('reports a content rule defect alongside the render defects', async () => {
-    await writeSkill(root, 'alpha', { body: 'Indented\u{A0}reason.' });
+    await writeSkill(root, 'alpha', { body: `Indented${NON_BREAKING_SPACE}reason.` });
     await writeSubagent(root, 'helper', { body: 'See [the missing part](#nowhere).' });
 
     const defects = await validateContentRoot(root, ALL_HARNESS_IDS);

@@ -9,8 +9,10 @@ import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { makeTree } from '../../test-utils/make-tree.ts';
 import { realGit } from '../git.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 /** `Cafe.md` with a combining acute after the `e`: the decomposed form that macOS returns from `readdir`. */
-const DECOMPOSED_NAME = 'Cafe\u{301}.md';
+const DECOMPOSED_NAME = `Cafe${COMBINING_ACUTE_ACCENT}.md`;
 
 describe('realGit', () => {
   describe('findMergeBase', () => {

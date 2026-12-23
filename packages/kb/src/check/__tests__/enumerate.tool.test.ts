@@ -8,8 +8,10 @@ import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { makeTree } from '../../test-utils/make-tree.ts';
 import { enumerateNotePaths, enumerateNotes } from '../enumerate.ts';
 
+const COMBINING_ACUTE_ACCENT = '\u{301}';
+
 /** `Cafe.md` with a combining acute after the `e`: the decomposed form that macOS returns from `readdir`. */
-const DECOMPOSED_NAME = 'Cafe\u{301}.md';
+const DECOMPOSED_NAME = `Cafe${COMBINING_ACUTE_ACCENT}.md`;
 
 /** Every path with which `readFile` was called, so that a paths-only enumeration can be shown to open nothing. */
 const readFilePaths: string[] = [];
