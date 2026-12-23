@@ -47,15 +47,8 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  const commandHelp = help ? findCommandHelp(command) : undefined;
-  if (commandHelp !== undefined) {
-    console.info(commandHelp);
-    process.exit(0);
-  }
-
   if (help || !command) {
-    printUsage();
-    process.exit(help ? 0 : 1);
+    printHelpAndExit(command, help);
   }
 
   rejectMisappliedCheck(command, check);
@@ -126,6 +119,20 @@ function configureStreamStyles(): void {
 
   console.error(`Error: ${describeInvalidOutputStyle(stdout.invalid)}`);
   process.exit(1);
+}
+
+/**
+ * Prints the help of `command` when it has its own, and the global usage otherwise, then exits: 0 when help was
+ * requested, 1 when the command is missing.
+ */
+function printHelpAndExit(command: string, help: boolean): never {
+  const commandHelp = help ? findCommandHelp(command) : undefined;
+  if (commandHelp !== undefined) {
+    console.info(commandHelp);
+    process.exit(0);
+  }
+  printUsage();
+  process.exit(help ? 0 : 1);
 }
 
 /**
