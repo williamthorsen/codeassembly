@@ -7543,13 +7543,15 @@ function renderLefthookSeed() {
   return `# Git hooks for this knowledge store.
 #
 # The hooks that every knowledge store shares are loaded from the remote config below, so that a version bump reaches
-# this store without a change here. Run \`lefthook install\` once in each clone to enable them. \`kb scaffold --force\`
-# replaces this file: Put hooks of this store's own in \`lefthook-local.yml\`, which lefthook merges with this file.
+# this store without a change here. Run \`lefthook install\` once in each clone to enable them. \`kb scaffold\` refreshes
+# lefthook's copy of the shared hooks in a clone where they are installed, and lefthook refetches them hourly
+# otherwise. \`kb scaffold --force\` replaces this file: Put hooks of this store's own in \`lefthook-local.yml\`, which
+# lefthook merges with this file.
 
 remotes:
   - git_url: ${SHARED_CHECKS_REPO_URL}
     ref: ${SHARED_CHECKS_REF}
-    refetch_frequency: 24h
+    refetch_frequency: 1h
     configs:
       - ${SHARED_HOOKS_CONFIG_PATH}
 `;
