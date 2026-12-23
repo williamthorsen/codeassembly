@@ -101,6 +101,27 @@ describe('CLI rulebook routing', () => {
     expect(result.stdout).toContain('sync');
   });
 
+  it("prints validate's own help for validate --help", async () => {
+    const result = await runCli('validate', '--help');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly validate');
+  });
+
+  it("prints sync's own help for sync -h", async () => {
+    const result = await runCli('sync', '-h');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly sync');
+  });
+
+  it('prints the global usage for --help after a command without help of its own', async () => {
+    const result = await runCli('status', '--help');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly <command>');
+  });
+
   it('dispatches sync, reporting a no-op when the project does not contain codeassembly.yaml', async () => {
     const result = await runCliIn(projectRoot, 'sync');
 
