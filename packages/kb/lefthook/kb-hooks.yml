@@ -1,7 +1,8 @@
 # The git hooks that every knowledge base runs. A knowledge base loads this file through the `remotes` entry of the
 # `lefthook.yml` stub that `kb scaffold` writes. `.github/workflows/kb-checks.yaml` runs the same checks in CI and must
-# pin the same versions of `prettier`, `readyup`, and `@williamthorsen/kb`. Each kb release sets the kb pin in both
-# files through `scripts/sync-kb-check-pins.ts`.
+# pin the same versions of `prettier`, `readyup`, and `@williamthorsen/kb`. The kb workspace's `versionReferences` in
+# `.config/release-kit.config.ts` declare both files, so `release-kit prepare` rewrites their kb pins on each kb
+# release.
 
 pre-commit:
   commands:
