@@ -15,7 +15,7 @@ Options:
   --check                   Write nothing, and fail when a tracked-guidance file differs from what sync would write
   --global                  Resolve the user-global declaration (~/.agents/codeassembly.yaml) instead
   --harness <name>          Target harness: ${HARNESS_ARG_LIST} (default: all)
-  --growth-ceiling-kib <n>  Warn when a document grows past n KiB (default: 5)
+  --growth-ceiling-kib <n>  Warn when a document grows past n KiB (default: 5). Overrides CODEASSEMBLY_GROWTH_CEILING_KIB
   --override-writer         Write the home domain from an installation not designated by \`home-writer\` (--global only)
   --warn-only               Report a failure and exit 0 instead of failing (for lifecycle hooks)
   --help, -h                Show this help message
