@@ -11,7 +11,8 @@ const BUILD_COMMIT = '1111111111111111111111111111111111111111';
 const PERSONAL_COMMIT = '2222222222222222222222222222222222222222';
 const PLUGIN_COMMIT = '3333333333333333333333333333333333333333';
 // Bytes that a text round trip would alter: a BOM, CRLF line ends, and no final newline.
-const GREETER_SKILL = '\u{FEFF}# Greeter\r\n\r\nGreet the user.';
+const BYTE_ORDER_MARK = '\u{FEFF}';
+const GREETER_SKILL = `${BYTE_ORDER_MARK}# Greeter\r\n\r\nGreet the user.`;
 const RULES_SKILL = '# Rules\n\nFollow the rules.\n';
 
 const HAND_WRITTEN_RUN = {
