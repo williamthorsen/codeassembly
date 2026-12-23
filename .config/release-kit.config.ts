@@ -20,6 +20,13 @@ const config = defineConfig({
   workspaces: [
     { dir: 'agent-logic' },
     { dir: 'agents', legacyIdentities: [{ name: '@codeassembly/agents', tagPrefix: 'agents-v' }] },
+    {
+      dir: 'kb',
+      versionReferences: [
+        { file: '.github/workflows/kb-checks.yaml', prefix: '@williamthorsen/kb@' },
+        { file: 'packages/kb/lefthook/kb-hooks.yml', prefix: '@williamthorsen/kb@' },
+      ],
+    },
     { dir: 'run-core', legacyIdentities: [{ name: '@codeassembly/run-core', tagPrefix: 'run-core-v' }] },
   ],
   retiredPackages: [
