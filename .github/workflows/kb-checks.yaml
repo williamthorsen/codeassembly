@@ -28,7 +28,7 @@ jobs:
         run: npx --yes prettier@3.10.1 --check .
 
       - name: Check notes
-        run: npx --yes @williamthorsen/kb@0.14.0 check
+        run: npx --yes @williamthorsen/kb@0.16.0 check
 
       - name: Check repository setup
-        run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.14.0/.readyup/kits/default.js
+        run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.16.0/.readyup/kits/default.js
