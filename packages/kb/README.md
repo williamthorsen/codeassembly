@@ -291,7 +291,7 @@ A domain counts as used when any note lives at or beneath it, so a grouping doma
 
 ## The `kb` command
 
-The package provides a `kb` bin with five subcommands: `check`, `create`, `scaffold`, `set-default`, and `taxonomy`.
+The package provides a `kb` bin with five subcommands: `check`, `create`, `scaffold`, `set-default`, and `taxonomy`. `kb --version` (or `-V`) prints the package's version, and `kb --help` lists the commands and the global options.
 
 ### kb create
 
