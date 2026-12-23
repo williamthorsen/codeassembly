@@ -63,6 +63,11 @@ export async function run(input: {
     return { exitCode: 2, stdout: '', stderr: `kb: ${resolved.message}\n` };
   }
   const [command, ...rest] = resolved.argv;
+  // Each optional input as an object to spread into a command's input, empty when the caller omitted it.
+  const git = input.git === undefined ? {} : { git: input.git };
+  const home = input.home === undefined ? {} : { home: input.home };
+  const lefthook = input.lefthook === undefined ? {} : { lefthook: input.lefthook };
+  const selectKb = input.selectKb === undefined ? {} : { selectKb: input.selectKb };
 
   const informational = resolveInformationalOutput(command);
   if (informational !== undefined) return informational;
@@ -72,8 +77,8 @@ export async function run(input: {
       argv: rest,
       cwd: input.cwd,
       style: resolved.style,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
+      ...git,
+      ...home,
     });
   }
 
@@ -81,8 +86,8 @@ export async function run(input: {
     return runCreate({
       argv: rest,
       cwd: input.cwd,
-      ...(input.home !== undefined && { home: input.home }),
-      ...(input.selectKb !== undefined && { selectKb: input.selectKb }),
+      ...home,
+      ...selectKb,
     });
   }
 
@@ -90,9 +95,9 @@ export async function run(input: {
     return runScaffold({
       argv: rest,
       cwd: input.cwd,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
-      ...(input.lefthook !== undefined && { lefthook: input.lefthook }),
+      ...git,
+      ...home,
+      ...lefthook,
     });
   }
 
@@ -100,16 +105,16 @@ export async function run(input: {
     return runTaxonomy({
       argv: rest,
       cwd: input.cwd,
-      ...(input.git !== undefined && { git: input.git }),
-      ...(input.home !== undefined && { home: input.home }),
+      ...git,
+      ...home,
     });
   }
 
   if (command === 'set-default') {
     return runSetDefault({
       argv: rest,
-      ...(input.home !== undefined && { home: input.home }),
-      ...(input.selectKb !== undefined && { selectKb: input.selectKb }),
+      ...home,
+      ...selectKb,
     });
   }
 
