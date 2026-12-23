@@ -82,7 +82,7 @@
   "dependencies": {
     "@williamthorsen/readout-journal": "0.2.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
-    "@williamthorsen/toolbelt.text-file-store": "0.2.0",
+    "@williamthorsen/toolbelt.text-file-store": "0.3.0",
     "@xyflow/react": "13.1.0",
     "elkjs": "0.12.2",
     "srvx": "1.0.11",
@@ -98,7 +98,7 @@
     "@types/node": "catalog:",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "@williamthorsen/nmr": "catalog:",
     "@williamthorsen/toolbelt.acp": "0.4.1",
     "@williamthorsen/toolbelt.llm": "0.6.1",
