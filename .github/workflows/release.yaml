@@ -33,7 +33,6 @@ jobs:
   release:
     uses: williamthorsen/node-monorepo-tools/.github/workflows/release.reusable.yaml@workflow/release-v2
     with:
-      prepare-command: node scripts/prepare-release.ts
       only: ${{ inputs.only }}
       bump: ${{ inputs.bump != 'auto' && inputs.bump || '' }}
       force: ${{ inputs.force }}
