@@ -1,3 +1,5 @@
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
+
 import type { KbGit } from '../git/git.ts';
 import { type CommandOutput, runCheck } from './commands/check.ts';
 import { runCreate } from './commands/create.ts';
@@ -17,6 +19,9 @@ Commands:
   taxonomy     Derive a knowledge base's taxonomy from the notes that it already contains.
 
 Options:
+  -h, --help   Print this help.
+  -V, --version
+               Print the version.
   --output-style <auto|plain|rich>
                Print status glyphs as emoji (rich) or words (plain). auto, the
                default, prints plain when stdout is not a terminal, in CI, or
@@ -29,11 +34,15 @@ Run "kb <command> --help" for command options.
 /** The argv heads that print top-level usage: the two help flags, and `undefined` for a bare invocation. */
 const HELP_COMMANDS: ReadonlySet<string | undefined> = new Set([undefined, '--help', '-h']);
 
+/** The argv heads that print the package's version. */
+const VERSION_COMMANDS: ReadonlySet<string | undefined> = new Set(['--version', '-V']);
+
 /**
  * Dispatches a `kb` subcommand and returns its {@link CommandOutput} without touching `process`, so tests drive the
- * command directly. A bare invocation or `--help`/`-h` prints top-level usage (exit 0), and an unknown command prints
- * usage to stderr (exit 2). The optional `selectKb` picker is forwarded to `set-default`'s interactive form and to
- * `create`'s ambiguous default-KB prompt. The optional `git` adapter is forwarded to the commands that query git.
+ * command directly. A bare invocation or `--help`/`-h` prints top-level usage (exit 0), `--version`/`-V` prints the
+ * package's version (exit 0), and an unknown command prints usage to stderr (exit 2). The optional `selectKb` picker
+ * is forwarded to `set-default`'s interactive form and to `create`'s ambiguous default-KB prompt. The optional `git`
+ * adapter is forwarded to the commands that query git.
  *
  * `--output-style` is accepted anywhere before `--` and removed before dispatch; with `env` and `isTty` it resolves
  * the style of stdout, which is plain when neither is given.
@@ -53,9 +62,8 @@ export async function run(input: {
   }
   const [command, ...rest] = resolved.argv;
 
-  if (HELP_COMMANDS.has(command)) {
-    return { exitCode: 0, stdout: HELP, stderr: '' };
-  }
+  const informational = resolveInformationalOutput(command);
+  if (informational !== undefined) return informational;
 
   if (command === 'check') {
     return runCheck({
@@ -104,3 +112,14 @@ export async function run(input: {
 
   return { exitCode: 2, stdout: '', stderr: `kb: unknown command "${command}"\n${HELP}` };
 }
+
+// region | Helpers
+/** Returns the top-level help or the version for a head that asks for either, and `undefined` for any other head. */
+function resolveInformationalOutput(command: string | undefined): CommandOutput | undefined {
+  if (HELP_COMMANDS.has(command)) return { exitCode: 0, stdout: HELP, stderr: '' };
+  if (VERSION_COMMANDS.has(command)) {
+    return { exitCode: 0, stdout: `${resolveSelfVersion(import.meta.url)}\n`, stderr: '' };
+  }
+  return undefined;
+}
+// endregion | Helpers

@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resolveDeclaration } from '../../lib/codeassembly-manifest.ts';
 import { buildDeclarationSchemaUrl } from '../../lib/declaration-json-schema.ts';
-import { readPackageVersion } from '../../lib/package-version.ts';
 import type { InstallOptions } from '../../lib/types.ts';
+import { readManifestVersion } from '../../test-utils/read-manifest-version.ts';
 import { initCommand, initGlobalCommand } from '../init.ts';
 
 describe(initCommand, () => {
@@ -41,7 +41,7 @@ describe(initCommand, () => {
     await initCommand(makeOptions(), projectRoot);
 
     const [firstLine] = (await readFile(declarationPath(), 'utf8')).split('\n', 1);
-    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readPackageVersion())}`);
+    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readManifestVersion())}`);
   });
 
   it('names the machine-local guidance file of each harness as the ambient destination', async () => {
@@ -137,7 +137,7 @@ describe(initGlobalCommand, () => {
     await initGlobalCommand(makeOptions(), homeDir);
 
     const [firstLine] = (await readFile(declarationPath(), 'utf8')).split('\n', 1);
-    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readPackageVersion())}`);
+    expect(firstLine).toBe(`# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readManifestVersion())}`);
   });
 
   it('includes the harnesses key, which belongs most naturally in this tier', async () => {

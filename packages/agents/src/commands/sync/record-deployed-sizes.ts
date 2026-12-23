@@ -1,4 +1,5 @@
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import { appendSnapshot } from '../../deployed-sizes/append-snapshot.ts';
 import {
@@ -13,7 +14,6 @@ import { SNAPSHOT_SCHEMA_VERSION } from '../../deployed-sizes/schema.ts';
 import { shouldAppend } from '../../deployed-sizes/should-append.ts';
 import type { SizeSnapshot } from '../../deployed-sizes/types.ts';
 import { type AgentsGit, realGit } from '../../lib/git.ts';
-import { readRunningPackageVersion } from '../../lib/running-package.ts';
 import { resolveRepo } from '../../shared/resolve-repo.ts';
 import { collectDeployedPaths, type DeployedPathSources, type ResolveSourceRoot } from './collect-deployed-paths.ts';
 import type { SyncDomain } from './sync-domain.ts';
@@ -79,7 +79,7 @@ export async function recordDeployedSizes(input: {
         schemaVersion: SNAPSHOT_SCHEMA_VERSION,
         kind: 'snapshot',
         recordedAt: new Date().toISOString(),
-        version: readRunningPackageVersion(),
+        version: resolveSelfVersion(import.meta.url),
         ...(sourceCommit !== undefined && { sourceCommit }),
         files: measured.files,
         expansions: measured.expansions,

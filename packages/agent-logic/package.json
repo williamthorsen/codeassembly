@@ -82,6 +82,7 @@
   "dependencies": {
     "@williamthorsen/readout-journal": "0.2.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
+    "@williamthorsen/toolbelt.packaging": "catalog:",
     "@williamthorsen/toolbelt.text-file-store": "0.3.0",
     "@xyflow/react": "13.1.0",
     "elkjs": "0.12.2",

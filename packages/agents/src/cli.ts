@@ -3,6 +3,7 @@
 import process from 'node:process';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 import {
   describeInvalidOutputStyle,
   type OutputStyleResolution,
@@ -37,9 +38,13 @@ const SYNC_FAILURE_EFFECT = 'Nothing was written; the previously deployed guidan
  */
 async function main(): Promise<void> {
   configureStreamStyles();
-  const { command, subcommand, options, check, content, help, global, growthCeilingKib, json, warnOnly } = parseArgs(
-    process.argv,
-  );
+  const { command, subcommand, options, check, content, help, version, global, growthCeilingKib, json, warnOnly } =
+    parseArgs(process.argv);
+
+  if (version && !help) {
+    console.info(resolveSelfVersion(import.meta.url));
+    process.exit(0);
+  }
 
   if (help || !command) {
     printUsage();
@@ -147,7 +152,8 @@ Options:
   --output-style <auto|plain|rich>  Print status glyphs as emoji (rich) or words (plain); auto (default) prints plain off a terminal, in CI, or under TERM=linux. Overrides CODEASSEMBLY_OUTPUT_STYLE
   --override-writer  Write the home domain from an installation not designated by \`home-writer\` (install and sync --global only)
   --warn-only        Report a failure and exit 0 instead of failing (sync only; for lifecycle hooks)
-  --help, -h         Show this help message`);
+  --help, -h         Show this help message
+  --version, -V      Print the version`);
 }
 
 /** Exits with a usage error when `--check` accompanies a command that does not read it. */

@@ -2,11 +2,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 import type * as Esbuild from 'esbuild';
 
 import { type AgentsGit, realGit } from './git.ts';
 import type { HelperTarget } from './helper-manifest.ts';
-import { resolveRunningPackageRoot } from './running-package.ts';
 import { isRecord } from './type-guards.ts';
 
 /** A bundle whose recorded state no longer matches the helpers that produce it. */
@@ -137,7 +137,9 @@ const REQUIRE_SHIM =
 /** Renders the esbuild version range that this tool declares as its peer, or `undefined` when it cannot be read. */
 async function describePeerRange(): Promise<string | undefined> {
   try {
-    const parsed: unknown = JSON.parse(await readFile(path.join(resolveRunningPackageRoot(), 'package.json'), 'utf8'));
+    const parsed: unknown = JSON.parse(
+      await readFile(path.join(findPackageRoot(import.meta.url), 'package.json'), 'utf8'),
+    );
     const peers = isRecord(parsed) ? parsed['peerDependencies'] : undefined;
     const range = isRecord(peers) ? peers['esbuild'] : undefined;
     return typeof range === 'string' ? range : undefined;

@@ -1,9 +1,10 @@
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { findPackageRoot, resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
+
 import { type AgentsGit, realGit } from './git.ts';
 import { getManifestPath } from './manifest.ts';
-import { readRunningPackageVersion, resolveRunningPackageRoot } from './running-package.ts';
 import { isEnoent, isRecord } from './type-guards.ts';
 import type { HomeWriteCommand } from './types.ts';
 
@@ -141,12 +142,12 @@ export async function recordHomeProvenance(
   homeDir?: string,
   git: AgentsGit = realGit,
 ): Promise<void> {
-  const packageRoot = resolveRunningPackageRoot();
+  const packageRoot = findPackageRoot(import.meta.url);
   // A published install is not a git tree, so the stamp omits the commit rather than failing the write.
   const sourceCommit = await git.readHeadCommit(packageRoot);
 
   const lastWrite: HomeWrite = {
-    version: readRunningPackageVersion(),
+    version: resolveSelfVersion(import.meta.url),
     sourcePath: await realpath(packageRoot),
     ...(sourceCommit !== undefined && { sourceCommit }),
     command,

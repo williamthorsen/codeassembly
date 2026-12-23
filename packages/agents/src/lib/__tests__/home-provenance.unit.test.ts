@@ -2,8 +2,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { readManifestVersion } from '../../test-utils/read-manifest-version.ts';
 import {
   getHomeProvenancePath,
   readHomeProvenance,
@@ -11,7 +13,6 @@ import {
   recordHomeProvenance,
 } from '../home-provenance.ts';
 import { getManifestPath } from '../manifest.ts';
-import { readRunningPackageVersion, resolveRunningPackageRoot } from '../running-package.ts';
 import { makeFakeGit } from '../test-utils/make-fake-git.ts';
 
 /** The commit that the fake reports the running package to be on. */
@@ -44,8 +45,8 @@ describe('home provenance', () => {
       expect(stamp).toMatchObject({
         schemaVersion: 2,
         lastWrite: {
-          version: readRunningPackageVersion(),
-          sourcePath: resolveRunningPackageRoot(),
+          version: readManifestVersion(),
+          sourcePath: findPackageRoot(import.meta.url),
           command: 'sync --global',
         },
         lastAttempt: { command: 'sync --global', outcome: 'succeeded' },
@@ -77,8 +78,8 @@ describe('home provenance', () => {
 
       const raw: unknown = JSON.parse(await readFile(getHomeProvenancePath(homeDir), 'utf8'));
       expect(raw).toMatchObject({
-        version: readRunningPackageVersion(),
-        sourcePath: resolveRunningPackageRoot(),
+        version: readManifestVersion(),
+        sourcePath: findPackageRoot(import.meta.url),
         command: 'install',
       });
     });

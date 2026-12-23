@@ -51,6 +51,7 @@
     "@williamthorsen/change-grammar": "catalog:",
     "@williamthorsen/nmr-core": "0.16.6",
     "@williamthorsen/toolbelt.errors": "catalog:",
+    "@williamthorsen/toolbelt.packaging": "catalog:",
     "@williamthorsen/toolbelt.terminal": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"

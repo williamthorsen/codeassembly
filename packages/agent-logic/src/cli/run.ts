@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { findPackageRoot, readPackageVersion } from '../package-files/find-package-root.ts';
+import { findPackageRoot, resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
+
 import { runCheckCoverageCommand } from './check-coverage-command.ts';
 import { runConvertCommand } from './convert-command.ts';
 import { runConvertWithAgentCommand } from './convert-with-agent-command.ts';
@@ -38,7 +39,7 @@ export async function run(argv: readonly string[]): Promise<CommandOutput> {
       return { exitCode: 0, stderr: '', stdout: USAGE };
     case '--version':
     case '-V':
-      return { exitCode: 0, stderr: '', stdout: `${readPackageVersion()}\n` };
+      return { exitCode: 0, stderr: '', stdout: `${resolveSelfVersion(import.meta.url)}\n` };
     case 'check-coverage':
       return runCheckCoverageCommand(args);
     case 'convert':
@@ -76,7 +77,7 @@ function runRulesCommand(args: readonly string[]): CommandOutput {
   return {
     exitCode: 0,
     stderr: '',
-    stdout: readFileSync(path.join(findPackageRoot(), 'docs/extraction-rules.md'), 'utf8'),
+    stdout: readFileSync(path.join(findPackageRoot(import.meta.url), 'docs/extraction-rules.md'), 'utf8'),
   };
 }
 // endregion | Helpers

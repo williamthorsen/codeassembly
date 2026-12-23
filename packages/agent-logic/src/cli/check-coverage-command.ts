@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import { checkCoverage } from '../coverage-map/check-coverage.ts';
 import { coverageMapSchema } from '../coverage-map/coverage-map-schema.ts';
 import { formatCoverageResult } from '../coverage-map/format-coverage-result.ts';
-import { readPackageVersion } from '../package-files/find-package-root.ts';
 import type { CommandOutput } from './run.ts';
 
 const PROGRAM = 'agent-logic check-coverage';
@@ -70,7 +70,7 @@ function runCli(args: readonly string[], stdout: string[], stderr: string[]): nu
     return 0;
   }
   if (parsed.values.version === true) {
-    stdout.push(`${readPackageVersion()}\n`);
+    stdout.push(`${resolveSelfVersion(import.meta.url)}\n`);
     return 0;
   }
 

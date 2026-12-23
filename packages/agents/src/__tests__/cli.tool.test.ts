@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -291,6 +291,23 @@ describe('CLI output-style flag', () => {
 
     expect(result.stdout).toContain('--output-style <auto|plain|rich>');
     expect(result.stdout).toContain('CODEASSEMBLY_OUTPUT_STYLE');
+  });
+});
+
+describe('CLI version flag', () => {
+  it.each([['--version'], ['-V']])("prints the package's version for %s", async (flag) => {
+    const manifest: unknown = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+
+    const result = await runCli(flag);
+
+    expect(manifest).toMatchObject({ version: result.stdout.trim() });
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+  });
+
+  it('documents --version in --help', async () => {
+    const result = await runCli('--help');
+
+    expect(result.stdout).toContain('--version, -V');
   });
 });
 

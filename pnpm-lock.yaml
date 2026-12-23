@@ -195,6 +195,9 @@ catalogs:
     '@williamthorsen/toolbelt.errors':
       specifier: 0.12.0
       version: 0.12.0
+    '@williamthorsen/toolbelt.packaging':
+      specifier: 0.10.1
+      version: 0.10.1
     '@williamthorsen/toolbelt.terminal':
       specifier: 0.4.0
       version: 0.4.0
@@ -332,6 +335,9 @@ importers:
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.0
+      '@williamthorsen/toolbelt.packaging':
+        specifier: 'catalog:'
+        version: 0.10.1
       '@williamthorsen/toolbelt.text-file-store':
         specifier: 0.3.0
         version: 0.3.0
@@ -435,6 +441,9 @@ importers:
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.0
+      '@williamthorsen/toolbelt.packaging':
+        specifier: 'catalog:'
+        version: 0.10.1
       '@williamthorsen/toolbelt.terminal':
         specifier: 'catalog:'
         version: 0.4.0
@@ -481,6 +490,9 @@ importers:
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.0
+      '@williamthorsen/toolbelt.packaging':
+        specifier: 'catalog:'
+        version: 0.10.1
       '@williamthorsen/toolbelt.terminal':
         specifier: 'catalog:'
         version: 0.4.0

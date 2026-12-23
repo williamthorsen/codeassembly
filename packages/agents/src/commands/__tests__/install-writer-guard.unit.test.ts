@@ -3,10 +3,10 @@ import { mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 import { captureStdio } from '@williamthorsen/toolbelt.testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { resolveRunningPackageRoot } from '../../lib/running-package.ts';
 import { makeFakeGit } from '../../lib/test-utils/make-fake-git.ts';
 import type { InstallOptions } from '../../lib/types.ts';
 import { installCommand } from '../install.ts';
@@ -60,7 +60,7 @@ describe('install (designated-writer guard)', () => {
   });
 
   it('proceeds when the setting designates the running installation', async () => {
-    await designateWriter(resolveRunningPackageRoot());
+    await designateWriter(findPackageRoot(import.meta.url));
 
     await installCommand(makeOptions(), tempDir, fakeGit);
 

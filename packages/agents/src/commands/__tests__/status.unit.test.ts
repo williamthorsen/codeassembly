@@ -6,9 +6,9 @@ import { captureStdio } from '@williamthorsen/toolbelt.testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { recordFailedHomeAttempt } from '../../lib/home-provenance.ts';
-import { readRunningPackageVersion } from '../../lib/running-package.ts';
 import { makeFakeGit } from '../../lib/test-utils/make-fake-git.ts';
 import type { InstallOptions } from '../../lib/types.ts';
+import { readManifestVersion } from '../../test-utils/read-manifest-version.ts';
 import { installCommand } from '../install.ts';
 import { statusCommand } from '../status.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
@@ -47,7 +47,7 @@ describe('statusCommand', () => {
     using stdio = captureStdio({ includeConsole: true });
     await statusCommand({ harness: 'claude' }, tempDir);
 
-    expect(stdio.stdout).toContain(`Home domain last written by ${readRunningPackageVersion()}`);
+    expect(stdio.stdout).toContain(`Home domain last written by ${readManifestVersion()}`);
     expect(stdio.stdout).toContain('via `install`');
   });
 

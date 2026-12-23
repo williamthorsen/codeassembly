@@ -10,6 +10,27 @@ const HARNESS_ARG_VALUES: ReadonlyArray<string> = [...ALL_HARNESS_IDS, 'all'];
 /** Widened to `string` so that an arbitrary value tests without a type assertion. */
 const VALID_HARNESS_IDS: ReadonlySet<string> = new Set(HARNESS_ARG_VALUES);
 
+/** The flags that take no value and only set a boolean. */
+const SWITCH_NAMES = [
+  'check',
+  'dry-run',
+  'force',
+  'global',
+  'help',
+  'json',
+  'link',
+  'override-writer',
+  'version',
+  'warn-only',
+] as const;
+
+type SwitchName = (typeof SWITCH_NAMES)[number];
+
+type FlagName = SwitchName | 'content' | 'growth-ceiling-kib' | 'harness' | 'output-style';
+
+/** Widened to `string` so that any flag name tests without a type assertion. */
+const SWITCH_NAME_SET: ReadonlySet<string> = new Set(SWITCH_NAMES);
+
 export const HARNESS_ARG_LIST = HARNESS_ARG_VALUES.join(', ');
 
 /** Parses CLI arguments into a structured options object. */
@@ -20,6 +41,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   check: boolean;
   content: string | undefined;
   help: boolean;
+  version: boolean;
   global: boolean;
   growthCeilingKib: string | undefined;
   json: boolean;
@@ -28,52 +50,21 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   const args = argv.slice(2);
   let command = '';
   let subcommand = '';
-  let check = false;
   let content: string | undefined;
   let harness: InstallOptions['harness'] = 'all';
-  let link = false;
-  let force = false;
-  let dryRun = false;
-  let help = false;
-  let global = false;
   let growthCeilingKib: string | undefined;
-  let json = false;
-  let warnOnly = false;
-  let shouldOverrideWriter = false;
+  const switches = new Set<SwitchName>();
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (!arg) continue;
 
     const flag = parseFlag(arg);
+    if (flag !== null && isSwitch(flag)) {
+      switches.add(flag);
+      continue;
+    }
     switch (flag) {
-      case 'check':
-        check = true;
-        break;
-      case 'help':
-        help = true;
-        break;
-      case 'link':
-        link = true;
-        break;
-      case 'force':
-        force = true;
-        break;
-      case 'dry-run':
-        dryRun = true;
-        break;
-      case 'global':
-        global = true;
-        break;
-      case 'json':
-        json = true;
-        break;
-      case 'override-writer':
-        shouldOverrideWriter = true;
-        break;
-      case 'warn-only':
-        warnOnly = true;
-        break;
       case 'content': {
         const result = parseValueArg(args, i, '--content', '<dir>');
         content = result.value;
@@ -111,38 +102,35 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   return {
     command,
     subcommand,
-    options: { harness, link, force, dryRun, shouldOverrideWriter },
-    check,
+    options: {
+      harness,
+      link: switches.has('link'),
+      force: switches.has('force'),
+      dryRun: switches.has('dry-run'),
+      shouldOverrideWriter: switches.has('override-writer'),
+    },
+    check: switches.has('check'),
     content,
-    help,
-    global,
+    help: switches.has('help'),
+    version: switches.has('version'),
+    global: switches.has('global'),
     growthCeilingKib,
-    json,
-    warnOnly,
+    json: switches.has('json'),
+    warnOnly: switches.has('warn-only'),
   };
 }
 
 // region | Helpers
 
+/** Reports whether `flag` takes no value. */
+function isSwitch(flag: FlagName): flag is SwitchName {
+  return SWITCH_NAME_SET.has(flag);
+}
+
 /** Reports whether `value` names a harness or `all`. */
 function isValidHarness(value: string): value is HarnessId | 'all' {
   return VALID_HARNESS_IDS.has(value);
 }
-
-type FlagName =
-  | 'check'
-  | 'content'
-  | 'dry-run'
-  | 'force'
-  | 'global'
-  | 'growth-ceiling-kib'
-  | 'harness'
-  | 'help'
-  | 'json'
-  | 'link'
-  | 'output-style'
-  | 'override-writer'
-  | 'warn-only';
 
 /** Maps an argument to the flag that it names, or `null` when it does not name one. */
 function parseFlag(arg: string): FlagName | null {
@@ -150,6 +138,8 @@ function parseFlag(arg: string): FlagName | null {
   const flags: Record<string, FlagName> = {
     '--help': 'help',
     '-h': 'help',
+    '--version': 'version',
+    '-V': 'version',
     '--link': 'link',
     '--force': 'force',
     '--dry-run': 'dry-run',
