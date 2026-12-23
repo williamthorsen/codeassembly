@@ -62,13 +62,8 @@ export async function run(input: {
   }
   const [command, ...rest] = resolved.argv;
 
-  if (HELP_COMMANDS.has(command)) {
-    return { exitCode: 0, stdout: HELP, stderr: '' };
-  }
-
-  if (VERSION_COMMANDS.has(command)) {
-    return { exitCode: 0, stdout: `${resolveSelfVersion(import.meta.url)}\n`, stderr: '' };
-  }
+  const informational = resolveInformationalOutput(command);
+  if (informational !== undefined) return informational;
 
   if (command === 'check') {
     return runCheck({
@@ -117,3 +112,14 @@ export async function run(input: {
 
   return { exitCode: 2, stdout: '', stderr: `kb: unknown command "${command}"\n${HELP}` };
 }
+
+// region | Helpers
+/** Returns the top-level help or the version for a head that asks for either, and `undefined` for any other head. */
+function resolveInformationalOutput(command: string | undefined): CommandOutput | undefined {
+  if (HELP_COMMANDS.has(command)) return { exitCode: 0, stdout: HELP, stderr: '' };
+  if (VERSION_COMMANDS.has(command)) {
+    return { exitCode: 0, stdout: `${resolveSelfVersion(import.meta.url)}\n`, stderr: '' };
+  }
+  return undefined;
+}
+// endregion | Helpers
