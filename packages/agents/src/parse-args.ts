@@ -20,6 +20,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   check: boolean;
   content: string | undefined;
   help: boolean;
+  version: boolean;
   global: boolean;
   growthCeilingKib: string | undefined;
   json: boolean;
@@ -35,6 +36,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   let force = false;
   let dryRun = false;
   let help = false;
+  let version = false;
   let global = false;
   let growthCeilingKib: string | undefined;
   let json = false;
@@ -52,6 +54,9 @@ export function parseArgs(argv: ReadonlyArray<string>): {
         break;
       case 'help':
         help = true;
+        break;
+      case 'version':
+        version = true;
         break;
       case 'link':
         link = true;
@@ -115,6 +120,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
     check,
     content,
     help,
+    version,
     global,
     growthCeilingKib,
     json,
@@ -138,6 +144,7 @@ type FlagName =
   | 'growth-ceiling-kib'
   | 'harness'
   | 'help'
+  | 'version'
   | 'json'
   | 'link'
   | 'output-style'
@@ -150,6 +157,8 @@ function parseFlag(arg: string): FlagName | null {
   const flags: Record<string, FlagName> = {
     '--help': 'help',
     '-h': 'help',
+    '--version': 'version',
+    '-V': 'version',
     '--link': 'link',
     '--force': 'force',
     '--dry-run': 'dry-run',

@@ -4,8 +4,9 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
+
 import { buildDeclarationSchemaUrl } from '../lib/declaration-json-schema.ts';
-import { readPackageVersion } from '../lib/package-version.ts';
 import type { InstallOptions } from '../lib/types.ts';
 
 export const PROJECT_DECLARATION_TEMPLATE = `# CodeAssembly project declaration. \`codeassembly sync\` deploys the artifacts declared here into
@@ -129,7 +130,7 @@ async function scaffoldDeclaration(declarationPath: string, template: string, op
   }
 
   await mkdir(path.dirname(declarationPath), { recursive: true });
-  const modeline = `# yaml-language-server: $schema=${buildDeclarationSchemaUrl(readPackageVersion())}\n`;
+  const modeline = `# yaml-language-server: $schema=${buildDeclarationSchemaUrl(resolveSelfVersion(import.meta.url))}\n`;
   await writeFile(declarationPath, `${modeline}${template}`, 'utf8');
   console.info(`Created ${declarationPath}`);
 }
