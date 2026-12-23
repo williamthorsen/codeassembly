@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.17.1 — 2026-12-23
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `kb scaffold` left a clone's pre-push hook running the previous pin of the shared hooks for up to a day, by having the command run `lefthook install` in a clone whose lefthook hooks are installed and report the result in a `Shared hooks:` line, with a failed refresh reported on stderr and the exit code left at 0. (#2434)
+- Shortens the refetch interval of the shared hooks in the seed `lefthook.yml` from 24 hours to 1 hour, which limits how long a clone runs an outdated pin when `kb scaffold` has not run in it; an existing store adopts the new seed through `kb scaffold --force`. (#2434)
+
 ## 0.17.0 — 2026-12-23
 
 ### 🎉 Features

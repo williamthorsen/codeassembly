@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.26.0 — 2026-12-23
+
+### 🎉 Features
+
+- Changes `codeassembly init --global` to scaffold `~/.agents/codeassembly.yaml` without declaring any collection, with `recommended` as a commented `collections:` entry that a user uncomments to opt in. (#2435)
+
 ## 0.25.0 — 2026-12-23
 
 ### 🎉 Features

@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.26.0",
+    "date": "2026-12-23",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Changes `codeassembly init --global` to scaffold `~/.agents/codeassembly.yaml` without declaring any collection, with `recommended` as a commented `collections:` entry that a user uncomments to opt in. (#2435)",
+            "hash": "3246f1a971b5a076704376fe35652982ddd5fd15",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.25.0",
     "date": "2026-12-23",
     "sections": [
