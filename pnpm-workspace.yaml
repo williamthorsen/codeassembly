@@ -10,7 +10,7 @@ allowBuilds:
 catalog:
   '@types/node': '24.19.5'
   '@williamthorsen/change-grammar': '0.5.0'
-  '@williamthorsen/nmr': '2.7.1'
+  '@williamthorsen/nmr': '2.8.0'
   '@williamthorsen/toolbelt.errors': '0.12.0'
   '@williamthorsen/toolbelt.terminal': '0.4.0'
   '@williamthorsen/toolbelt.testing': '0.9.1'
