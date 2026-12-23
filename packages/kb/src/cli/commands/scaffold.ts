@@ -50,6 +50,12 @@ adopt them, move any hook of the store's own into lefthook-local.yml and any CI
 job into a workflow file of its own, run "kb scaffold --force", then run
 "lefthook install" in each clone.
 
+In a clone where lefthook's hooks are installed, the command then runs
+"lefthook install" to refresh lefthook's copy of the shared hooks, so that a
+newer pin takes effect at once; lefthook otherwise refetches them hourly. The
+last line of the report says whether the refresh ran, and a refresh that
+failed is reported on stderr.
+
 The kb package's readyup kit reports a canonical file that is absent, or a
 managed file that differs from its seed, and names this command as the fix.
 See "Checking a store's repository setup" in the kb README.
@@ -64,7 +70,8 @@ Options:
   -h, --help    Show this help.
 
 Exit codes:
-  0  every canonical file is present, whether it was written or already there
+  0  every canonical file is present, whether it was written or already there,
+     and whether or not the shared hooks were refreshed
   2  usage error, unresolvable store, a store marked readonly in kb.yaml, or a
      resolved path containing no ${KB_DIR}/
 `;
