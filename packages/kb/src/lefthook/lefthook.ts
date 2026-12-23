@@ -43,8 +43,6 @@ function runLefthook(input: {
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: input.timeoutMs,
   });
-  const output = `${result.stdout}${result.stderr}`;
-
   if (result.error !== undefined) {
     if (isErrorWithCode(result.error, 'ENOENT')) return { ok: false, message: `${input.command} is not on PATH` };
     if (isErrorWithCode(result.error, 'ETIMEDOUT')) {
@@ -55,6 +53,7 @@ function runLefthook(input: {
     }
     return { ok: false, message: result.error.message };
   }
+  const output = `${result.stdout}${result.stderr}`;
   if (result.status !== 0) {
     const detail = output.trim() === '' ? `exit ${result.status ?? result.signal}` : output.trim();
     return { ok: false, message: `${input.command} ${input.args.join(' ')} failed: ${detail}` };
