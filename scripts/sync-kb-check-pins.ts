@@ -34,6 +34,14 @@ export function readKbVersion(root: string): string {
   return version;
 }
 
+/** Returns the version of every kb pin in a shared check file's text, in order of appearance. */
+export function readKbPins(text: string): string[] {
+  return text
+    .matchAll(KB_PIN_RE)
+    .map((match) => match[0].slice(KB_PIN_PREFIX.length))
+    .toArray();
+}
+
 /** Reads the kb, Prettier, and readyup versions that a shared check file pins, taking the first pin of each. */
 export function readPinnedVersions(text: string): PinnedVersions {
   return {

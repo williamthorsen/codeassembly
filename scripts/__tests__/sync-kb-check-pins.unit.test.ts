@@ -4,7 +4,13 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { KB_CHECK_FILES, readPinnedVersions, rewriteKbPins, syncKbCheckPins } from '../sync-kb-check-pins.ts';
+import {
+  KB_CHECK_FILES,
+  readKbPins,
+  readPinnedVersions,
+  rewriteKbPins,
+  syncKbCheckPins,
+} from '../sync-kb-check-pins.ts';
 
 const HOOKS_TEXT = [
   '# Pins `prettier`, `readyup`, and `@williamthorsen/kb`.',
@@ -16,6 +22,16 @@ const HOOKS_TEXT = [
   '  run: npx --yes prettier@3.10.1 --check .',
   '',
 ].join('\n');
+
+describe(readKbPins, () => {
+  it('reads every kb pin in order', () => {
+    expect(readKbPins(HOOKS_TEXT.replace('kb@0.14.0/kit', 'kb@0.13.0/kit'))).toStrictEqual(['0.14.0', '0.13.0']);
+  });
+
+  it('returns an empty list when the text does not pin kb', () => {
+    expect(readKbPins('run: npx prettier@3.10.1 --check .')).toStrictEqual([]);
+  });
+});
 
 describe(readPinnedVersions, () => {
   it('reads each pinned version', () => {
