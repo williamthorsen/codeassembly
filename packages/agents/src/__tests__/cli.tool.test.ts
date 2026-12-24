@@ -115,8 +115,8 @@ describe('CLI rulebook routing', () => {
     expect(result.stdout).toContain('Usage: codeassembly sync');
   });
 
-  it('prints the global usage for --help after a command without help of its own', async () => {
-    const result = await runCli('status', '--help');
+  it('prints the global usage for --help after a name that is not a command', async () => {
+    const result = await runCli('bogus', '--help');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Usage: codeassembly <command>');

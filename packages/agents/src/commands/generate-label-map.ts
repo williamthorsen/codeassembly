@@ -75,22 +75,6 @@ export async function generateLabelMap(options: GenerateLabelMapOptions, working
   console.info(outputPath);
 }
 
-/**
- * Prints usage information for the `generate` command.
- */
-export function printGenerateUsage(): void {
-  console.info(`Usage: codeassembly generate <target> [options]
-
-Targets:
-  label-map   Generate .meta/label-map.json with type and scope mappings; the scopes
-              are the workspaces that pnpm-workspace.yaml declares, or the
-              directories under packages/ when it declares none; root is the
-              only scope when its packages list matches no workspace
-
-Options:
-  --force      Overwrite an existing file`);
-}
-
 // region | Helpers
 
 /** Builds the `$schema` URL of the label-map schema published with `change-grammar` at `version`. */

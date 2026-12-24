@@ -12,10 +12,10 @@ import {
 
 import { findCommandHelp } from './command-help.ts';
 import { bundleHelpersCommand } from './commands/bundle-helpers.ts';
-import { generateLabelMap, printGenerateUsage } from './commands/generate-label-map.ts';
+import { generateLabelMap } from './commands/generate-label-map.ts';
 import { initCommand, initGlobalCommand } from './commands/init.ts';
 import { installCommand } from './commands/install.ts';
-import { libraryListCommand, printLibraryUsage } from './commands/library-list.ts';
+import { libraryListCommand } from './commands/library-list.ts';
 import { sizesCommand } from './commands/sizes.ts';
 import { statusCommand } from './commands/status.ts';
 import { renderDryRunReport, renderSyncReport } from './commands/sync/report.ts';
@@ -214,7 +214,7 @@ function resolveStreamStyle(isTty: boolean): OutputStyleResolution {
 async function runGenerate(subcommand: string, options: InstallOptions): Promise<void> {
   if (subcommand !== 'label-map') {
     if (subcommand) console.error(`Error: Unknown generate target "${subcommand}"`);
-    printGenerateUsage();
+    console.info(findCommandHelp('generate'));
     process.exit(1);
   }
   await generateLabelMap({ force: options.force });
@@ -224,7 +224,7 @@ async function runGenerate(subcommand: string, options: InstallOptions): Promise
 async function runLibrary(subcommand: string, options: { global: boolean; json: boolean }): Promise<void> {
   if (subcommand !== 'list') {
     if (subcommand) console.error(`Error: Unknown library subcommand "${subcommand}"`);
-    printLibraryUsage();
+    console.info(findCommandHelp('library'));
     process.exit(1);
   }
   await libraryListCommand(options);

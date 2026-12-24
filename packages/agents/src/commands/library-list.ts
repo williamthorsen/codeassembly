@@ -99,18 +99,6 @@ export async function libraryListCommand(
   console.info(renderLibraryTable(rows, resolveTerminalWidth(), readOutputStyle('stdout')));
 }
 
-/** Prints usage information for the `library` command. */
-export function printLibraryUsage(): void {
-  console.info(`Usage: codeassembly library <subcommand> [options]
-
-Subcommands:
-  list   List the artifacts (rulebooks, skills, subagents, collections) of every declared source
-
-Options:
-  --global   List the sources declared by the home chain (~/.agents/codeassembly.yaml) instead of the project's
-  --json     Print each declared source's name, content directory, and artifacts as JSON instead of a table`);
-}
-
 // region | Helpers
 
 /** Runs `build` to produce an artifact entry, warning to stderr and skipping it if it throws. */
