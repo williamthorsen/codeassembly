@@ -1,4 +1,6 @@
+import { artifactTargetsHarness } from '../../lib/harness.ts';
 import { indexRulebooksBySlug, type ResolvedRulebook } from '../../lib/rulebook-deploy.ts';
+import type { HarnessId } from '../../lib/types.ts';
 
 /**
  * Collects every disagreement between the rulebooks bound by a declaration and the delivery that those rulebooks
@@ -18,11 +20,12 @@ export function findGuidanceHookAdvisories(
   const bySlug = indexRulebooksBySlug(resolved);
   const advisories: Array<GuidanceHookAdvisory> = [];
   const boundSlugs = new Set<string>();
+  const declaredHookNames = [...declaredHooks].toSorted();
 
   for (const [hook, slugs] of bindings) {
     // Reported once for the hook rather than per rulebook: The binding delivers nothing, whatever it names.
     if (!declaredHooks.has(hook)) {
-      advisories.push({ kind: 'bound-unreached', hook });
+      advisories.push({ kind: 'bound-unreached', hook, declaredHooks: declaredHookNames });
     }
     for (const slug of slugs) {
       boundSlugs.add(slug);
@@ -50,12 +53,40 @@ export function findGuidanceHookAdvisories(
  * and never fails their run.
  *
  * `bound-unreached` is keyed on the hook rather than a rulebook, because one mistyped hook name leaves every
- * rulebook bound under it undelivered at once.
+ * rulebook bound under it undelivered at once. It lists the declared hooks, ordered by name, for the reader to
+ * compare the bound name against.
  */
 export type GuidanceHookAdvisory =
   | { readonly kind: 'bound-undeclared'; readonly slug: string; readonly hook: string }
-  | { readonly kind: 'bound-unreached'; readonly hook: string }
+  | { readonly kind: 'bound-unreached'; readonly hook: string; readonly declaredHooks: ReadonlyArray<string> }
   | { readonly kind: 'declared-unbound'; readonly slug: string };
+
+/** A guidance hook declared by a deployed body, and the slugs of the rulebooks that fill it; empty when none does. */
+export interface GuidanceHookResolution {
+  readonly hook: string;
+  readonly slugs: ReadonlyArray<string>;
+}
+
+/**
+ * Lists each guidance hook declared by the run's deployed bodies, ordered by name, with the bound rulebooks that fill
+ * it in binding order. A bound rulebook fills a hook when it resolved and deploys to at least one targeted harness,
+ * the conditions under which `buildGuidanceHookFills` renders it into some harness's fill.
+ */
+export function listGuidanceHookResolutions(
+  bindings: ReadonlyMap<string, ReadonlyArray<string>>,
+  resolved: ReadonlyArray<ResolvedRulebook>,
+  declaredHooks: ReadonlySet<string>,
+  harnessIds: ReadonlyArray<HarnessId>,
+): ReadonlyArray<GuidanceHookResolution> {
+  const bySlug = indexRulebooksBySlug(resolved);
+  return [...declaredHooks].toSorted().map((hook) => ({
+    hook,
+    slugs: (bindings.get(hook) ?? []).filter((slug) => {
+      const rulebook = bySlug.get(slug);
+      return rulebook !== undefined && harnessIds.some((harnessId) => artifactTargetsHarness(rulebook, harnessId));
+    }),
+  }));
+}
 
 // region | Helpers
 

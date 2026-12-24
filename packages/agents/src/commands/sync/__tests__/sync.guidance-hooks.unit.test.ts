@@ -9,6 +9,7 @@ import { makeFakeGit } from '../../../lib/test-utils/make-fake-git.ts';
 import type { InstallOptions } from '../../../lib/types.ts';
 import { declareFixtureSource } from '../../test-utils/declare-fixture-source.ts';
 import type { GuidanceHookAdvisory } from '../hook-bindings.ts';
+import type { SyncPlan } from '../sync-plan.ts';
 import { syncCommand } from '../sync.ts';
 
 /** A git adapter that responds as git does outside any repository. */
@@ -235,14 +236,14 @@ describe('syncCommand with guidance-hook bindings', () => {
       expect(advisories).toEqual([]);
     });
 
-    it('reports a binding whose hook is not declared by any deployed skill or subagent', async () => {
-      await writeLibrarySkill(contentDir, 'implement-plan', 'Prose carrying no directive.\n');
+    it('reports a binding whose hook is not declared by any deployed skill or subagent, naming those declared', async () => {
+      await writeLibrarySkill(contentDir, 'implement-plan', '<!-- guidance-hook: impl-prefs -->\n');
       await writeLibraryRulebook(contentDir, 'layout-preferences', '# Layout\n\nRules.\n', '[hook, skill]');
       await declareBinding(projectRoot, contentDir, 'layout-preferences');
 
       const advisories = await syncAdvisories(projectRoot, homeDir);
 
-      expect(advisories).toEqual([{ kind: 'bound-unreached', hook: 'impl' }]);
+      expect(advisories).toEqual([{ kind: 'bound-unreached', hook: 'impl', declaredHooks: ['impl-prefs'] }]);
     });
 
     it('reports a bound rulebook that is ambient and does not claim the hook route', async () => {
@@ -274,6 +275,68 @@ describe('syncCommand with guidance-hook bindings', () => {
       expect(advisories).toEqual([]);
     });
   });
+
+  describe('resolution', () => {
+    it('records each declared hook with the rulebooks that fill it, and none for a hook that nothing binds', async () => {
+      await writeLibrarySkill(
+        contentDir,
+        'implement-plan',
+        '<!-- guidance-hook: impl -->\n\n<!-- guidance-hook: glossary -->\n',
+      );
+      await writeLibraryRulebook(contentDir, 'layout-preferences', '# Layout\n\nRules.\n', 'hook');
+      await writeLibraryRulebook(contentDir, 'naming', '# Naming\n\nRules.\n', 'hook');
+      await declare(projectRoot, contentDir, [
+        'skills:',
+        '  use:',
+        '    - implement-plan',
+        'guidance-hooks:',
+        '  impl:',
+        '    use:',
+        '      - naming',
+        '      - layout-preferences',
+      ]);
+
+      const plan = await syncPlan(projectRoot, homeDir);
+
+      expect(plan.guidanceHooks).toEqual([
+        { hook: 'glossary', slugs: [] },
+        { hook: 'impl', slugs: ['naming', 'layout-preferences'] },
+      ]);
+    });
+
+    it('leaves out a bound rulebook that does not deploy to any targeted harness', async () => {
+      await writeLibrarySkill(contentDir, 'implement-plan', '<!-- guidance-hook: impl -->\n');
+      await writeLibraryRulebook(
+        contentDir,
+        'claude-models',
+        '# Models\n\nRules.\n',
+        'hook\nsupported-harnesses: claude',
+      );
+      await declare(projectRoot, contentDir, [
+        'skills:',
+        '  use:',
+        '    - implement-plan',
+        'guidance-hooks:',
+        '  impl:',
+        '    use:',
+        '      - claude-models',
+      ]);
+
+      const plan = await syncPlan(projectRoot, homeDir, { ...makeOptions(), harness: 'rovo' });
+
+      expect(plan.guidanceHooks).toEqual([{ hook: 'impl', slugs: [] }]);
+    });
+
+    it('records the resolution on a dry run as on a live run', async () => {
+      await writeLibrarySkill(contentDir, 'implement-plan', '<!-- guidance-hook: impl -->\n');
+      await writeLibraryRulebook(contentDir, 'layout-preferences', '# Layout\n\nRules.\n', 'hook');
+      await declareBinding(projectRoot, contentDir, 'layout-preferences');
+
+      const plan = await syncPlan(projectRoot, homeDir, { ...makeOptions(), dryRun: true });
+
+      expect(plan.guidanceHooks).toEqual([{ hook: 'impl', slugs: ['layout-preferences'] }]);
+    });
+  });
 });
 
 // region | Helpers
@@ -303,13 +366,18 @@ function makeOptions(): InstallOptions {
 
 /** Runs a sync and returns the guidance-hook advisories in its plan. */
 async function syncAdvisories(projectRoot: string, homeDir: string): Promise<ReadonlyArray<GuidanceHookAdvisory>> {
-  const outcome = await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
+  return (await syncPlan(projectRoot, homeDir)).guidanceHookAdvisories;
+}
+
+/** Runs a sync and returns its plan, failing when the sync does not find a declaration. */
+async function syncPlan(projectRoot: string, homeDir: string, options = makeOptions()): Promise<SyncPlan> {
+  const outcome = await syncCommand(options, projectRoot, homeDir, fakeGit);
   if (outcome.kind !== 'reconciled') {
     throw new Error(
       `Expected a reconciled sync, but the sync did not find a declaration at ${outcome.declarationPath}.`,
     );
   }
-  return outcome.plan.guidanceHookAdvisories;
+  return outcome.plan;
 }
 
 /**

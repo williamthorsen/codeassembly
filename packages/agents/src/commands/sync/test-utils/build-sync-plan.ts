@@ -26,6 +26,7 @@ export function buildSyncPlan(overrides: Partial<SyncPlan> = {}): SyncPlan {
     missingSources: [],
     undeclaredPackages: [],
     guidanceHookAdvisories: [],
+    guidanceHooks: [],
     ...overrides,
   };
 }

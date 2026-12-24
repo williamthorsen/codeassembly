@@ -4,7 +4,7 @@ import { describeMissingSource } from '../../lib/declared-sources.ts';
 import { artifactTargetsHarness } from '../../lib/harness.ts';
 import type { ReportLine } from '../../lib/report-line.ts';
 import { describeHarnessTargeting } from '../../lib/target-harnesses.ts';
-import type { GuidanceHookAdvisory } from './hook-bindings.ts';
+import type { GuidanceHookAdvisory, GuidanceHookResolution } from './hook-bindings.ts';
 import { describeAmbientHostPlan, describeAmbientSkip, describeUnignoredHost } from './report-ambient.ts';
 import { renderResolutionReport, renderShadowWarning } from './report-resolution.ts';
 import {
@@ -44,6 +44,7 @@ export function renderDryRunReport(outcome: SyncOutcome): ReadonlyArray<ReportLi
   lines.push(
     { level: 'info', text: '[dry-run] sync would:' },
     ...describePlannedWrites(plan),
+    ...describePlannedGuidanceHooks(plan.guidanceHooks),
     ...describePlannedTrackedGuidance(plan.trackedGuidance),
     ...describePlannedRetractions(plan),
     ...describePlannedDroppedHarnesses(plan),
@@ -98,6 +99,7 @@ export function renderSyncReport(outcome: SyncOutcome): ReadonlyArray<ReportLine
     ...describeIgnoredTrackedTargets(plan.trackedGuidance),
     ...plan.missingSources.map(describeMissingSource),
     { level: 'info', text: describeDeliveries(plan) },
+    ...describeFilledGuidanceHooks(plan.guidanceHooks),
     ...describeTrackedDeliveries(plan.trackedGuidance),
   );
 
@@ -118,6 +120,13 @@ export function renderSyncReport(outcome: SyncOutcome): ReadonlyArray<ReportLine
 /** Totals the orphan paths found by one retraction pass across the directories that it swept. */
 function countOrphans(byDir: ReadonlyArray<{ readonly orphans: ReadonlyArray<string> }>): number {
   return byDir.reduce((total, entry) => total + entry.orphans.length, 0);
+}
+
+/** Names the hooks that the deployed bodies declare, as the sentence that a `bound-unreached` line includes. */
+function describeDeclaredHookNames(hooks: ReadonlyArray<string>): string {
+  return hooks.length === 0
+    ? "The deployed skills and subagents don't declare any guidance hook."
+    : `The deployed skills and subagents declare: ${hooks.map((hook) => `"${hook}"`).join(', ')}.`;
 }
 
 /** The closing summary: what the run resolved, what it delivered across the targeted harnesses, and what it retracted. */
@@ -144,6 +153,15 @@ function describeDeliveries(plan: SyncPlan): string {
   );
 }
 
+/** The real-run count of the declared guidance hooks that the run filled, or nothing when none is declared. */
+function describeFilledGuidanceHooks(hooks: ReadonlyArray<GuidanceHookResolution>): ReadonlyArray<ReportLine> {
+  if (hooks.length === 0) {
+    return [];
+  }
+  const filled = hooks.filter((hook) => hook.slugs.length > 0).length;
+  return [{ level: 'info', text: `Filled ${filled} of ${hooks.length} declared guidance hook(s).` }];
+}
+
 /**
  * Renders one guidance-hook advisory. `bound-undeclared` names both remedies because the reader may control only
  * one: A rulebook resolved from another party's source has frontmatter that they cannot edit, leaving the binding as
@@ -168,7 +186,8 @@ function describeGuidanceHookAdvisory(advisory: GuidanceHookAdvisory): ReportLin
         level: 'info',
         text:
           `Guidance hook "${advisory.hook}" is bound, but it isn't declared by any deployed skill or subagent, so the ` +
-          'binding delivers nothing. Check the hook name, or declare a skill or subagent that declares it.',
+          `binding delivers nothing. ${describeDeclaredHookNames(advisory.declaredHooks)} Check the hook name, or ` +
+          'declare a skill or subagent that declares it.',
       };
     case 'declared-unbound':
       return {
@@ -186,6 +205,17 @@ function describeMissingDeclaration(outcome: MissingDeclaration): string {
   return outcome.scope === 'global'
     ? `No ${outcome.declarationPath} found. Run \`codeassembly init --global\` to create one, then re-run \`sync --global\`.`
     : 'No .agents/codeassembly.yaml found. Nothing to sync.';
+}
+
+/** The dry-run lines naming each declared guidance hook and the rulebooks that would fill it. */
+function describePlannedGuidanceHooks(hooks: ReadonlyArray<GuidanceHookResolution>): ReadonlyArray<ReportLine> {
+  return hooks.map(({ hook, slugs }) => ({
+    level: 'info',
+    text:
+      slugs.length === 0
+        ? `  leave guidance hook "${hook}" unfilled (no deployed rulebook is bound to it)`
+        : `  fill guidance hook "${hook}" with ${slugs.map((slug) => `"${slug}"`).join(', ')}`,
+  }));
 }
 
 /** The dry-run lines for every write that a run would perform, in the order the delivery passes run. */
