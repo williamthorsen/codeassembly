@@ -66,11 +66,12 @@ async function runCli(...args: Array<string>): Promise<CliResult> {
 }
 
 describe('CLI generate routing', () => {
-  it('exits 1 and prints generate usage when invoked without a subcommand', async () => {
+  it('exits 1 and prints its help to stderr when invoked without a target', async () => {
     const result = await runCli('generate');
 
     expect(result.exitCode).toBe(1);
-    expect(result.stdout).toContain('label-map');
+    expect(result.stderr).toContain('Usage: codeassembly generate');
+    expect(result.stdout).toBe('');
   });
 
   it('exits 1 and prints error for unknown generate target', async () => {
@@ -115,8 +116,59 @@ describe('CLI rulebook routing', () => {
     expect(result.stdout).toContain('Usage: codeassembly sync');
   });
 
-  it('prints the global usage for --help after a command without help of its own', async () => {
-    const result = await runCli('status', '--help');
+  it("prints install's own help for install --help", async () => {
+    const result = await runCli('install', '--help');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly install');
+  });
+
+  it("prints library's own help for library -h", async () => {
+    const result = await runCli('library', '-h');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly library');
+  });
+
+  it('prints the command help for --help despite an unknown option', async () => {
+    const result = await runCli('install', '--bogus', '--help');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly install');
+  });
+
+  it('prints the command help for --help despite an invalid option value', async () => {
+    const result = await runCli('status', '--harness', 'nope', '--output-style', 'loud', '--help');
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('Usage: codeassembly status');
+  });
+
+  it('prints library help to stderr and exits 1 after an unknown subcommand', async () => {
+    const result = await runCli('library', 'frob');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('Usage: codeassembly library');
+    expect(result.stdout).toBe('');
+  });
+
+  it('prints the global usage to stderr and exits 1 after an unknown command', async () => {
+    const result = await runCli('frob');
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('Usage: codeassembly <command>');
+    expect(result.stdout).toBe('');
+  });
+
+  it('lists only the global options in --help, and points to per-command help', async () => {
+    const result = await runCli('--help');
+
+    expect(result.stdout).not.toContain('--link');
+    expect(result.stdout).toContain('codeassembly <command> --help');
+  });
+
+  it('prints the global usage for --help after a name that is not a command', async () => {
+    const result = await runCli('bogus', '--help');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Usage: codeassembly <command>');
@@ -152,8 +204,8 @@ describe('CLI harness flag', () => {
     expect(result.stderr).toContain('Unknown option "--platform"');
   });
 
-  it('documents --harness (not --platform) in --help', async () => {
-    const result = await runCli('--help');
+  it('documents --harness (not --platform) in install --help', async () => {
+    const result = await runCli('install', '--help');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('--harness');
@@ -197,8 +249,8 @@ describe('CLI sync --warn-only', () => {
     expect(result.stderr).toContain('previously deployed guidance remains in effect');
   });
 
-  it('lists --warn-only in --help', async () => {
-    const result = await runCli('--help');
+  it('lists --warn-only in sync --help', async () => {
+    const result = await runCli('sync', '--help');
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('--warn-only');
@@ -383,8 +435,8 @@ describe('CLI growth-ceiling controls', () => {
     expect(result.stderr).toContain('--growth-ceiling-kib requires a value');
   });
 
-  it('documents --growth-ceiling-kib and CODEASSEMBLY_GROWTH_CEILING_KIB in --help', async () => {
-    const result = await runCli('--help');
+  it('documents --growth-ceiling-kib and CODEASSEMBLY_GROWTH_CEILING_KIB in sync --help', async () => {
+    const result = await runCli('sync', '--help');
 
     expect(result.stdout).toContain('--growth-ceiling-kib <n>');
     expect(result.stdout).toContain('CODEASSEMBLY_GROWTH_CEILING_KIB');

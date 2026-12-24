@@ -7,7 +7,7 @@ import { captureError } from '@williamthorsen/toolbelt.testing';
 import { ProcessExitError, silenceConsole, throwOnProcessExit } from '@williamthorsen/toolbelt.vitest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { generateLabelMap, printGenerateUsage } from '../generate-label-map.ts';
+import { generateLabelMap } from '../generate-label-map.ts';
 import { installFixturePackage } from '../test-utils/install-fixture-package.ts';
 
 const CHANGE_GRAMMAR_VERSION = '7.8.9';
@@ -281,17 +281,6 @@ describe(generateLabelMap, () => {
 
     const expectedPath = path.join(tempDir, '.meta', 'label-map.json');
     expect(silent.info).toHaveBeenCalledWith(expectedPath);
-  });
-});
-
-describe(printGenerateUsage, () => {
-  it('outputs available targets and options', () => {
-    using silent = silenceConsole(['info']);
-
-    printGenerateUsage();
-
-    expect(silent.info).toHaveBeenCalledWith(expect.stringContaining('label-map'));
-    expect(silent.info).toHaveBeenCalledWith(expect.stringContaining('--force'));
   });
 });
 

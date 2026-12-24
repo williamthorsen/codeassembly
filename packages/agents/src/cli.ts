@@ -10,12 +10,12 @@ import {
   resolveOutputStyle,
 } from '@williamthorsen/toolbelt.terminal/candidate';
 
-import { findCommandHelp } from './command-help.ts';
+import { findCommandHelp, isCommandName } from './command-help.ts';
 import { bundleHelpersCommand } from './commands/bundle-helpers.ts';
-import { generateLabelMap, printGenerateUsage } from './commands/generate-label-map.ts';
+import { generateLabelMap } from './commands/generate-label-map.ts';
 import { initCommand, initGlobalCommand } from './commands/init.ts';
 import { installCommand } from './commands/install.ts';
-import { libraryListCommand, printLibraryUsage } from './commands/library-list.ts';
+import { libraryListCommand } from './commands/library-list.ts';
 import { sizesCommand } from './commands/sizes.ts';
 import { statusCommand } from './commands/status.ts';
 import { renderDryRunReport, renderSyncReport } from './commands/sync/report.ts';
@@ -28,7 +28,7 @@ import { resolveGrowthCeiling } from './deployed-sizes/resolve-growth-ceiling.ts
 import { formatContentDefects } from './lib/content-defects.ts';
 import { configureOutputStyle, emitReport, printLine } from './lib/emit-report.ts';
 import type { InstallOptions } from './lib/types.ts';
-import { HARNESS_ARG_LIST, parseArgs } from './parse-args.ts';
+import { isHelpRequested, parseArgs } from './parse-args.ts';
 
 const OUTPUT_STYLE_ENV_VAR = 'CODEASSEMBLY_OUTPUT_STYLE';
 
@@ -49,6 +49,12 @@ async function main(): Promise<void> {
 
   if (help || !command) {
     printHelpAndExit(command, help);
+  }
+
+  if (!isCommandName(command)) {
+    console.error(`Error: Unknown command "${command}"`);
+    printUsage(console.error);
+    process.exit(1);
   }
 
   rejectMisappliedCheck(command, check);
@@ -92,10 +98,11 @@ async function main(): Promise<void> {
       case 'generate':
         await runGenerate(subcommand, options);
         break;
-      default:
-        console.error(`Error: Unknown command "${command}"`);
-        printUsage();
-        process.exit(1);
+      default: {
+        // Fail the typecheck when a command in `COMMAND_NAMES` does not have a case here.
+        const unhandled: never = command;
+        throw new Error(`Unhandled command "${String(unhandled)}"`);
+      }
     }
   } catch (error) {
     console.error(`Error: ${describeError(error)}`);
@@ -107,13 +114,13 @@ async function main(): Promise<void> {
 
 /**
  * Resolves each stream's glyph style from `--output-style`, then `CODEASSEMBLY_OUTPUT_STYLE`, then the stream's own
- * terminal state, and exits with a usage error when either source names an invalid style.
+ * terminal state, and exits with a usage error when either source names an invalid style, unless help is requested.
  */
 function configureStreamStyles(): void {
   const stdout = resolveStreamStyle(process.stdout.isTTY);
   const stderr = resolveStreamStyle(process.stderr.isTTY);
   configureOutputStyle({ stderr: stderr.style, stdout: stdout.style });
-  if (stdout.invalid === undefined) {
+  if (stdout.invalid === undefined || isHelpRequested(process.argv.slice(2))) {
     return;
   }
 
@@ -122,8 +129,8 @@ function configureStreamStyles(): void {
 }
 
 /**
- * Prints the help of `command` when it has its own, and the global usage otherwise, then exits: 0 when help was
- * requested, 1 when the command is missing.
+ * Prints the help of `command` when it has its own, and the global usage otherwise, then exits: 0 with the help on
+ * stdout when help was requested, and 1 with the usage on stderr when the command is missing.
  */
 function printHelpAndExit(command: string, help: boolean): never {
   const commandHelp = help ? findCommandHelp(command) : undefined;
@@ -131,15 +138,17 @@ function printHelpAndExit(command: string, help: boolean): never {
     console.info(commandHelp);
     process.exit(0);
   }
-  printUsage();
-  process.exit(help ? 0 : 1);
+  if (help) {
+    printUsage(console.info);
+    process.exit(0);
+  }
+  printUsage(console.error);
+  process.exit(1);
 }
 
-/**
- * Prints usage information to stdout.
- */
-function printUsage(): void {
-  console.info(`Usage: codeassembly <command> [options]
+/** Prints the global usage through `print`: stdout when help was requested, stderr after a usage error. */
+function printUsage(print: (text: string) => void): void {
+  print(`Usage: codeassembly <command> [options]
 
 Commands:
   install          Install harness guidance files and scripts into the home harness directories from the declared sources
@@ -155,20 +164,11 @@ Commands:
   generate <target> Generate a configuration file (e.g., label-map)
 
 Options:
-  --content <dir>   Content root to act on; defaults to codeassembly.content in ./package.json (validate and bundle-helpers)
-  --check           Writes nothing and fails on drift: under sync, a tracked-guidance file that differs from what sync would write; under bundle-helpers, a bundle that differs from a fresh build, is not recorded at HEAD, or does not have a helper
-  --harness <name>  Target harness: ${HARNESS_ARG_LIST} (default: all)
-  --link             Use symlinks instead of copies (install only)
-  --force            Overwrite or remove modified files (install/uninstall)
-  --dry-run          Show what would be done without making changes (install, sync, init)
-  --growth-ceiling-kib <n>  Warn when a document grows past n KiB (default: 5) (sync only). Overrides CODEASSEMBLY_GROWTH_CEILING_KIB
-  --global           Target the user-global tier (~/.agents/codeassembly.yaml) in the home; applies to sync, init, and library list, and reads the home deployment's record under sizes
-  --json             Print the listing as JSON, with each source's content directory (library list only)
   --output-style <auto|plain|rich>  Print status glyphs as emoji (rich) or words (plain); auto (default) prints plain off a terminal, in CI, or under TERM=linux. Overrides CODEASSEMBLY_OUTPUT_STYLE
-  --override-writer  Write the home domain from an installation not designated by \`home-writer\` (install and sync --global only)
-  --warn-only        Report a failure and exit 0 instead of failing (sync only; for lifecycle hooks)
-  --help, -h         Show this help message; after validate or sync, that command's own help
-  --version, -V      Print the version`);
+  --help, -h                        Show this help message; after a command, that command's own help
+  --version, -V                     Print the version
+
+Run codeassembly <command> --help for that command's options.`);
 }
 
 /** Exits with a usage error when `--check` accompanies a command that does not read it. */
@@ -210,21 +210,26 @@ function resolveStreamStyle(isTty: boolean): OutputStyleResolution {
   });
 }
 
-/** Dispatches a `generate` target, printing that command's usage and exiting non-zero when the target is unknown. */
+/**
+ * Dispatches a `generate` target, printing that command's help to stderr and exiting non-zero when the target is
+ * unknown.
+ */
 async function runGenerate(subcommand: string, options: InstallOptions): Promise<void> {
   if (subcommand !== 'label-map') {
     if (subcommand) console.error(`Error: Unknown generate target "${subcommand}"`);
-    printGenerateUsage();
+    console.error(findCommandHelp('generate'));
     process.exit(1);
   }
   await generateLabelMap({ force: options.force });
 }
 
-/** Dispatches a `library` subcommand, printing that command's usage and exiting non-zero when it is unknown. */
+/**
+ * Dispatches a `library` subcommand, printing that command's help to stderr and exiting non-zero when it is unknown.
+ */
 async function runLibrary(subcommand: string, options: { global: boolean; json: boolean }): Promise<void> {
   if (subcommand !== 'list') {
     if (subcommand) console.error(`Error: Unknown library subcommand "${subcommand}"`);
-    printLibraryUsage();
+    console.error(findCommandHelp('library'));
     process.exit(1);
   }
   await libraryListCommand(options);

@@ -28,12 +28,25 @@ type SwitchName = (typeof SWITCH_NAMES)[number];
 
 type FlagName = SwitchName | 'content' | 'growth-ceiling-kib' | 'harness' | 'output-style';
 
+/** Whether a usage error is skipped rather than reported, because the arguments ask for help. */
+interface UsageContext {
+  readonly isLenient: boolean;
+}
+
 /** Widened to `string` so that any flag name tests without a type assertion. */
 const SWITCH_NAME_SET: ReadonlySet<string> = new Set(SWITCH_NAMES);
 
 export const HARNESS_ARG_LIST = HARNESS_ARG_VALUES.join(', ');
 
-/** Parses CLI arguments into a structured options object. */
+/** Reports whether `args`, the arguments after the program name, ask for help anywhere among them. */
+export function isHelpRequested(args: ReadonlyArray<string>): boolean {
+  return args.some((arg) => arg === '--help' || arg === '-h');
+}
+
+/**
+ * Parses CLI arguments into a structured options object. A usage error exits, unless the arguments ask for help: Help
+ * is then printed whatever else the arguments contain, so the error is skipped.
+ */
 export function parseArgs(argv: ReadonlyArray<string>): {
   command: string;
   subcommand: string;
@@ -48,6 +61,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   warnOnly: boolean;
 } {
   const args = argv.slice(2);
+  const usage = { isLenient: isHelpRequested(args) };
   let command = '';
   let subcommand = '';
   let content: string | undefined;
@@ -66,31 +80,35 @@ export function parseArgs(argv: ReadonlyArray<string>): {
     }
     switch (flag) {
       case 'content': {
-        const result = parseValueArg(args, i, '--content', '<dir>');
+        const result = parseValueArg(args, i, { expected: '<dir>', flag: '--content', usage });
         content = result.value;
         i = result.nextIndex;
         break;
       }
       case 'growth-ceiling-kib': {
-        const result = parseValueArg(args, i, '--growth-ceiling-kib', 'a positive integer of KiB');
+        const result = parseValueArg(args, i, {
+          expected: 'a positive integer of KiB',
+          flag: '--growth-ceiling-kib',
+          usage,
+        });
         growthCeilingKib = result.value;
         i = result.nextIndex;
         break;
       }
       case 'output-style':
         // `configureStreamStyles` has already validated the value; only the spaced form consumes the next argument.
-        if (!arg.includes('=')) i = parseValueArg(args, i, '--output-style', 'auto, plain, rich').nextIndex;
+        if (!arg.includes('='))
+          i = parseValueArg(args, i, { expected: 'auto, plain, rich', flag: '--output-style', usage }).nextIndex;
         break;
       case 'harness': {
-        const result = parseHarnessArg(args, i);
+        const result = parseHarnessArg(args, i, usage);
         harness = result.harness;
         i = result.nextIndex;
         break;
       }
       default:
         if (arg.startsWith('-')) {
-          console.error(`Error: Unknown option "${arg}"`);
-          process.exit(1);
+          reportUsageError(`Unknown option "${arg}"`, usage);
         } else if (!command) {
           command = arg;
         } else if (!subcommand) {
@@ -111,7 +129,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
     },
     check: switches.has('check'),
     content,
-    help: switches.has('help'),
+    help: usage.isLenient,
     version: switches.has('version'),
     global: switches.has('global'),
     growthCeilingKib,
@@ -156,32 +174,49 @@ function parseFlag(arg: string): FlagName | null {
   return flags[arg] ?? null;
 }
 
-/** Reads the `--harness` value, exiting with the valid options when it does not name a harness. */
+/**
+ * Reads the `--harness` value, reporting the valid options when it does not name a harness, and falling back to `all`.
+ */
 function parseHarnessArg(
   args: ReadonlyArray<string>,
   index: number,
+  usage: UsageContext,
 ): { harness: HarnessId | 'all'; nextIndex: number } {
-  const { value, nextIndex } = parseValueArg(args, index, '--harness', HARNESS_ARG_LIST);
+  const { value, nextIndex } = parseValueArg(args, index, { expected: HARNESS_ARG_LIST, flag: '--harness', usage });
+  if (value === undefined) {
+    return { harness: 'all', nextIndex };
+  }
   if (!isValidHarness(value)) {
-    console.error(`Error: Invalid harness "${value}". Valid options: ${HARNESS_ARG_LIST}`);
-    process.exit(1);
+    reportUsageError(`Invalid harness "${value}". Valid options: ${HARNESS_ARG_LIST}`, usage);
+    return { harness: 'all', nextIndex };
   }
   return { harness: value, nextIndex };
 }
 
-/** Reads the value following a value-taking flag, exiting with an attributed error when the flag stands alone. */
+/**
+ * Reads the value following a value-taking flag, reporting an attributed error when the flag stands alone. A flag that
+ * stands alone yields `undefined` and does not consume the next argument.
+ */
 function parseValueArg(
   args: ReadonlyArray<string>,
   index: number,
-  flag: string,
-  expected: string,
-): { value: string; nextIndex: number } {
+  { expected, flag, usage }: { expected: string; flag: string; usage: UsageContext },
+): { value: string | undefined; nextIndex: number } {
   const nextArg = args[index + 1];
   if (!nextArg || nextArg.startsWith('--')) {
-    console.error(`Error: ${flag} requires a value (${expected})`);
-    process.exit(1);
+    reportUsageError(`${flag} requires a value (${expected})`, usage);
+    return { value: undefined, nextIndex: index };
   }
   return { value: nextArg, nextIndex: index + 1 };
+}
+
+/** Prints a usage error and exits, unless `usage` is lenient because the arguments ask for help. */
+function reportUsageError(message: string, usage: UsageContext): void {
+  if (usage.isLenient) {
+    return;
+  }
+  console.error(`Error: ${message}`);
+  process.exit(1);
 }
 
 // endregion | Helpers

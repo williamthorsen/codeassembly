@@ -3,11 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { captureStdio } from '@williamthorsen/toolbelt.testing';
-import { silenceConsole } from '@williamthorsen/toolbelt.vitest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { NoContentSourceError } from '../../lib/declared-sources.ts';
-import { libraryListCommand, printLibraryUsage } from '../library-list.ts';
+import { libraryListCommand } from '../library-list.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../test-utils/declare-fixture-source.ts';
 
 describe(libraryListCommand, () => {
@@ -211,17 +210,6 @@ describe(libraryListCommand, () => {
     await declareFixtureSource(homeDir, contentDir);
 
     await expect(captureList({ global: false }, projectDir, homeDir)).rejects.toBeInstanceOf(NoContentSourceError);
-  });
-});
-
-describe(printLibraryUsage, () => {
-  it('outputs the available subcommands', () => {
-    using silent = silenceConsole(['info']);
-
-    printLibraryUsage();
-
-    expect(silent.info).toHaveBeenCalledWith(expect.stringContaining('list'));
-    expect(silent.info).toHaveBeenCalledWith(expect.stringContaining('library'));
   });
 });
 
