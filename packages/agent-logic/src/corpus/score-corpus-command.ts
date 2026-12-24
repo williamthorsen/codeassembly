@@ -2,6 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { isEntryPoint } from '../portable/isEntryPoint.ts';
 import {
   CORPUS_DIRECTORY,
   readCorpus,
@@ -29,7 +30,7 @@ export function parseScoreArgs(args: string[]): ScoreArgs {
   return { sources: { ...SOURCE_FILES, skill }, prompt: values.prompt };
 }
 
-if (import.meta.main) {
+if (isEntryPoint(import.meta.filename)) {
   const { sources, prompt } = parseScoreArgs(process.argv.slice(2));
   if (prompt === undefined) {
     const file = path.join(CORPUS_DIRECTORY, SCORECARD_FILE);

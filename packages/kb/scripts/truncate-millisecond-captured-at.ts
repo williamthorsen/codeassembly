@@ -1,7 +1,8 @@
 /* eslint n/no-process-exit: off -- CLI script: a usage error and a refused store each exit with a status of their own. */
 /* eslint unicorn/no-process-exit: off -- CLI script: a usage error and a refused store each exit with a status of their own. */
+import { realpathSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import process from 'node:process';
 
 import { resolveStore } from '../src/cli/resolve-store.ts';
@@ -98,11 +99,24 @@ export function truncateMillisecondCapturedAt(
   return { content: lines.join('\n'), before, after };
 }
 
-if (import.meta.main) {
+if (isEntryPoint(import.meta.filename)) {
   await runCli(process.argv.slice(2));
 }
 
 // region | Helpers
+
+/** Reports whether the module at `moduleFilename`, a real path, is the script that Node was started with. */
+function isEntryPoint(moduleFilename: string): boolean {
+  const script = process.argv[1];
+  if (script === undefined) {
+    return false;
+  }
+  try {
+    return realpathSync(resolve(script)) === moduleFilename;
+  } catch {
+    return false;
+  }
+}
 
 /** Parses the arguments, runs the migration, and prints one line per change followed by a count. */
 async function runCli(args: readonly string[]): Promise<void> {

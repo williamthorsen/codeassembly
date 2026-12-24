@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { isEntryPoint } from '../portable/isEntryPoint.ts';
+
 /** Location of the committed module that exports the conversion's instructions. */
 export const CONVERSION_INSTRUCTIONS_PATH = path.resolve(import.meta.dirname, 'conversion-instructions.ts');
 
@@ -26,6 +28,6 @@ export function renderConversionInstructionsModule(): string {
   ].join('\n');
 }
 
-if (import.meta.main) {
+if (isEntryPoint(import.meta.filename)) {
   writeFileSync(CONVERSION_INSTRUCTIONS_PATH, renderConversionInstructionsModule());
 }

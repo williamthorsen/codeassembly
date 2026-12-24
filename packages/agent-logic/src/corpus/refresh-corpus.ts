@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
+import { isEntryPoint } from '../portable/isEntryPoint.ts';
 import { type RunInput, runInputSchema } from './corpus-schemas.ts';
 import { CORPUS_DIRECTORY, RECORDS_DIRECTORY } from './score-corpus.ts';
 
@@ -85,7 +86,7 @@ export function refreshCorpus({ corpusDirectory, home, readGit }: RefreshOptions
   return prompts.map(({ file }) => file);
 }
 
-if (import.meta.main) {
+if (isEntryPoint(import.meta.filename)) {
   const written = refreshCorpus({ corpusDirectory: CORPUS_DIRECTORY, home: os.homedir(), readGit: runGit });
   process.stdout.write(
     `refresh-corpus: wrote ${written.length} prompts and ${path.join(CORPUS_DIRECTORY, RECORDS_DIRECTORY, 'run.json')}\n`,
