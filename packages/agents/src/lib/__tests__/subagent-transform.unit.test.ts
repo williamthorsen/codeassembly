@@ -182,6 +182,71 @@ describe(renderSubagentForHarness, () => {
     ).toThrow(/names an ambient-only rulebook/);
   });
 
+  it('strips the source-only `dependencies:` block and keeps the other frontmatter lines', () => {
+    const source = dedent`
+      ---
+      name: demo-agent
+      description: Demo subagent
+      dependencies:
+        skills:
+          - save-artifact
+      model: sonnet
+      ---
+
+      # Demo agent
+
+    `;
+
+    const output = renderSubagentForHarness(source, {
+      overlayYaml: '',
+      fileRelPath: 'demo-agent.md',
+      sourceLabel: 'subagents/demo-agent.md',
+      anchor: homeAnchor('.claude'),
+      guidanceFileName: 'CLAUDE.md',
+      homeDir: '.claude',
+      harnessId: 'claude',
+      skillSigil: '/',
+      subagentSigil: '',
+      rulebooks: NO_RULEBOOKS,
+    });
+
+    expect(output).toBe('---\nname: demo-agent\ndescription: Demo subagent\nmodel: sonnet\n---\n\n# Demo agent\n');
+  });
+
+  it('compiles `rulebooks:` into `skills:` and strips `dependencies:` from the same subagent', () => {
+    const source = dedent`
+      ---
+      name: demo-agent
+      description: Demo subagent
+      dependencies:
+        skills: [save-artifact]
+      rulebooks: [shell-conventions]
+      ---
+
+      # Demo agent
+
+    `;
+
+    const output = renderSubagentForHarness(source, {
+      overlayYaml: CLAUDE_OVERLAY,
+      fileRelPath: 'demo-agent.md',
+      sourceLabel: 'subagents/demo-agent.md',
+      anchor: homeAnchor('.claude'),
+      guidanceFileName: 'CLAUDE.md',
+      homeDir: '.claude',
+      harnessId: 'claude',
+      skillSigil: '/',
+      subagentSigil: '',
+      rulebooks: RULEBOOKS,
+    });
+
+    expect(output).toMatch(/^skills:\n {2}- shell-rules$/m);
+    expect(output).not.toContain('dependencies:');
+    expect(output).not.toContain('rulebooks:');
+    expect(output).not.toContain('save-artifact');
+    expect(output).toContain('permissionMode: bypassPermissions');
+  });
+
   it('rewrites a relative Markdown link to the path named by its anchor', () => {
     const output = renderSubagentForHarness(SOURCE, {
       overlayYaml: CLAUDE_OVERLAY,

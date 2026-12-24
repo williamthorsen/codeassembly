@@ -64,6 +64,20 @@ describe(deploySkill, () => {
     expect(deployed).toContain('# Rovo only');
   });
 
+  it('strips the source-only `dependencies:` block from the deployed SKILL.md', async () => {
+    await writeLibrarySkill('with-deps', {
+      'SKILL.md': '---\nname: with-deps\ndependencies:\n  skills:\n    - save-artifact\n---\n\n# With deps\n',
+    });
+    const destDir = path.join(destParent, 'with-deps');
+
+    await deploySkill(resolvedSkill('with-deps'), destDir, context());
+
+    const deployed = await readFile(path.join(destDir, 'SKILL.md'), 'utf8');
+    expect(deployed).not.toContain('dependencies:');
+    expect(deployed).not.toContain('save-artifact');
+    expect(deployed).toContain('name: with-deps');
+  });
+
   it('re-deploys an unchanged skill without rewriting SKILL.md', async () => {
     await writeLibrarySkill('people-report', { 'SKILL.md': '---\nname: people-report\n---\n\n# People report\n' });
     const destDir = path.join(destParent, 'people-report');
