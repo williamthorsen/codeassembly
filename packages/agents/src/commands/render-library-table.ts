@@ -18,7 +18,7 @@ export interface LibraryRow {
 }
 
 /** The glyph leading each type's cell; plain output has none, leaving the label alone. */
-const TYPE_GLYPHS = defineGlyphSet<ArtifactType>({
+export const TYPE_GLYPHS = defineGlyphSet<ArtifactType>({
   collection: { plain: '', rich: '📦' },
   rulebook: { plain: '', rich: '📕' },
   skill: { plain: '', rich: '🪄' },
@@ -44,6 +44,17 @@ const COLUMN_GAP = 2;
  * collapsing the column.
  */
 const MIN_DESCRIPTION_WIDTH = 20;
+
+/** Measures a type cell in display cells: the glyph and a separating space when the glyph is visible, then the label. */
+export function measureTypeCell(glyph: Glyph, label: string): number {
+  return (glyph.width === 0 ? 0 : glyph.width + 1) + label.length;
+}
+
+/** Builds a type cell (`{glyph} {label}`, or the label alone for an empty glyph) padded to `colWidth` display cells. */
+export function padType(glyph: Glyph, label: string, colWidth: number): string {
+  const cell = glyph.width === 0 ? label : `${glyph.text} ${label}`;
+  return cell + ' '.repeat(Math.max(0, colWidth - measureTypeCell(glyph, label)));
+}
 
 /**
  * Renders rows as an aligned table, sorted by type, then slug, then source precedence: type (the type's glyph in
@@ -120,17 +131,6 @@ function formatDeliveryCell(row: LibraryRow): string {
  */
 function formatSourceCell(row: LibraryRow): string {
   return row.isShadowed ? `${row.source} (shadowed)` : row.source;
-}
-
-/** Measures a type cell in display cells: the glyph and a separating space when the glyph is visible, then the label. */
-function measureTypeCell(glyph: Glyph, label: string): number {
-  return (glyph.width === 0 ? 0 : glyph.width + 1) + label.length;
-}
-
-/** Builds a type cell (`{glyph} {label}`, or the label alone for an empty glyph) padded to `colWidth` display cells. */
-function padType(glyph: Glyph, label: string, colWidth: number): string {
-  const cell = glyph.width === 0 ? label : `${glyph.text} ${label}`;
-  return cell + ' '.repeat(Math.max(0, colWidth - measureTypeCell(glyph, label)));
 }
 
 /** Greedily wraps `text` into lines no wider than `width`; a word longer than `width` overflows on its own line. */

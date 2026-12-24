@@ -51,6 +51,7 @@ export function isHelpRequested(args: ReadonlyArray<string>): boolean {
 export function parseArgs(argv: ReadonlyArray<string>): {
   command: string;
   subcommand: string;
+  operand: string;
   options: InstallOptions;
   check: boolean;
   content: string | undefined;
@@ -65,6 +66,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   const usage = { isLenient: isHelpRequested(args) };
   let command = '';
   let subcommand = '';
+  let operand = '';
   let content: string | undefined;
   let harness: InstallOptions['harness'] = 'all';
   let growthCeilingKib: string | undefined;
@@ -114,6 +116,8 @@ export function parseArgs(argv: ReadonlyArray<string>): {
           command = arg;
         } else if (!subcommand) {
           subcommand = arg;
+        } else if (!operand) {
+          operand = arg;
         }
     }
   }
@@ -121,6 +125,7 @@ export function parseArgs(argv: ReadonlyArray<string>): {
   return {
     command,
     subcommand,
+    operand,
     options: {
       harness,
       link: switches.has('link'),

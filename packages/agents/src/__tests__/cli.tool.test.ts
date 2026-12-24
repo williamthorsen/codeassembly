@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { declareFixtureSource } from '../commands/test-utils/declare-fixture-source.ts';
+import { writeArtifact } from '../lib/test-utils/resolver-fixtures.ts';
 import { isRecord } from '../lib/type-guards.ts';
 
 const execFileAsync = promisify(execFile);
@@ -121,6 +123,18 @@ describe('CLI usage errors', () => {
     expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('No content root to validate');
   });
+
+  it('exits 2 and suggests the closest collection when show-collection names an unknown slug', async () => {
+    const contentDir = path.join(projectRoot, 'content');
+    await writeArtifact(contentDir, 'collection', 'recommended');
+    await declareFixtureSource(projectRoot, contentDir);
+
+    const result = await runCliIn(projectRoot, 'library', 'show-collection', 'recomended');
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('Did you mean "recommended"?');
+    expect(result.stdout).toBe('');
+  });
 });
 
 describe('CLI rulebook routing', () => {
@@ -183,6 +197,15 @@ describe('CLI rulebook routing', () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toContain('Usage: codeassembly status');
+  });
+
+  it('prints library help to stderr and exits 2 when show-collection lacks a slug', async () => {
+    const result = await runCli('library', 'show-collection');
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('library show-collection needs the slug of a collection');
+    expect(result.stderr).toContain('Usage: codeassembly library');
+    expect(result.stdout).toBe('');
   });
 
   it('prints library help to stderr and exits 2 after an unknown subcommand', async () => {
