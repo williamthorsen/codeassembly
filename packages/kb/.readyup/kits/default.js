@@ -7423,7 +7423,8 @@ var CONFIG_HEADER = `# Configuration for this knowledge store.
 # slash-separated and relative to the store root. \`visibility\` declares what the notes may disclose: \`shared\`
 # means that every note is written to be publishable, whether or not the store has a remote yet; \`private\` means
 # that a note may contain detail that must never leave the author. It decides what may link into the store: A
-# \`[[store:Note title]]\` link resolves only into a store as shareable as its own or more so.
+# \`[[store:Note title]]\` link resolves only into a store as shareable as its own or more so. A \`shared\` store must
+# also declare its domains in \`.kb/taxonomy.yaml\`, which \`kb check\` reports as \`taxonomy.missing\` until it does.
 #
 `;
 var EDITORCONFIG_SEED = `root = true
