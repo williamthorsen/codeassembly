@@ -26,6 +26,16 @@ describe(parseArgs, () => {
 
     expect(parsed).toMatchObject({ command: 'sync', help: true, options: { harness: 'all' } });
   });
+
+  it('returns the positional after the subcommand as the operand', () => {
+    const parsed = parseArgs(argv('library', 'show-collection', 'recommended', '--json'));
+
+    expect(parsed).toMatchObject({ command: 'library', subcommand: 'show-collection', operand: 'recommended' });
+  });
+
+  it('returns an empty operand when only a command and a subcommand are given', () => {
+    expect(parseArgs(argv('library', 'list')).operand).toBe('');
+  });
 });
 
 describe(isHelpRequested, () => {
