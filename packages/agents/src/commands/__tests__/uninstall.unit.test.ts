@@ -231,7 +231,7 @@ describe('uninstallCommand', () => {
     expect(updated.harnesses.claude).toBeUndefined();
   });
 
-  it('warns that an invalid manifest leaves the installed items in place', async () => {
+  it('warns that an invalid manifest leaves the installed items in place and is replaced', async () => {
     const claudeHome = path.join(tempDir, '.claude');
     await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
     await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
@@ -243,10 +243,25 @@ describe('uninstallCommand', () => {
 
     expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
       expect.stringContaining(
-        `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place.`,
+        `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place, and replaces its installation records.`,
       ),
     );
     expect(existsSync(path.join(claudeHome, 'scripts', 'demo.sh'))).toBe(true);
+  });
+
+  it('does not claim to replace an invalid manifest when no harness is targeted', async () => {
+    const manifestPath = await writeInvalidManifest(tempDir);
+    const before = await readFile(manifestPath, 'utf8');
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'all', force: false }, tempDir);
+
+    const warnings = silent.warn.mock.calls.map((call) => String(call[0]));
+    expect(warnings).toContainEqual(
+      expect.stringContaining('cannot identify the items that install deployed and leaves them in place.'),
+    );
+    expect(warnings).not.toContainEqual(expect.stringContaining('replaces'));
+    expect(await readFile(manifestPath, 'utf8')).toBe(before);
   });
 
   it('does not warn about a valid manifest', async () => {

@@ -5,6 +5,7 @@ import { classifyOwnedEntry } from '../lib/entry-remover.ts';
 import { resolveHarnessIds, resolveHarnessPaths } from '../lib/harness.ts';
 import { removeItem } from '../lib/installer.ts';
 import { getManifestPath, readManifest, writeManifest } from '../lib/manifest.ts';
+import type { ReportLine } from '../lib/report-line.ts';
 import { removeRetiredHookEntries } from '../lib/retired-hook-entries.ts';
 import { retireSharedGuidance, withoutSharedTier } from '../lib/shared-guidance-retirement.ts';
 import type { AgentsManifest, InstallOptions, ManifestEntry } from '../lib/types.ts';
@@ -18,14 +19,10 @@ export async function uninstallCommand(
 ): Promise<void> {
   const manifestPath = getManifestPath(baseDir);
   const { invalid, manifest } = await readManifest(manifestPath);
-  if (invalid) {
-    printLine({
-      glyph: 'warning',
-      level: 'warn',
-      text: `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place.`,
-    });
-  }
   const harnesses = resolveHarnessIds(options.harness, baseDir);
+  if (invalid) {
+    printLine(describeInvalidManifest(manifestPath, { writes: harnesses.length > 0 }));
+  }
 
   // Retire the withdrawn `~/.agents/` tier ahead of the harness-detection return, so that a home that doesn't
   // target any harness is still cleared.
@@ -90,6 +87,21 @@ export async function uninstallCommand(
 }
 
 // region | Helpers
+
+/**
+ * Warns that the existing manifest is invalid, stating what this run does with it: A run that targets a harness writes
+ * a new manifest, and a run that targets nothing leaves the file as it is.
+ */
+function describeInvalidManifest(manifestPath: string, run: { writes: boolean }): ReportLine {
+  const consequence = run.writes
+    ? 'leaves them in place, and replaces its installation records'
+    : 'leaves them in place';
+  return {
+    glyph: 'warning',
+    level: 'warn',
+    text: `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and ${consequence}.`,
+  };
+}
 
 /**
  * Removes each tracked entry marked for removal by the policy, collects user-modified entries to keep tracking,
