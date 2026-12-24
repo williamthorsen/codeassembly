@@ -63,7 +63,7 @@ async function deployHomeDomain(options: InstallOptions, baseDir: string | undef
   emitReport(missingSources.map(describeMissingSource));
 
   const manifestPath = getManifestPath(baseDir);
-  const manifest = await readManifest(manifestPath);
+  const { manifest } = await readManifest(manifestPath);
   // Both arguments are the home directory: `install` deploys into the harness homes, so its declaration chain is the
   // home tier pair alone. Passing a project root would let a repository decide where the home domain deploys.
   const targets = await resolveTargetHarnesses({ harness: options.harness, cwd: homeDir, homeDir });

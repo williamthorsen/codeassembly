@@ -260,7 +260,7 @@ async function collectManifestPaths(
   harnessIds: ReadonlyArray<HarnessId>,
   homeDir: string,
 ): Promise<void> {
-  const manifest = await readManifest(getManifestPath(homeDir));
+  const { manifest } = await readManifest(getManifestPath(homeDir));
   for (const harnessId of harnessIds) {
     const { harnessHome } = resolveHarnessPaths(harnessId, homeDir);
     const entries = manifest.harnesses[harnessId]?.entries ?? [];

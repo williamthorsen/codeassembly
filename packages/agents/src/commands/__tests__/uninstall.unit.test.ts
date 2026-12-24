@@ -86,7 +86,7 @@ describe('uninstallCommand', () => {
     const warnLines = silent.warn.mock.calls.map((call) => String(call[0]));
 
     expect(warnLines.some((line) => line.includes('Skipping hook-entry removal'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -120,7 +120,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(manualFile)).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -145,7 +145,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(scriptPath)).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeDefined();
   });
 
@@ -161,7 +161,7 @@ describe('uninstallCommand', () => {
 
     await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const claudeEntries = manifest.harnesses.claude?.entries;
     assert.ok(claudeEntries, 'Expected claude harness entries to be defined');
     expect(claudeEntries).toHaveLength(1);
@@ -182,7 +182,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(scriptPath)).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -194,7 +194,7 @@ describe('uninstallCommand', () => {
 
     // existsSync already returns false for a dangling link, so assert the link entry itself is gone.
     expect(() => lstatSync(linkPath)).toThrow();
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -205,7 +205,7 @@ describe('uninstallCommand', () => {
     await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
     expect(existsSync(linkPath)).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -226,7 +226,7 @@ describe('uninstallCommand', () => {
 
     await expect(uninstallCommand({ harness: 'claude', force: false }, tempDir)).resolves.not.toThrow();
 
-    const updated = await readManifest(getManifestPath(tempDir));
+    const updated = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(updated.harnesses.claude).toBeUndefined();
   });
 });

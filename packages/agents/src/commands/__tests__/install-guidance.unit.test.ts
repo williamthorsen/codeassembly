@@ -106,7 +106,7 @@ describe('guidance installation', () => {
       await installCommand(makeOptions(), tempDir, fakeGit);
 
       expect(await readdir(path.join(tempDir, '.agents'))).toEqual(['codeassembly.yaml']);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it('removes a tracked copy deployed by a previous version', async () => {
@@ -116,7 +116,7 @@ describe('guidance installation', () => {
       await installCommand(makeOptions(), tempDir, fakeGit);
 
       expect(existsSync(retiredPath)).toBe(false);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it("removes a tracked copy when the harness home directories don't exist", async () => {
@@ -125,7 +125,7 @@ describe('guidance installation', () => {
       await installCommand(makeOptions({ harness: 'all' }), tempDir, fakeGit);
 
       expect(existsSync(retiredPath)).toBe(false);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it("removes a tracked symlink, which doesn't contain any content to preserve", async () => {
@@ -145,7 +145,7 @@ describe('guidance installation', () => {
       await installCommand(makeOptions(), tempDir, fakeGit);
 
       expect(await readFile(retiredPath, 'utf8')).toBe(handWritten);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it('leaves untouched a copy that this CLI never deployed', async () => {
@@ -179,7 +179,7 @@ describe('guidance installation', () => {
       await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
       expect(existsSync(retiredPath)).toBe(false);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it("removes a tracked copy when the harness home directories don't exist", async () => {
@@ -188,7 +188,7 @@ describe('guidance installation', () => {
       await uninstallCommand({ harness: 'all', force: false }, tempDir);
 
       expect(existsSync(retiredPath)).toBe(false);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it('preserves a tracked copy containing hand-written content', async () => {
@@ -199,7 +199,7 @@ describe('guidance installation', () => {
       await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
       expect(await readFile(retiredPath, 'utf8')).toBe(handWritten);
-      expect((await readManifest(getManifestPath(tempDir))).shared).toBeUndefined();
+      expect((await readManifest(getManifestPath(tempDir))).manifest.shared).toBeUndefined();
     });
 
     it('removes a tracked copy containing hand-written content with --force', async () => {
@@ -297,7 +297,7 @@ describe('guidance installation', () => {
 
       await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const entry = manifest.harnesses.claude?.entries.find((e) => e.relativePath === 'CLAUDE.md');
       expect(entry?.contentHash).toMatch(/^sha256:/);
     });
@@ -313,7 +313,7 @@ describe('guidance installation', () => {
       expect(stats.isSymbolicLink()).toBe(false);
       expect(stats.isFile()).toBe(true);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       expect(manifest.harnesses.claude?.entries.find((e) => e.relativePath === 'CLAUDE.md')?.linked).toBe(false);
     });
   });

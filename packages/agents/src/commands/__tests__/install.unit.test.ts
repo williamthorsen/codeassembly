@@ -97,7 +97,7 @@ describe(installCommand, () => {
     expect(existsSync(path.join(claudeHome, 'skills', 'alpha', 'SKILL.md'))).toBe(false);
     expect(existsSync(path.join(claudeHome, 'skills', '_data'))).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude?.entries.map((entry) => entry.relativePath).toSorted()).toEqual([
       'CLAUDE.md',
       'scripts/demo.sh',
@@ -200,7 +200,7 @@ describe(installCommand, () => {
     expect(lstatSync(path.join(claudeHome, 'CLAUDE.md')).isSymbolicLink()).toBe(false);
     expect(lstatSync(path.join(claudeHome, 'scripts', 'demo.sh')).isSymbolicLink()).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const entries = manifest.harnesses.claude?.entries ?? [];
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
@@ -301,7 +301,7 @@ describe(installCommand, () => {
     expect(existsSync(path.join(claudeHome, 'skills', 'claude-only'))).toBe(false);
     expect(existsSync(promptsYmlPath)).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const claudePaths = manifest.harnesses.claude?.entries.map((e) => e.relativePath) ?? [];
     const rovoPaths = manifest.harnesses.rovo?.entries.map((e) => e.relativePath) ?? [];
     expect(claudePaths).not.toContain('skills/claude-only');
@@ -423,7 +423,7 @@ describe(installCommand, () => {
 
       expect(warnLines.some((line) => line.includes('Skipping hook-entry removal'))).toBe(true);
       expect(await readFile(settingsPath, 'utf8')).toBe('{ not json');
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       expect(manifest.harnesses.claude?.entries.length).toBeGreaterThan(0);
     });
   });
@@ -464,7 +464,7 @@ describe(installCommand, () => {
 
       await installCommand(makeOptions(), tempDir, fakeGit);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const scripts = manifest.harnesses.claude?.entries.filter((e) => e.relativePath.startsWith('scripts/')) ?? [];
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {
@@ -478,7 +478,7 @@ describe(installCommand, () => {
 
       await installCommand(makeOptions({ link: true }), tempDir, fakeGit);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const scripts = manifest.harnesses.claude?.entries.filter((e) => e.relativePath.startsWith('scripts/')) ?? [];
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {

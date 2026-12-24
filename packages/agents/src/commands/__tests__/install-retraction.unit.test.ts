@@ -46,7 +46,7 @@ describe('install retraction of a de-declared harness', () => {
 
     expect(existsSync(path.join(tempDir, ROVO_HOME, 'scripts', 'demo.sh'))).toBe(false);
     expect(existsSync(path.join(tempDir, '.claude', 'scripts', 'demo.sh'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo).toBeUndefined();
     expect(manifest.harnesses.claude?.entries.length).toBeGreaterThan(0);
     expect(silent.info.mock.calls.map((call) => String(call[0]))).toContain(
@@ -76,7 +76,7 @@ describe('install retraction of a de-declared harness', () => {
     await installCommand(makeOptions(), tempDir, fakeGit);
 
     expect(await readFile(modifiedScriptPath(), 'utf8')).toBe(EDITED_SCRIPT);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo?.entries.map((entry) => entry.relativePath)).toEqual(['scripts/demo.sh']);
     expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
       expect.stringContaining('Keeping modified stale item'),
@@ -92,7 +92,7 @@ describe('install retraction of a de-declared harness', () => {
     await installCommand(makeOptions({ force: true }), tempDir, fakeGit);
 
     expect(existsSync(modifiedScriptPath())).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo).toBeUndefined();
   });
 
@@ -106,7 +106,7 @@ describe('install retraction of a de-declared harness', () => {
     await installCommand(makeOptions({ dryRun: true }), tempDir, fakeGit);
 
     expect(existsSync(path.join(tempDir, ROVO_HOME, 'scripts', 'demo.sh'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo?.entries.length).toBeGreaterThan(0);
     const lines = silent.info.mock.calls.map((call) => String(call[0]));
     expect(lines).toContainEqual(expect.stringContaining('[dry-run] Would remove stale item'));
@@ -123,7 +123,7 @@ describe('install retraction of a de-declared harness', () => {
 
     expect(existsSync(path.join(tempDir, '.claude', 'scripts', 'demo.sh'))).toBe(false);
     expect(existsSync(path.join(tempDir, ROVO_HOME, 'scripts', 'demo.sh'))).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses).toEqual({});
     expect(silent.info.mock.calls.map((call) => String(call[0]))).toContain('Targeting no harnesses (declared).');
   });
@@ -135,7 +135,7 @@ describe('install retraction of a de-declared harness', () => {
     await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
 
     expect(existsSync(path.join(tempDir, ROVO_HOME, 'scripts', 'demo.sh'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo?.entries.length).toBeGreaterThan(0);
     expect(silent.info.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
       expect.stringContaining('Retracting harness'),
@@ -156,7 +156,7 @@ describe('install retraction of a de-declared harness', () => {
     );
     expect(await readFile(rovoConfig, 'utf8')).toBe(BROKEN_CONFIG);
     expect(existsSync(path.join(tempDir, ROVO_HOME, 'scripts', 'demo.sh'))).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo).toBeUndefined();
   });
 
@@ -167,7 +167,7 @@ describe('install retraction of a de-declared harness', () => {
 
     await installCommand(makeOptions(), tempDir, fakeGit);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.rovo?.entries.length).toBeGreaterThan(0);
     expect(silent.info.mock.calls.map((call) => String(call[0]))).toContain('Targeting claude, rovo (detected in ~).');
   });

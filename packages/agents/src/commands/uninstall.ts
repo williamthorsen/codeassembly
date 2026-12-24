@@ -17,7 +17,7 @@ export async function uninstallCommand(
   baseDir?: string,
 ): Promise<void> {
   const manifestPath = getManifestPath(baseDir);
-  const manifest = await readManifest(manifestPath);
+  const { manifest } = await readManifest(manifestPath);
   const harnesses = resolveHarnessIds(options.harness, baseDir);
 
   // Retire the withdrawn `~/.agents/` tier ahead of the harness-detection return, so that a home that doesn't

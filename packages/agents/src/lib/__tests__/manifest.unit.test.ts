@@ -24,21 +24,23 @@ describe('manifest', () => {
     it('should return empty manifest when file does not exist', async () => {
       const manifestPath = path.join(tempDir, 'nonexistent.json');
       const result = await readManifest(manifestPath);
-      expect(result).toEqual(createEmptyManifest());
+      expect(result).toEqual({ invalid: false, manifest: createEmptyManifest() });
     });
 
-    it('should return empty manifest and warn when file contains invalid schema', async () => {
+    it('should return empty manifest flagged invalid, without writing to the console, when file contains invalid schema', async () => {
       const manifestPath = path.join(tempDir, 'bad-schema.json');
       await writeFile(manifestPath, JSON.stringify({ wrong: 'shape' }), 'utf8');
 
-      using silent = silenceConsole(['warn']);
+      using silent = silenceConsole();
       const result = await readManifest(manifestPath);
 
-      expect(result).toEqual(createEmptyManifest());
-      expect(silent.warn).toHaveBeenCalledWith(expect.stringContaining('existing manifest is invalid or incompatible'));
+      expect(result).toEqual({ invalid: true, manifest: createEmptyManifest() });
+      expect(silent.warn).not.toHaveBeenCalled();
+      expect(silent.info).not.toHaveBeenCalled();
+      expect(silent.error).not.toHaveBeenCalled();
     });
 
-    it('should reset a pre-rename manifest containing the legacy `platforms` key', async () => {
+    it('should flag a pre-rename manifest containing the legacy `platforms` key as invalid', async () => {
       const manifestPath = path.join(tempDir, 'legacy-manifest.json');
       const legacyManifest = {
         schemaVersion: 1,
@@ -53,11 +55,13 @@ describe('manifest', () => {
       };
       await writeFile(manifestPath, JSON.stringify(legacyManifest), 'utf8');
 
-      using silent = silenceConsole(['warn']);
+      using silent = silenceConsole();
       const result = await readManifest(manifestPath);
 
-      expect(result).toEqual(createEmptyManifest());
-      expect(silent.warn).toHaveBeenCalledWith(expect.stringContaining('existing manifest is invalid or incompatible'));
+      expect(result).toEqual({ invalid: true, manifest: createEmptyManifest() });
+      expect(silent.warn).not.toHaveBeenCalled();
+      expect(silent.info).not.toHaveBeenCalled();
+      expect(silent.error).not.toHaveBeenCalled();
     });
 
     it('should throw when file contains malformed JSON', async () => {
@@ -83,7 +87,7 @@ describe('manifest', () => {
       await writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 
       const result = await readManifest(manifestPath);
-      expect(result).toEqual(manifest);
+      expect(result).toEqual({ invalid: false, manifest });
     });
   });
 
@@ -103,7 +107,7 @@ describe('manifest', () => {
       const manifestPath = path.join(tempDir, 'sub', 'manifest.json');
       await writeManifest(manifestPath, manifest);
       const result = await readManifest(manifestPath);
-      expect(result).toEqual(manifest);
+      expect(result).toEqual({ invalid: false, manifest });
     });
   });
 
