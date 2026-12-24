@@ -194,7 +194,7 @@ import { check } from '@williamthorsen/kb/check';
 const { notes, findings } = await check({ kbRoot });
 ```
 
-The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). The `sources.*` rules, all errors, check [source records](#source-records): a record that doesn't parse, whose document no longer matches its digest, or whose file name doesn't derive from its `external-id`, and a `sources` entry that doesn't resolve to a source record in the store; `src/lints/sources.ts` lists them. They see the notes that the store's `targets` and `exclude` admit, as every rule does. A source record's body is a verbatim document, so the `wikilinks` rules don't scan its links and `paths.user-home` doesn't scan it at all. The `config.*` rules, all warnings, report what [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml) leaves undeclared or contradicts: `config.scope-missing`, `config.kind-missing`, `config.repo-missing` for a `project` store without a `repo`, and `config.repo-unexpected` for a `domain` store with one. Both families' findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
+The package doesn't export the lints from any subpath, so `check`, and the `kb check` command built on it, is the only way to run them. Two type-blind per-note lints catch what write-time record validation can't: `tag-alias` (warning) reports alias-vocabulary drift, and `paths.user-home` (error) reports a hardcoded `/Users/{name}/` path in captured content. The `taxonomy.*` rules, all warnings, report drift between a store's assertion folders and its declared taxonomy, and a `shared` store that doesn't declare one (see [`.kb/taxonomy.yaml`](#the-declared-structure-kbtaxonomyyaml)). The `sources.*` rules, all errors, check [source records](#source-records): a record that doesn't parse, whose document no longer matches its digest, or whose file name doesn't derive from its `external-id`, and a `sources` entry that doesn't resolve to a source record in the store; `src/lints/sources.ts` lists them. They see the notes that the store's `targets` and `exclude` admit, as every rule does. A source record's body is a verbatim document, so the `wikilinks` rules don't scan its links and `paths.user-home` doesn't scan it at all. The `config.*` rules, all warnings, report what [`.kb/config.yaml`](#the-store-configuration-kbconfigyaml) leaves undeclared or contradicts: `config.scope-missing`, `config.kind-missing`, `config.repo-missing` for a `project` store without a `repo`, and `config.repo-unexpected` for a `domain` store with one. Both families' findings have `scope: 'vault'`: They describe the store rather than any one note. A consumer that narrows a report to selected notes must keep them rather than filter them out by path.
 
 A structural defect in any loaded file throws a `KbLoaderError` (see below). Any other error from enumeration or the checks propagates unchanged.
 
@@ -231,7 +231,7 @@ visibility: private
 
 A `kind` outside the two values, an empty `scope`, or a `repo` that isn't `owner/name` is a structural defect, which `loadKbConfig` throws as a `KbLoaderError`.
 
-`scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store).
+`scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store), and a `shared` store must [declare a taxonomy](#the-declared-structure-kbtaxonomyyaml).
 
 Matching uses dotfile-insensitive globbing, so dot-directories (`.kb`, `.git`, `.agents`) are skipped without naming them. The default targets the `content/`-scoped layout; a store with a different layout overrides `targets` to match. `loadKbConfig({ kbRoot })` returns the effective config and is exported from `@williamthorsen/kb/config`.
 
@@ -279,13 +279,16 @@ Two disjoint maps of domain path to one-line description. `domains` contains rev
 
 Keys are relative to `content/assertions/` and may nest to any depth. Parents are not implied: Declaring `engineering/tooling` does not declare `engineering`. A path declared in both maps fails the load, as does a malformed key: one that restates the `content/assertions/` prefix, or that has a leading or trailing slash, an empty segment, or a `.`/`..` segment.
 
-An absent taxonomy, and one present but declaring nothing, are both valid and report nothing, so the rules apply only to a store that has adopted a taxonomy. Three warnings report drift once one has:
+In a `private` store, an absent taxonomy and one present but declaring nothing are both valid and report nothing. A `shared` store must declare at least one domain, because its domain descriptions are the filing contract between its contributors, and `taxonomy.missing` reports one that doesn't, whether or not the store contains any notes. Three more warnings report drift once a store has adopted a taxonomy:
 
-| Rule                  | Meaning                                                 |
-| --------------------- | ------------------------------------------------------- |
-| `taxonomy.undeclared` | A folder contains notes but isn't declared as a domain. |
-| `taxonomy.unused`     | A declared domain doesn't have a note at or beneath it. |
-| `taxonomy.orphan`     | A declared domain's parent is undeclared.               |
+| Rule                  | Meaning                                                               |
+| --------------------- | --------------------------------------------------------------------- |
+| `taxonomy.missing`    | A `shared` store's taxonomy is absent or doesn't declare any domains. |
+| `taxonomy.undeclared` | A folder contains notes but isn't declared as a domain.               |
+| `taxonomy.unused`     | A declared domain doesn't have a note at or beneath it.               |
+| `taxonomy.orphan`     | A declared domain's parent is undeclared.                             |
+
+All four are warnings, so they don't fail `kb check`. `kb taxonomy init` derives a starting taxonomy from the notes that a store contains.
 
 A domain counts as used when any note lives at or beneath it, so a grouping domain that contains only subfolders is not reported unused. A domain inside a `config.exclude` subtree is exempt from `taxonomy.unused`, since its notes are never enumerated.
 

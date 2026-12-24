@@ -156,7 +156,7 @@ describe(`${check.name} resolving store-qualified links`, () => {
 
     const result = await check({ kbRoot: source, home });
 
-    expect(result.findings.map((finding) => finding.rule)).toEqual(['wikilinks.disallowed-store']);
+    expect(wikilinkRulesIn(result.findings)).toEqual(['wikilinks.disallowed-store']);
   });
 
   it('reports a registry that will not load as one vault-scoped finding', async () => {
@@ -226,6 +226,11 @@ async function seedHome(stores: Record<string, string>): Promise<string> {
     .join('');
   await seedRegistry(getRegistryPathFor(home), `kbs:\n${entries}`);
   return home;
+}
+
+/** Lists the `wikilinks.*` rule codes in a finding set, leaving out the findings that describe the store itself. */
+function wikilinkRulesIn(findings: readonly { rule: string }[]): string[] {
+  return findings.map((finding) => finding.rule).filter((rule) => rule.startsWith('wikilinks.'));
 }
 
 // endregion | Helpers

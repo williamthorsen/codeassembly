@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { KbConfig } from '../../config/config-schema.ts';
+import type { KbConfig, StoreVisibility } from '../../config/config-schema.ts';
 import { defaultKbConfig } from '../../config/default-config.ts';
 import { ASSERTIONS_DIR, EVENTS_DIR } from '../../layout/index.ts';
 import type { Taxonomy } from '../../taxonomy/taxonomy-schema.ts';
@@ -11,6 +11,37 @@ const TAXONOMY_PATH = '/store/.kb/taxonomy.yaml';
 describe(taxonomyFindings, () => {
   it('reports nothing when the taxonomy does not declare any domains', () => {
     const findings = run({ notes: ['engineering/note.md'], declared: [] });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('reports a shared store that does not declare any domains, once, as a vault-scoped warning', () => {
+    const findings = run({ notes: ['engineering/note.md'], declared: [], visibility: 'shared' });
+
+    expect(findings).toEqual([
+      expect.objectContaining({
+        path: TAXONOMY_PATH,
+        rule: 'taxonomy.missing',
+        scope: 'vault',
+        severity: 'warning',
+      }),
+    ]);
+  });
+
+  it('reports a shared store that does not contain any notes or declare any domains', () => {
+    const findings = run({ notes: [], declared: [], visibility: 'shared' });
+
+    expect(rulesIn(findings)).toEqual(['taxonomy.missing']);
+  });
+
+  it('does not report a missing taxonomy for a shared store that declares domains', () => {
+    const findings = run({ notes: ['engineering/note.md'], declared: ['engineering'], visibility: 'shared' });
+
+    expect(findings).toEqual([]);
+  });
+
+  it('does not report a missing taxonomy for a private store', () => {
+    const findings = run({ notes: ['engineering/note.md'], declared: [], visibility: 'private' });
 
     expect(findings).toEqual([]);
   });
@@ -128,14 +159,19 @@ function messageFor(findings: readonly { rule: string; message: string }[], rule
   return findings.find((finding) => finding.rule === rule)?.message;
 }
 
-/** Runs the rules over assertions-root-relative note paths and declared domains. */
-function run(input: { notes: readonly string[]; declared: readonly string[]; extraNotes?: readonly string[] }) {
+/** Runs the rules over assertions-root-relative note paths and declared domains, in a store of the given visibility. */
+function run(input: {
+  notes: readonly string[];
+  declared: readonly string[];
+  extraNotes?: readonly string[];
+  visibility?: StoreVisibility;
+}) {
   const paths = [...input.notes, ...(input.extraNotes ?? [])];
   const notes: TaxonomyNote[] = paths.map((path) => ({ relativePath: `${ASSERTIONS_DIR}/${path}` }));
   return taxonomyFindings({
     notes,
     taxonomy: buildTaxonomy(input.declared),
-    config: defaultKbConfig,
+    config: { ...defaultKbConfig, visibility: input.visibility ?? defaultKbConfig.visibility },
     taxonomyPath: TAXONOMY_PATH,
   });
 }
