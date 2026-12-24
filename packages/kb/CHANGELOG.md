@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.18.0 — 2026-12-24
+
+### 🎉 Features
+
+- Adds the `taxonomy.missing` warning, which `kb check` reports once for a `shared` store whose `.kb/taxonomy.yaml` is absent or doesn't declare any domains, and whose message names `kb taxonomy init` as the command that derives the domains from the store's notes. (#2445)
+
+### 📚 Documentation
+
+- Replaces the `--store @default` and `--store @feedback` rules restated in `packages/kb/README.md` with a link to `capture-event`'s "Store selection" section, and states that a capture reads `default_kb`, `feedback_kb`, and store entries from the user registry files alone because the capture helpers of `codeassembly-guidance` don't pass `projectDir` to `loadKbRegistry`. (#2442)
+
 ## 0.17.1 — 2026-12-23
 
 ### 🐛 Bug fixes

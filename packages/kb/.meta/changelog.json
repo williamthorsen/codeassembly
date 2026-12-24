@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.18.0",
+    "date": "2026-12-24",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds the `taxonomy.missing` warning, which `kb check` reports once for a `shared` store whose `.kb/taxonomy.yaml` is absent or doesn't declare any domains, and whose message names `kb taxonomy init` as the command that derives the domains from the store's notes. (#2445)",
+            "hash": "fe43e9de9290ed54813b0d8775790177d0d99ab3",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "📚 Documentation",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Replaces the `--store @default` and `--store @feedback` rules restated in `packages/kb/README.md` with a link to `capture-event`'s \"Store selection\" section, and states that a capture reads `default_kb`, `feedback_kb`, and store entries from the user registry files alone because the capture helpers of `codeassembly-guidance` don't pass `projectDir` to `loadKbRegistry`. (#2442)",
+            "hash": "9ebd3ab31ca79abf01ec10e1f61dc73d29fd88f8",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.17.1",
     "date": "2026-12-23",
     "sections": [

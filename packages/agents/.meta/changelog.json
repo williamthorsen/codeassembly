@@ -1,5 +1,104 @@
 [
   {
+    "version": "0.27.0",
+    "date": "2026-12-24",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Replaces the global usage that `codeassembly validate --help` and `codeassembly sync --help` printed with a help page for each command, which lists the command's options, states the question that the command answers, and points to the other command. (#2437)",
+            "hash": "bbfb456969c63011fb1a380845340a497424d35d",
+            "entry": 1
+          },
+          {
+            "description": "Makes `codeassembly validate` suggest `codeassembly sync --dry-run` in its error when it cannot find a content root, and after a clean report when `.agents/codeassembly.yaml` exists, stating that `validate` does not read that file. (#2437)",
+            "hash": "bbfb456969c63011fb1a380845340a497424d35d",
+            "entry": 2
+          },
+          {
+            "description": "Gives each `codeassembly` command, including `install`, `uninstall`, `init`, `status`, `sizes`, `bundle-helpers`, `library`, and `generate`, its own `--help`, which prints the command's synopsis, options, and examples rather than the global usage. (#2439)",
+            "hash": "83748f879dff18a44ad8e5e827217143acf0c6dd",
+            "entry": 1
+          },
+          {
+            "description": "Makes `codeassembly --help` and `codeassembly <command> --help` print help and exit 0 even when the other arguments contain an unknown option, a missing or invalid value, or an unknown command. (#2439)",
+            "hash": "83748f879dff18a44ad8e5e827217143acf0c6dd",
+            "entry": 2
+          },
+          {
+            "description": "Trims the global usage that `codeassembly --help` prints to `--output-style`, `--help`, and `--version`, the options that every command reads, and points to `codeassembly <command> --help` for the rest. (#2439)",
+            "hash": "83748f879dff18a44ad8e5e827217143acf0c6dd",
+            "entry": 3
+          },
+          {
+            "description": "Prints the usage to stderr rather than stdout after an argument error: the global usage after a missing or unknown command, and the command's own help after an unknown `library` subcommand or `generate` target. (#2439)",
+            "hash": "83748f879dff18a44ad8e5e827217143acf0c6dd",
+            "entry": 4
+          },
+          {
+            "description": "Changes the exit code of a `codeassembly` usage error from 1 to 2, which separates it from the exit 1 of a check that found problems: An unknown or missing command or subcommand, a misapplied `--check`, an invalid option value or `--output-style`, and a missing content root for `validate` now exit 2, as the new \"Exit codes\" section of the agents README lists. (#2440)",
+            "hash": "3eb8878df56f0c4be9a60139249755981e43dd3b",
+            "entry": 1
+          },
+          {
+            "description": "Adds the `codeassembly library show-collection <slug>` command, which prints the source from which a collection resolves, its declared members, and every rulebook, skill, and subagent that declaring it deploys, as text or with `--json` as one JSON document. (#2441)",
+            "hash": "0f794cb0f77cccf0e5227fac805e1b1abe0542c1",
+            "entry": 1
+          },
+          {
+            "description": "Adds a report of guidance hooks to `codeassembly sync`, in which `--dry-run` lists each hook that the deployed skills and subagents declare with the rulebooks that would fill it, and a live run reports how many of the declared hooks it filled. (#2444)",
+            "hash": "19c873b15dd7960d5b0eefe036997a0ef36d34b0",
+            "entry": 1
+          },
+          {
+            "description": "Lists the declared guidance hooks in the `sync` advisory about a binding whose hook isn't declared by any deployed skill or subagent, so that a mistyped hook name can be compared with the real ones. (#2444)",
+            "hash": "19c873b15dd7960d5b0eefe036997a0ef36d34b0",
+            "entry": 2
+          },
+          {
+            "description": "Adds a `collision` defect to `codeassembly validate` for a guidance hook that a skill or subagent declares under the slug of one of the same content root's rulebooks, naming every artifact that declares the hook. (#2444)",
+            "hash": "19c873b15dd7960d5b0eefe036997a0ef36d34b0",
+            "entry": 3
+          }
+        ]
+      },
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that `codeassembly install`, `status`, and `uninstall` warned of an invalid install manifest by saying that its installation records 'will be reset', which `install --dry-run` and a run that targets no harness never did, by giving each command a warning that states what its own run does with the records. (#2443)",
+            "hash": "f8109db7b23d7093230298e42b72ae4242d65c01",
+            "entry": 1
+          },
+          {
+            "description": "Fixes the issue that, when the install manifest was invalid, the size block of `codeassembly sync` reported sizes that left out the files deployed by `install` without stating that it had left them out. (#2443)",
+            "hash": "f8109db7b23d7093230298e42b72ae4242d65c01",
+            "entry": 2
+          },
+          {
+            "description": "Fixes the issue that a deployed skill's `SKILL.md` and a deployed subagent kept the `dependencies:` frontmatter key, and that a deployed subagent also kept `supported-harnesses:`, which made an instruction that the deploy pass had already applied look like a live one. (#2446)",
+            "hash": "6bd33c26402e659b67e59bdc5eacefe8ea8023e2",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "♻️ Refactoring",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Makes the `agents` typecheck fail when a command listed in `COMMAND_NAMES` does not have a case in the CLI's dispatch switch. (#2439)",
+            "hash": "83748f879dff18a44ad8e5e827217143acf0c6dd",
+            "entry": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.26.0",
     "date": "2026-12-23",
     "sections": [
