@@ -1,3 +1,4 @@
+import { UsageError } from '../lib/usage-error.ts';
 import { DEFAULT_GROWTH_CEILING_BYTES } from './build-size-report.ts';
 
 const BYTES_PER_KIB = 1024;
@@ -11,7 +12,7 @@ const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 /**
  * Resolves the growth ceiling in bytes from the `--growth-ceiling-kib` value, then `CODEASSEMBLY_GROWTH_CEILING_KIB`,
- * then the default, and throws an error naming the source whose value is not a positive integer. An empty variable
+ * then the default, and throws a `UsageError` naming the source whose value is not a positive integer. An empty variable
  * counts as unset, as a shell clears one.
  */
 export function resolveGrowthCeiling(input: {
@@ -30,10 +31,10 @@ export function resolveGrowthCeiling(input: {
 
 // region | Helpers
 
-/** Converts a whole number of KiB to bytes, throwing an error attributed to `source` when it is not one. */
+/** Converts a whole number of KiB to bytes, throwing a `UsageError` attributed to `source` when it is not one. */
 function parseKib(value: string, source: string): number {
   if (!POSITIVE_INTEGER.test(value)) {
-    throw new Error(`${source} must be a positive integer (KiB); got "${value}"`);
+    throw new UsageError(`${source} must be a positive integer (KiB); got "${value}"`);
   }
   return Number(value) * BYTES_PER_KIB;
 }

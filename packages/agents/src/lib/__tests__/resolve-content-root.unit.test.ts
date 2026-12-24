@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resolveContentRoot } from '../resolve-content-root.ts';
+import { UsageError } from '../usage-error.ts';
 
 describe(resolveContentRoot, () => {
   let projectDir: string;
@@ -55,6 +56,24 @@ describe(resolveContentRoot, () => {
     await expect(resolveContentRoot(undefined, projectDir, 'validate', 'Try this.')).rejects.toThrow(
       /add the key\. Try this\.$/,
     );
+  });
+
+  it('throws a UsageError when neither route yields a content root', async () => {
+    await expect(resolveContentRoot(undefined, projectDir, 'validate')).rejects.toThrow(UsageError);
+
+    await writeManifest(projectDir, { name: 'no-content-here' });
+    await expect(resolveContentRoot(undefined, projectDir, 'validate')).rejects.toThrow(UsageError);
+  });
+
+  it('throws an error other than a UsageError for a malformed package.json', async () => {
+    await writeFile(path.join(projectDir, 'package.json'), '{ not json', 'utf8');
+
+    const error: unknown = await resolveContentRoot(undefined, projectDir, 'validate').catch(
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(UsageError);
   });
 });
 

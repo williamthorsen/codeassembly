@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { UsageError } from '../../lib/usage-error.ts';
 import { DEFAULT_GROWTH_CEILING_BYTES } from '../build-size-report.ts';
 import { resolveGrowthCeiling } from '../resolve-growth-ceiling.ts';
 
@@ -42,5 +43,9 @@ describe(resolveGrowthCeiling, () => {
     expect(() => resolveGrowthCeiling({ option: undefined, env: { CODEASSEMBLY_GROWTH_CEILING_KIB: value } })).toThrow(
       `CODEASSEMBLY_GROWTH_CEILING_KIB must be a positive integer (KiB); got "${value}"`,
     );
+  });
+
+  it('throws a UsageError, which the CLI exits 2 on', () => {
+    expect(() => resolveGrowthCeiling({ option: '0', env: {} })).toThrow(UsageError);
   });
 });

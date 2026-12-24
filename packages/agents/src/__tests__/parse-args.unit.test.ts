@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { isHelpRequested, parseArgs } from '../parse-args.ts';
 
 describe(parseArgs, () => {
-  it('exits on an unknown option when help is not requested', () => {
+  it('exits 2 on an unknown option when help is not requested', () => {
     using _exit = throwOnProcessExit();
     using silent = silenceConsole(['error']);
 
-    expect(() => parseArgs(argv('install', '--bogus'))).toThrow(ProcessExitError);
+    expect(() => parseArgs(argv('install', '--bogus'))).toThrow(new ProcessExitError(2));
     expect(silent.error).toHaveBeenCalledWith('Error: Unknown option "--bogus"');
   });
 

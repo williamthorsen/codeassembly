@@ -28,6 +28,7 @@ import { resolveGrowthCeiling } from './deployed-sizes/resolve-growth-ceiling.ts
 import { formatContentDefects } from './lib/content-defects.ts';
 import { configureOutputStyle, emitReport, printLine } from './lib/emit-report.ts';
 import type { InstallOptions } from './lib/types.ts';
+import { isUsageError, USAGE_ERROR_EXIT_CODE } from './lib/usage-error.ts';
 import { isHelpRequested, parseArgs } from './parse-args.ts';
 
 const OUTPUT_STYLE_ENV_VAR = 'CODEASSEMBLY_OUTPUT_STYLE';
@@ -54,7 +55,7 @@ async function main(): Promise<void> {
   if (!isCommandName(command)) {
     console.error(`Error: Unknown command "${command}"`);
     printUsage(console.error);
-    process.exit(1);
+    process.exit(USAGE_ERROR_EXIT_CODE);
   }
 
   rejectMisappliedCheck(command, check);
@@ -106,7 +107,7 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     console.error(`Error: ${describeError(error)}`);
-    process.exit(1);
+    process.exit(exitCodeOf(error));
   }
 }
 
@@ -125,12 +126,17 @@ function configureStreamStyles(): void {
   }
 
   console.error(`Error: ${describeInvalidOutputStyle(stdout.invalid)}`);
-  process.exit(1);
+  process.exit(USAGE_ERROR_EXIT_CODE);
+}
+
+/** Maps a failure to its exit code: 2 for a usage error, and 1 for any other failure while running. */
+function exitCodeOf(error: unknown): number {
+  return isUsageError(error) ? USAGE_ERROR_EXIT_CODE : 1;
 }
 
 /**
  * Prints the help of `command` when it has its own, and the global usage otherwise, then exits: 0 with the help on
- * stdout when help was requested, and 1 with the usage on stderr when the command is missing.
+ * stdout when help was requested, and 2 with the usage on stderr when the command is missing.
  */
 function printHelpAndExit(command: string, help: boolean): never {
   const commandHelp = help ? findCommandHelp(command) : undefined;
@@ -143,7 +149,7 @@ function printHelpAndExit(command: string, help: boolean): never {
     process.exit(0);
   }
   printUsage(console.error);
-  process.exit(1);
+  process.exit(USAGE_ERROR_EXIT_CODE);
 }
 
 /** Prints the global usage through `print`: stdout when help was requested, stderr after a usage error. */
@@ -178,7 +184,7 @@ function rejectMisappliedCheck(command: string, check: boolean): void {
   }
 
   console.error('Error: --check applies to `sync` and `bundle-helpers` only.');
-  process.exit(1);
+  process.exit(USAGE_ERROR_EXIT_CODE);
 }
 
 /**
@@ -211,26 +217,27 @@ function resolveStreamStyle(isTty: boolean): OutputStyleResolution {
 }
 
 /**
- * Dispatches a `generate` target, printing that command's help to stderr and exiting non-zero when the target is
- * unknown.
+ * Dispatches a `generate` target, printing that command's help to stderr and exiting with a usage error when the
+ * target is missing or unknown.
  */
 async function runGenerate(subcommand: string, options: InstallOptions): Promise<void> {
   if (subcommand !== 'label-map') {
     if (subcommand) console.error(`Error: Unknown generate target "${subcommand}"`);
     console.error(findCommandHelp('generate'));
-    process.exit(1);
+    process.exit(USAGE_ERROR_EXIT_CODE);
   }
   await generateLabelMap({ force: options.force });
 }
 
 /**
- * Dispatches a `library` subcommand, printing that command's help to stderr and exiting non-zero when it is unknown.
+ * Dispatches a `library` subcommand, printing that command's help to stderr and exiting with a usage error when it is
+ * missing or unknown.
  */
 async function runLibrary(subcommand: string, options: { global: boolean; json: boolean }): Promise<void> {
   if (subcommand !== 'list') {
     if (subcommand) console.error(`Error: Unknown library subcommand "${subcommand}"`);
     console.error(findCommandHelp('library'));
-    process.exit(1);
+    process.exit(USAGE_ERROR_EXIT_CODE);
   }
   await libraryListCommand(options);
 }
@@ -238,8 +245,8 @@ async function runLibrary(subcommand: string, options: { global: boolean; json: 
 /**
  * Dispatches sync to the requested domain. Under `warnOnly`, a failure is reported and the process still exits 0 --
  * the behavior that a package-manager lifecycle hook needs, because aborting the install is far more disruptive than
- * stale guidance. The default exits 1, so an explicitly invoked sync still fails closed on every guard raised by the
- * command.
+ * stale guidance. The default exits 1, or 2 for a usage error, so an explicitly invoked sync still fails closed on
+ * every guard raised by the command.
  */
 async function runSync(input: {
   options: InstallOptions;
@@ -268,18 +275,18 @@ async function runSync(input: {
       return;
     }
     reportSyncFailure(error);
-    process.exit(1);
+    process.exit(exitCodeOf(error));
   }
 }
 
 /**
  * Runs `sync --check`: resolves the repository as a dry run, which runs every pre-write gate, and exits 1 when a gate
- * fails or a tracked file differs from what a sync would write. Writes nothing.
+ * fails or a tracked file differs from what a sync would write, and 2 for a usage error. Writes nothing.
  */
 async function runSyncCheck(options: InstallOptions, global: boolean): Promise<void> {
   if (global) {
     console.error('Error: --check compares the tracked files of a repository, so it does not apply with --global.');
-    process.exit(1);
+    process.exit(USAGE_ERROR_EXIT_CODE);
   }
   try {
     const report = renderTrackedCheckReport(await syncCommand({ ...options, dryRun: true }));
@@ -289,7 +296,7 @@ async function runSyncCheck(options: InstallOptions, global: boolean): Promise<v
     }
   } catch (error: unknown) {
     reportSyncFailure(error);
-    process.exit(1);
+    process.exit(exitCodeOf(error));
   }
 }
 

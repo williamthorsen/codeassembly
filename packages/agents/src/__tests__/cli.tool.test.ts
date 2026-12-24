@@ -66,19 +66,60 @@ async function runCli(...args: Array<string>): Promise<CliResult> {
 }
 
 describe('CLI generate routing', () => {
-  it('exits 1 and prints its help to stderr when invoked without a target', async () => {
+  it('exits 2 and prints its help to stderr when invoked without a target', async () => {
     const result = await runCli('generate');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Usage: codeassembly generate');
     expect(result.stdout).toBe('');
   });
 
-  it('exits 1 and prints error for unknown generate target', async () => {
+  it('exits 2 and prints error for unknown generate target', async () => {
     const result = await runCli('generate', 'nonexistent');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Unknown generate target "nonexistent"');
+  });
+});
+
+describe('CLI usage errors', () => {
+  let projectRoot: string;
+
+  beforeEach(async () => {
+    projectRoot = path.join(tmpdir(), `agents-test-cli-usage-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    await mkdir(projectRoot, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(projectRoot, { recursive: true, force: true });
+  });
+
+  it('exits 2 and prints the global usage to stderr when the command is missing', async () => {
+    const result = await runCli();
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('Usage: codeassembly <command>');
+  });
+
+  it('exits 2 when --check accompanies a command that does not read it', async () => {
+    const result = await runCli('status', '--check');
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('--check applies to `sync` and `bundle-helpers` only.');
+  });
+
+  it('exits 2 when --check accompanies --global', async () => {
+    const result = await runCli('sync', '--check', '--global');
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('it does not apply with --global');
+  });
+
+  it('exits 2 when validate does not have any content root', async () => {
+    const result = await runCliIn(projectRoot, 'validate');
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('No content root to validate');
   });
 });
 
@@ -144,18 +185,18 @@ describe('CLI rulebook routing', () => {
     expect(result.stdout).toContain('Usage: codeassembly status');
   });
 
-  it('prints library help to stderr and exits 1 after an unknown subcommand', async () => {
+  it('prints library help to stderr and exits 2 after an unknown subcommand', async () => {
     const result = await runCli('library', 'frob');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Usage: codeassembly library');
     expect(result.stdout).toBe('');
   });
 
-  it('prints the global usage to stderr and exits 1 after an unknown command', async () => {
+  it('prints the global usage to stderr and exits 2 after an unknown command', async () => {
     const result = await runCli('frob');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Usage: codeassembly <command>');
     expect(result.stdout).toBe('');
   });
@@ -193,14 +234,14 @@ describe('CLI harness flag', () => {
   it('rejects an invalid --harness value', async () => {
     const result = await runCli('install', '--harness', 'bogus');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Invalid harness "bogus"');
   });
 
   it('rejects the removed --platform flag as an unknown option', async () => {
     const result = await runCli('install', '--platform', 'claude');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('Unknown option "--platform"');
   });
 
@@ -355,7 +396,7 @@ describe('CLI output-style flag', () => {
   it('rejects a value that does not name a style, naming the accepted ones', async () => {
     const result = await runCli('status', '--output-style', 'fancy');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('--output-style must be one of: auto, plain, rich (got "fancy")');
   });
 
@@ -408,7 +449,7 @@ describe('CLI growth-ceiling controls', () => {
   it('rejects an invalid CODEASSEMBLY_GROWTH_CEILING_KIB with an error naming it, before the sync runs', async () => {
     const result = await runCliWithEnv(projectRoot, { CODEASSEMBLY_GROWTH_CEILING_KIB: '8k' }, 'sync');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('CODEASSEMBLY_GROWTH_CEILING_KIB must be a positive integer (KiB); got "8k"');
     expect(result.stdout).not.toContain('Nothing to sync');
   });
@@ -424,14 +465,14 @@ describe('CLI growth-ceiling controls', () => {
   it('rejects an invalid --growth-ceiling-kib under --dry-run', async () => {
     const result = await runCliIn(projectRoot, 'sync', '--dry-run', '--growth-ceiling-kib', '1.5');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('--growth-ceiling-kib must be a positive integer (KiB); got "1.5"');
   });
 
   it('rejects --growth-ceiling-kib without a value', async () => {
     const result = await runCliIn(projectRoot, 'sync', '--growth-ceiling-kib');
 
-    expect(result.exitCode).toBe(1);
+    expect(result.exitCode).toBe(2);
     expect(result.stderr).toContain('--growth-ceiling-kib requires a value');
   });
 

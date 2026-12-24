@@ -5,10 +5,11 @@ import { chainError } from '@williamthorsen/toolbelt.errors/candidate';
 
 import { findContentPath } from './package-sources.ts';
 import { isMissingFile } from './type-guards.ts';
+import { UsageError } from './usage-error.ts';
 
 /**
  * Resolves the content root on which a producer command acts: the `--content` value when given, otherwise the
- * `codeassembly.content` key already declared by the producer's own `package.json`. When neither yields one, the error
+ * `codeassembly.content` key already declared by the producer's own `package.json`. When neither yields one, the `UsageError`
  * names both routes, since a producer that has not adopted the key is as likely to be here as one that mistyped the
  * flag. `purpose` completes the error's opening phrase, as in "No content root to validate", and `hint`, when given,
  * ends the error.
@@ -31,7 +32,7 @@ export async function resolveContentRoot(
     if (!isMissingFile(error)) {
       throw error;
     }
-    throw new Error(
+    throw new UsageError(
       appendHint(
         `No content root to ${purpose}: ${manifestPath} doesn't exist. Pass --content <dir>, or run from a package that declares "codeassembly": { "content": "<dir>" }.`,
         hint,
@@ -42,7 +43,7 @@ export async function resolveContentRoot(
 
   const declared = findContentPath(manifestPath, parseManifest(manifestPath, raw));
   if (declared === undefined) {
-    throw new Error(
+    throw new UsageError(
       appendHint(
         `No content root to ${purpose}: ${manifestPath} doesn't declare a "codeassembly": { "content": "<dir>" } key. Pass --content <dir>, or add the key.`,
         hint,
