@@ -4,6 +4,7 @@ import process from 'node:process';
 
 import { ALL_HARNESS_IDS } from './lib/harness.ts';
 import type { HarnessId, InstallOptions } from './lib/types.ts';
+import { USAGE_ERROR_EXIT_CODE } from './lib/usage-error.ts';
 
 const HARNESS_ARG_VALUES: ReadonlyArray<string> = [...ALL_HARNESS_IDS, 'all'];
 
@@ -216,7 +217,7 @@ function reportUsageError(message: string, usage: UsageContext): void {
     return;
   }
   console.error(`Error: ${message}`);
-  process.exit(1);
+  process.exit(USAGE_ERROR_EXIT_CODE);
 }
 
 // endregion | Helpers
