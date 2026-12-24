@@ -29,7 +29,8 @@ export async function collectLinkedSectionTargets(
   readCarriers: CarrierReader,
 ): Promise<ReadonlyArray<SectionTarget>> {
   const targets = new Map<string, SectionTarget>();
-  for (const match of normalizeForAnchorScan(body).matchAll(MARKDOWN_LINK_REGEX)) {
+  const links = normalizeForAnchorScan(body).matchAll(MARKDOWN_LINK_REGEX);
+  for (const match of links) {
     const link = match[2];
     if (link === undefined || !isRewritableLinkTarget(link)) {
       continue;
@@ -39,11 +40,12 @@ export async function collectLinkedSectionTargets(
       continue;
     }
     const carriers = await readCarriers(path.resolve(path.dirname(hostFile), pathPart));
-    for (const target of carriers?.get(section) ?? []) {
+    const sectionTargets = carriers?.get(section) ?? [];
+    for (const target of sectionTargets) {
       targets.set(`${target.kind}:${target.slug}`, target);
     }
   }
-  return [...targets.values()];
+  return targets.values().toArray();
 }
 
 /**
@@ -62,7 +64,7 @@ export function createSupportEntryCarrierReader(contentDir: string): CarrierRead
     if (entry === undefined || entry === '..' || path.isAbsolute(relative) || !absolutePath.endsWith('.md')) {
       return undefined;
     }
-    entries ??= listSupportEntries(skillsDir).then((names) => new Set(names));
+    entries ??= listEntryNames(skillsDir);
     if (!(await entries).has(entry)) {
       return undefined;
     }
@@ -70,7 +72,7 @@ export function createSupportEntryCarrierReader(contentDir: string): CarrierRead
     if (cached !== undefined) {
       return cached;
     }
-    const carriers = readFile(absolutePath, 'utf8').then(mapTokenCarriers, () => undefined);
+    const carriers = readEntryCarriers(absolutePath);
     parsed.set(absolutePath, carriers);
     return carriers;
   };
@@ -96,7 +98,7 @@ export function mapTokenCarriers(body: string): SectionCarriers {
       sections.set(heading, targets);
     }
   }
-  return new Map([...sections].map(([heading, targets]) => [heading, [...targets.values()]]));
+  return new Map(sections.entries().map(([heading, targets]) => [heading, targets.values().toArray()]));
 }
 
 // region | Helpers
@@ -117,6 +119,21 @@ function listEnclosingSlugs(headings: ReadonlyArray<HeadingPosition>, index: num
     open.push(heading);
   }
   return open.map((heading) => heading.slug);
+}
+
+/** Lists the support entries under `skillsDir` as a set of names. */
+async function listEntryNames(skillsDir: string): Promise<ReadonlySet<string>> {
+  return new Set(await listSupportEntries(skillsDir));
+}
+
+/** Parses one support entry, or returns `undefined` when it cannot be read. */
+async function readEntryCarriers(absolutePath: string): Promise<SectionCarriers | undefined> {
+  try {
+    return mapTokenCarriers(await readFile(absolutePath, 'utf8'));
+  } catch {
+    // A missing or unreadable linked file is a broken link, which the link check reports.
+    return undefined;
+  }
 }
 
 // endregion | Helpers

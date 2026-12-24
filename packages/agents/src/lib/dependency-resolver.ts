@@ -88,14 +88,16 @@ export async function resolveClosureWithCollections(
   const onPath = new Set<string>();
   // One reader per content root, so that each support entry is listed and parsed once per run.
   const readers = new Map<string, CarrierReader>();
-  const readerFor = (contentDir: string): CarrierReader => {
+
+  /** Returns the support-entry reader for one content root, creating it on first use. */
+  function readerFor(contentDir: string): CarrierReader {
     let reader = readers.get(contentDir);
     if (reader === undefined) {
       reader = createSupportEntryCarrierReader(contentDir);
       readers.set(contentDir, reader);
     }
     return reader;
-  };
+  }
 
   /** Walks one artifact's edges depth-first, recording it as reached and throwing on a cycle. */
   async function visit(type: ArtifactType, slug: string, trail: ReadonlyArray<string>): Promise<void> {

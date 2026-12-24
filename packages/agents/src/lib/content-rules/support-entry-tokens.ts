@@ -23,7 +23,8 @@ export async function findSupportEntryTokenDefects({
   resolver,
 }: RuleContext): Promise<ReadonlyArray<ContentDefect>> {
   const defects: Array<ContentDefect> = [];
-  for (const file of await listSupportEntryFiles(root)) {
+  const files = await listSupportEntryFiles(root);
+  for (const file of files) {
     const relativePath = toRootRelative(root, file);
     let body: string;
     try {
