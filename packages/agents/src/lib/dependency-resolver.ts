@@ -18,6 +18,11 @@ import {
 import { expandIncludes } from './directive-expander.ts';
 import { extractInvocationEdges, extractOptionalInvocationTargets } from './invocation-tokens.ts';
 import { enumerateCatalogSlugs } from './library-catalog.ts';
+import {
+  type CarrierReader,
+  collectLinkedSectionTargets,
+  createSupportEntryCarrierReader,
+} from './support-entry-sections.ts';
 
 /** The directly-declared slugs per type that seed closure resolution; an absent type seeds nothing. */
 export type DirectArtifacts = Partial<Record<ArtifactType, ReadonlyArray<string>>>;
@@ -53,7 +58,8 @@ export async function expandCollectionMembers(
 /**
  * Expands the directly-declared artifacts into their transitive closure, reading each visited artifact's edges -- a
  * collection's `members:`, every other type's `dependencies:`, a subagent's top-level `skills:` injection list, plus
- * the invocation tokens in a rulebook's, skill's, or subagent's body -- and following them across every type. The
+ * the invocation tokens in a rulebook's, skill's, or subagent's body and the required tokens in every support-entry
+ * section that the body links by fragment -- and following them across every type. The
  * result is deduped (a diamond dependency appears once) and acyclic -- a cycle throws an error naming the offending
  * path. A collection is a traversal-only node: Its members are followed, but the collection itself is dropped from
  * the deployable result. A referenced artifact that does not resolve from any source throws an error
@@ -80,6 +86,16 @@ export async function resolveClosureWithCollections(
   };
   // The ancestors on the current DFS path; a node that reappears here closes a cycle.
   const onPath = new Set<string>();
+  // One reader per content root, so that each support entry is listed and parsed once per run.
+  const readers = new Map<string, CarrierReader>();
+  const readerFor = (contentDir: string): CarrierReader => {
+    let reader = readers.get(contentDir);
+    if (reader === undefined) {
+      reader = createSupportEntryCarrierReader(contentDir);
+      readers.set(contentDir, reader);
+    }
+    return reader;
+  };
 
   /** Walks one artifact's edges depth-first, recording it as reached and throwing on a cycle. */
   async function visit(type: ArtifactType, slug: string, trail: ReadonlyArray<string>): Promise<void> {
@@ -93,7 +109,7 @@ export async function resolveClosureWithCollections(
     reached[type].add(slug);
 
     onPath.add(id);
-    const edges = await readArtifactEdges(type, slug, resolver, trail);
+    const edges = await readArtifactEdges(type, slug, resolver, trail, readerFor);
     for (const edgeType of ARTIFACT_TYPE_VALUES) {
       const edgeSlugs = edges[edgeType] ?? [];
       for (const edgeSlug of edgeSlugs) {
@@ -211,14 +227,17 @@ async function expandUnclaimedMembers(root: string, label: string): Promise<Arti
  * A collection's edges come from `members:`; every other type's come from `dependencies:`, unioned with the invocation
  * tokens in its include-expanded body and, for a subagent, its top-level `skills:` and `rulebooks:` injection lists.
  * Because a token is unioned from every body that renders one, a rulebook named only inline deploys, and a unioned
- * edge does not need a duplicate `dependencies:` declaration. An optional token does not contribute an edge: Its
- * target is resolved for existence and then dropped, so neither it nor its own dependencies enter the closure.
+ * edge does not need a duplicate `dependencies:` declaration. A support entry is linked rather than inlined, so the
+ * required tokens of each section that the body links by fragment are unioned too. An optional token does not
+ * contribute an edge: Its target is resolved for existence and then dropped, so neither it nor its own dependencies
+ * enter the closure.
  */
 async function readArtifactEdges(
   type: ArtifactType,
   slug: string,
   resolver: SourceResolver,
   trail: ReadonlyArray<string>,
+  readerFor: (contentDir: string) => CarrierReader,
 ): Promise<ArtifactDependencies> {
   const resolved = await resolver.resolve(type, slug);
   if (resolved === undefined) {
@@ -244,24 +263,31 @@ async function readArtifactEdges(
     const expandedRulebook = await expandIncludes(filePath, resolved.dir);
     await assertOptionalTargetsResolve(expandedRulebook, `${type}:${slug}`, resolver);
     const tokens = extractInvocationEdges(expandedRulebook);
+    const linked = await readLinkedSectionEdges(expandedRulebook, filePath, readerFor(resolved.dir));
     return {
       ...dependencies,
       rulebook: [...(dependencies.rulebook ?? []), ...tokens.rulebooks.filter((edge) => edge !== slug)],
-      skill: [...(dependencies.skill ?? []), ...tokens.skills],
-      subagent: [...(dependencies.subagent ?? []), ...tokens.subagents],
+      skill: [...(dependencies.skill ?? []), ...tokens.skills, ...linked.skills],
+      subagent: [...(dependencies.subagent ?? []), ...tokens.subagents, ...linked.subagents],
     };
   }
 
   // For a skill or subagent, the frontmatter file is also the body file. Expand its includes to match the render
-  // surface, then union the body's invocation tokens -- and, for a subagent, its `skills:` injection list -- into the
-  // declared dependencies. `visit` dedupes and detects cycles, so the unions are emitted unfiltered; a slug named
-  // by both a token and `dependencies:` collapses to one visit.
+  // surface, then union the body's invocation tokens, the tokens of the support-entry sections that it links, and,
+  // for a subagent, its `skills:` injection list into the declared dependencies. `visit` dedupes and detects cycles,
+  // so the unions are emitted unfiltered; a slug named by both a token and `dependencies:` collapses to one visit.
   const expanded = await expandIncludes(filePath, resolved.dir);
   await assertOptionalTargetsResolve(expanded, `${type}:${slug}`, resolver);
-  const tokens = extractInvocationEdges(expanded);
-  // A body token that names its own artifact is a render-only self-reference, not a dependency: Drop it before it
-  // becomes an edge and the cycle check sees it. Only a same-kind, same-slug token self-collides, so filter per kind.
-  // A self-dependency declared in frontmatter is left untouched and still raises a cycle error.
+  const bodyTokens = extractInvocationEdges(expanded);
+  const linked = await readLinkedSectionEdges(expanded, filePath, readerFor(resolved.dir));
+  const tokens = {
+    rulebooks: bodyTokens.rulebooks,
+    skills: [...bodyTokens.skills, ...linked.skills],
+    subagents: [...bodyTokens.subagents, ...linked.subagents],
+  };
+  // A token that names its own artifact is a render-only self-reference, not a dependency: Drop it before it becomes
+  // an edge and the cycle check sees it. Only a same-kind, same-slug token self-collides, so filter per kind. A
+  // self-dependency declared in frontmatter is left untouched and still raises a cycle error.
   const bodySkills = type === 'skill' ? tokens.skills.filter((edge) => edge !== slug) : tokens.skills;
   const bodySubagents = type === 'subagent' ? tokens.subagents.filter((edge) => edge !== slug) : tokens.subagents;
   const injectedRulebooks = type === 'subagent' ? readInjectedRulebooks(content, label) : [];
@@ -273,6 +299,19 @@ async function readArtifactEdges(
     rulebook: [...(dependencies.rulebook ?? []), ...tokens.rulebooks, ...injectedRulebooks],
     skill: [...(dependencies.skill ?? []), ...bodySkills, ...injectedSkills],
     subagent: [...(dependencies.subagent ?? []), ...bodySubagents],
+  };
+}
+
+/** Groups the targets of the support-entry sections that `body` links by kind, as `extractInvocationEdges` does. */
+async function readLinkedSectionEdges(
+  body: string,
+  hostFile: string,
+  readCarriers: CarrierReader,
+): Promise<{ skills: ReadonlyArray<string>; subagents: ReadonlyArray<string> }> {
+  const targets = await collectLinkedSectionTargets(body, hostFile, readCarriers);
+  return {
+    skills: targets.filter((target) => target.kind === 'skill').map((target) => target.slug),
+    subagents: targets.filter((target) => target.kind === 'subagent').map((target) => target.slug),
   };
 }
 
