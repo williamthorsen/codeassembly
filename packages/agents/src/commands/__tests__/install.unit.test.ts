@@ -15,8 +15,8 @@ import type { InstallOptions } from '../../lib/types.ts';
 import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../test-utils/declare-fixture-source.ts';
-import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 import { RETIRED_CLAUDE_SETTINGS, RETIRED_ROVO_CONFIG } from '../test-utils/retired-hook-configs.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
