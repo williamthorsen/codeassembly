@@ -27,6 +27,7 @@ import { findScriptInvocationDefects } from './content-rules/script-invocation.t
 import { findSharedGuidanceLinkDefects } from './content-rules/shared-guidance-links.ts';
 import { findSharedGuidanceReferenceDefects } from './content-rules/shared-guidance-references.ts';
 import { findSupportEntryTokenDefects } from './content-rules/support-entry-tokens.ts';
+import { listDeclaredGuidanceHooks } from './declared-guidance-hooks.ts';
 import { type DelegateSlotDeclaration, listDelegateSlots } from './delegate-slots.ts';
 import { UNCLAIMED_TOKEN } from './dependency-frontmatter.ts';
 import { findCrossNamespaceCollisions, findSkillNameCollisions } from './deploy-collisions.ts';
@@ -103,6 +104,7 @@ export async function validateContentRoot(
     ...defects,
     ...(await findUnderdeclaredFormatDefects(root)),
     ...findCollisionDefects(artifacts),
+    ...(await findHookNameCollisionDefects(artifacts, harnessIds)),
     ...(await findRetiredKeyDefects(artifacts)),
     ...(await findRetiredOverlayKeyDefects(root, harnessIds)),
     ...foldHarnessDefects(rendered, harnessIds),
@@ -169,6 +171,55 @@ function findCollisionDefects(artifacts: ResolvedRootArtifacts): ReadonlyArray<C
   }
 
   return defects;
+}
+
+/**
+ * Reports each guidance hook declared by the root's skills and subagents whose name is the slug of one of the root's
+ * rulebooks. A hook names a generic slot, and only the binding that fills it names a rulebook, so a hook named like
+ * a rulebook marks a slot made for one party's guidance. The defect is attributed to the rulebook and names every
+ * artifact that declares the hook.
+ *
+ * Each artifact is read on its own, and one whose directive or include cannot be read is skipped: The render pass
+ * reports it, and it does not suppress the check for the rest.
+ */
+async function findHookNameCollisionDefects(
+  artifacts: ResolvedRootArtifacts,
+  harnessIds: ReadonlyArray<HarnessId>,
+): Promise<ReadonlyArray<ContentDefect>> {
+  const declarersByHook = new Map<string, Array<string>>();
+  const declarations = [
+    ...artifacts.skills.map((skill) => ({ label: `skill "${skill.slug}"`, skills: [skill], subagents: [] })),
+    ...artifacts.subagents.map((subagent) => ({
+      label: `subagent "${subagent.slug}"`,
+      skills: [],
+      subagents: [subagent],
+    })),
+  ];
+  for (const { label, skills, subagents } of declarations) {
+    let hooks: ReadonlySet<string>;
+    try {
+      hooks = await listDeclaredGuidanceHooks(skills, subagents, harnessIds);
+    } catch {
+      continue;
+    }
+    for (const hook of hooks) {
+      declarersByHook.set(hook, [...(declarersByHook.get(hook) ?? []), label]);
+    }
+  }
+
+  return artifacts.rulebooks.flatMap((rulebook) => {
+    const declarers = declarersByHook.get(rulebook.slug);
+    if (declarers === undefined) {
+      return [];
+    }
+    return {
+      file: artifactFrontmatterPath('rulebook', rulebook.slug),
+      kind: 'collision',
+      detail:
+        `Guidance hook "${rulebook.slug}", declared by ${declarers.join(', ')}, has the name of rulebook ` +
+        `"${rulebook.slug}"; name the hook for its concern, and bind the rulebook to it in a declaration.`,
+    } satisfies ContentDefect;
+  });
 }
 
 /**
