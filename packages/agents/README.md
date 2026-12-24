@@ -74,6 +74,16 @@ Run via the `codeassembly` CLI: `codeassembly <command> [options]`.
 
 Global options: `--output-style <auto\|plain\|rich>`, `--help` (`-h`), and `--version` (`-V`), which prints the package's version. `--output-style` prints status glyphs as emoji (`rich`) or as words (`plain`); `auto`, the default, prints plain to a stream that is not a terminal or in CI, and `CODEASSEMBLY_OUTPUT_STYLE` sets it when the flag is absent. `codeassembly <command> --help` lists that command's options; see [Tracked guidance](docs/project-declaration.md#tracked-guidance) for `sync --check` and [Designated home-domain writer](docs/project-declaration.md#designated-home-domain-writer) for `--override-writer`.
 
+### Exit codes
+
+| Code | Meaning                                                                                                                     |
+| ---- | --------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Success, `--help`, or `--version`                                                                                           |
+| 1    | A check that found problems, such as `validate` or `sync --check`, or any other failure while running                       |
+| 2    | A usage error: a missing or unknown command, subcommand, or option, an option without its value, or an invalid option value |
+
+`sync --warn-only` reports a sync failure and exits 0; see [Keeping deployed guidance current](#keeping-deployed-guidance-current).
+
 ### Checking guidance
 
 Two commands check guidance without writing anything, and each answers a different question:
