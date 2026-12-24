@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
 
+import { isEntryPoint } from '../portable/isEntryPoint.ts';
 import { agentLogicConfigSchema } from './agent-logic-schema.ts';
 
 /** Location of the committed JSON Schema file. */
@@ -17,6 +18,6 @@ export function renderJsonSchema(): string {
   return `${JSON.stringify(z.toJSONSchema(agentLogicConfigSchema, { io: 'input' }), undefined, 2)}\n`;
 }
 
-if (import.meta.main) {
+if (isEntryPoint(import.meta.filename)) {
   writeFileSync(JSON_SCHEMA_PATH, renderJsonSchema());
 }
