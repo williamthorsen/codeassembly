@@ -252,8 +252,8 @@ importers:
         specifier: 1.6.28
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2)
       '@williamthorsen/eslint-config-typescript':
-        specifier: 23.3.1
-        version: 23.3.1(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.4(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.47.4(esbuild@0.28.2))(typescript@6.0.3)
+        specifier: 24.1.0
+        version: 24.1.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.5(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.47.4(esbuild@0.28.2))(typescript@6.0.3)
       '@williamthorsen/kb':
         specifier: workspace:*
         version: link:packages/kb
@@ -264,8 +264,8 @@ importers:
         specifier: 18.9.0
         version: 18.9.0
       '@williamthorsen/strict-lint':
-        specifier: 16.1.0
-        version: 16.1.0(eslint@10.17.0(jiti@2.7.0))
+        specifier: 17.0.0
+        version: 17.0.0(eslint@10.17.0(jiti@2.7.0))
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.0
@@ -400,8 +400,8 @@ importers:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)
       eslint-plugin-jest-dom:
-        specifier: 5.12.4
-        version: 5.12.4(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0))
+        specifier: 5.12.5
+        version: 5.12.5(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react:
         specifier: 7.37.5
         version: 7.37.5(eslint@10.17.0(jiti@2.7.0))
@@ -1510,8 +1510,8 @@ packages:
     resolution: {integrity: sha512-0FGYZ75LSZvC89Zk92hxANatHlr4eCvYks11B4uiMfiwvoLmW5xpJGoRJm5fEQY6h1JN+NOmeuU6jvI5rB/icg==}
     engines: {node: '>=24.16.0'}
 
-  '@williamthorsen/eslint-config-typescript@23.3.1':
-    resolution: {integrity: sha512-pdP5o8hoHw2G+cRcy8brP11p0mG4TM9M7Y0++h5WoR+b0Luz0p6e9sV6i7MSNKZxoQIi7vXS1pq0nA7vgRBPpA==}
+  '@williamthorsen/eslint-config-typescript@24.1.0':
+    resolution: {integrity: sha512-6ENfxrw25F7a2UvCyNvvcB6rAFBPMR2ZY9brrBRbp9bqxkoh5Yjdhr87A3uQ1Twl5uHCsR4hNiv9Y2SGYhbXHg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@next/eslint-plugin-next': ^16.3.5
@@ -1575,8 +1575,8 @@ packages:
     engines: {node: '>=24.16.0'}
     hasBin: true
 
-  '@williamthorsen/strict-lint@16.1.0':
-    resolution: {integrity: sha512-8jhVOCkTI+L050bkecswUgtyWhIj7K1yAuV63244oBmnAt8uRRZ9hLoiYtEldJMcsqhknyI1CfSGUXMCdUtbMw==}
+  '@williamthorsen/strict-lint@17.0.0':
+    resolution: {integrity: sha512-ZMML7QuVBI5DmuH9iZf1DEzWr8sDBZXOZ53mdZR2ju/5NVVyEXLyPmvaiVjd+/O4CwNdZOvQFjWOVmOuxgxisg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -2177,8 +2177,8 @@ packages:
       eslint-import-resolver-node:
         optional: true
 
-  eslint-plugin-jest-dom@5.12.4:
-    resolution: {integrity: sha512-MkCzeD6NlXTW3wQDrSG9/x3g4eKEKIuyc/WK7qVg+DwU6vW9IkWnE34rksdWQHFuA6SUzWF6VhdSIuwPxDVzYA==}
+  eslint-plugin-jest-dom@5.12.5:
+    resolution: {integrity: sha512-h+mZZotpo4YFb/GxjNV+DFOEKoQFPd8E/jbtk3KyFYIYVhKWN0rK63tcQtd5i3kojYc3yn8wPGozq7Bt0dlGCA==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0, npm: '>=6', yarn: '>=1'}
     peerDependencies:
       '@testing-library/dom': ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -4395,7 +4395,7 @@ snapshots:
 
   '@williamthorsen/change-grammar@0.5.0': {}
 
-  '@williamthorsen/eslint-config-typescript@23.3.1(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.4(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.47.4(esbuild@0.28.2))(typescript@6.0.3)':
+  '@williamthorsen/eslint-config-typescript@24.1.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.5(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.47.4(esbuild@0.28.2))(typescript@6.0.3)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.17.0(jiti@2.7.0))
       '@eslint/js': 10.0.1(eslint@10.17.0(jiti@2.7.0))
@@ -4414,7 +4414,7 @@ snapshots:
       typescript-eslint: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
     optionalDependencies:
       '@vitest/eslint-plugin': 1.6.28(@typescript-eslint/eslint-plugin@8.77.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2)
-      eslint-plugin-jest-dom: 5.12.4(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-jest-dom: 5.12.5(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react: 7.37.5(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-testing-library: 7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
@@ -4470,11 +4470,11 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@williamthorsen/strict-lint@16.1.0(eslint@10.17.0(jiti@2.7.0))':
+  '@williamthorsen/strict-lint@17.0.0(eslint@10.17.0(jiti@2.7.0))':
     dependencies:
-      '@williamthorsen/toolbelt.errors': 0.11.4
-      '@williamthorsen/toolbelt.filesystem': 0.12.0
-      '@williamthorsen/toolbelt.packaging': 0.10.0
+      '@williamthorsen/toolbelt.errors': 0.12.0
+      '@williamthorsen/toolbelt.filesystem': 0.12.1
+      '@williamthorsen/toolbelt.packaging': 0.10.1
       '@williamthorsen/toolbelt.strings': 11.0.0
       eslint: 10.17.0(jiti@2.7.0)
 
@@ -5158,7 +5158,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-jest-dom@5.12.4(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-plugin-jest-dom@5.12.5(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)
       requireindex: 1.2.0
