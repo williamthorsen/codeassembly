@@ -52,6 +52,7 @@
     "@williamthorsen/nmr-core": "0.16.6",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.packaging": "catalog:",
+    "@williamthorsen/toolbelt.strings": "11.0.0",
     "@williamthorsen/toolbelt.terminal": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
@@ -59,7 +60,6 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "@williamthorsen/nmr": "catalog:",
-    "@williamthorsen/toolbelt.strings": "11.0.0",
     "@williamthorsen/toolbelt.testing": "catalog:",
     "@williamthorsen/toolbelt.vitest": "catalog:",
     "ajv": "8.20.0",
