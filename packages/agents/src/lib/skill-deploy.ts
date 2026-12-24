@@ -12,16 +12,11 @@ import { parseFrontmatter } from './frontmatter-merger.ts';
 import { ALL_HARNESS_IDS, isHarnessId, SUPPORTED_HARNESSES_KEY } from './harness.ts';
 import { writeRenderedTree } from './rendered-tree.ts';
 import { type RenderedSkillEntry, renderSkillDirectory, type SkillDeployContext } from './skill-transform.ts';
+import { stripSourceOnlyFrontmatter } from './source-only-frontmatter.ts';
 import { isRecord } from './type-guards.ts';
 import type { HarnessId } from './types.ts';
 
 const skillMarker = makeArtifactMarker('skill');
-
-/**
- * Matches the key's own frontmatter line. Anchored at line start, which keeps it from also matching a longer
- * key ending in the same word: The qualifier is the whole point of the name.
- */
-const SUPPORTED_HARNESSES_LINE = new RegExp(String.raw`^${SUPPORTED_HARNESSES_KEY}\s*:`);
 
 /**
  * A declared skill resolved through the source resolver: its stable slug, the directory to copy from, the content root
@@ -81,19 +76,17 @@ export async function deploySkill(skill: ResolvedSkill, destDir: string, context
 /**
  * Renders a resolved skill's directory for one harness as `deploySkill` writes it: Every `.md` file is
  * include-expanded and tool-name/link/template-rewritten through the shared skill transform, non-`.md` files are
- * returned as assets, and the root `SKILL.md` has the build-only `supported-harnesses:` directive stripped and the
- * declared-skill ownership marker stamped.
+ * returned as assets, and the root `SKILL.md` has its source-only frontmatter keys stripped and the declared-skill
+ * ownership marker stamped.
  */
 export async function renderDeployedSkill(
   skill: ResolvedSkill,
   context: SkillDeployContext,
 ): Promise<ReadonlyArray<RenderedSkillEntry>> {
   const entries = await renderSkillDirectory(skill.srcDir, skill.slug, skill.contentRoot, context);
-  // The directive is for deployment, not for the harness, which would otherwise receive a frontmatter key that it
-  // ignores.
   return entries.map((entry) =>
     entry.kind === 'markdown' && entry.relPath === 'SKILL.md'
-      ? { ...entry, content: skillMarker.injectMarker(stripHarnessesDirective(entry.content), skill.slug) }
+      ? { ...entry, content: skillMarker.injectMarker(stripSourceOnlyFrontmatter(entry.content), skill.slug) }
       : entry,
   );
 }
@@ -128,36 +121,3 @@ export function readTargetHarnesses(skillContent: string, slug: string): Readonl
   }
   return harnesses;
 }
-
-// region | Helpers
-
-/**
- * Removes the `supported-harnesses:` build directive from a skill's frontmatter, dropping the key line and any indented
- * block-continuation beneath it. Returns the content unchanged when the key is absent, so a skill that never declared
- * one is left byte-identical.
- */
-function stripHarnessesDirective(content: string): string {
-  const { lines, body } = parseFrontmatter(content);
-  if (lines.every((line) => !SUPPORTED_HARNESSES_LINE.test(line))) {
-    return content;
-  }
-
-  const kept: Array<string> = [];
-  let skippingBlock = false;
-  for (const line of lines) {
-    if (skippingBlock) {
-      if (/^\s/.test(line) && line.trim() !== '') {
-        continue;
-      }
-      skippingBlock = false;
-    }
-    if (SUPPORTED_HARNESSES_LINE.test(line)) {
-      skippingBlock = true;
-      continue;
-    }
-    kept.push(line);
-  }
-  return `---\n${kept.join('\n')}\n---\n${body}`;
-}
-
-// endregion | Helpers
