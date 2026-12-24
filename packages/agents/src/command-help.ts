@@ -172,11 +172,7 @@ export function findCommandHelp(command: string): string | undefined {
   return isCommandName(command) ? COMMAND_HELP[command] : undefined;
 }
 
-// region | Helpers
-
 /** Reports whether `value` names a command. */
-function isCommandName(value: string): value is CommandName {
+export function isCommandName(value: string): value is CommandName {
   return Object.hasOwn(COMMAND_HELP, value);
 }
-
-// endregion | Helpers

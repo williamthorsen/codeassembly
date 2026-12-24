@@ -10,7 +10,7 @@ import {
   resolveOutputStyle,
 } from '@williamthorsen/toolbelt.terminal/candidate';
 
-import { findCommandHelp } from './command-help.ts';
+import { findCommandHelp, isCommandName } from './command-help.ts';
 import { bundleHelpersCommand } from './commands/bundle-helpers.ts';
 import { generateLabelMap } from './commands/generate-label-map.ts';
 import { initCommand, initGlobalCommand } from './commands/init.ts';
@@ -49,6 +49,12 @@ async function main(): Promise<void> {
 
   if (help || !command) {
     printHelpAndExit(command, help);
+  }
+
+  if (!isCommandName(command)) {
+    console.error(`Error: Unknown command "${command}"`);
+    printUsage(console.error);
+    process.exit(1);
   }
 
   rejectMisappliedCheck(command, check);
@@ -92,10 +98,11 @@ async function main(): Promise<void> {
       case 'generate':
         await runGenerate(subcommand, options);
         break;
-      default:
-        console.error(`Error: Unknown command "${command}"`);
-        printUsage(console.error);
-        process.exit(1);
+      default: {
+        // Fail the typecheck when a command in `COMMAND_NAMES` does not have a case here.
+        const unhandled: never = command;
+        throw new Error(`Unhandled command "${String(unhandled)}"`);
+      }
     }
   } catch (error) {
     console.error(`Error: ${describeError(error)}`);
