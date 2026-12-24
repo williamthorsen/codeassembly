@@ -68,12 +68,10 @@ describe(resolveContentRoot, () => {
   it('throws an error other than a UsageError for a malformed package.json', async () => {
     await writeFile(path.join(projectDir, 'package.json'), '{ not json', 'utf8');
 
-    const error: unknown = await resolveContentRoot(undefined, projectDir, 'validate').catch(
-      (caught: unknown) => caught,
-    );
+    const resolution = resolveContentRoot(undefined, projectDir, 'validate');
 
-    expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(UsageError);
+    await expect(resolution).rejects.toBeInstanceOf(Error);
+    await expect(resolution).rejects.not.toBeInstanceOf(UsageError);
   });
 });
 

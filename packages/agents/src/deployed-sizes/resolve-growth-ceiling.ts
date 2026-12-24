@@ -12,8 +12,8 @@ const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 /**
  * Resolves the growth ceiling in bytes from the `--growth-ceiling-kib` value, then `CODEASSEMBLY_GROWTH_CEILING_KIB`,
- * then the default, and throws a `UsageError` naming the source whose value is not a positive integer. An empty variable
- * counts as unset, as a shell clears one.
+ * then the default, and throws a `UsageError` naming the source whose value is not a positive integer. An empty
+ * variable counts as unset, as a shell clears one.
  */
 export function resolveGrowthCeiling(input: {
   option: string | undefined;

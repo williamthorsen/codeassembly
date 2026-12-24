@@ -9,10 +9,10 @@ import { UsageError } from './usage-error.ts';
 
 /**
  * Resolves the content root on which a producer command acts: the `--content` value when given, otherwise the
- * `codeassembly.content` key already declared by the producer's own `package.json`. When neither yields one, the `UsageError`
- * names both routes, since a producer that has not adopted the key is as likely to be here as one that mistyped the
- * flag. `purpose` completes the error's opening phrase, as in "No content root to validate", and `hint`, when given,
- * ends the error.
+ * `codeassembly.content` key already declared by the producer's own `package.json`. When neither yields one, the
+ * `UsageError` names both routes, since a producer that has not adopted the key is as likely to be here as one that
+ * mistyped the flag. `purpose` completes the error's opening phrase, as in "No content root to validate", and `hint`,
+ * when given, ends the error.
  */
 export async function resolveContentRoot(
   content: string | undefined,
