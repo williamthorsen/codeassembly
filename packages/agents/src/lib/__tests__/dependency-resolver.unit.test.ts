@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { artifactFrontmatterPath } from '../artifact-types.ts';
 import { createSourceResolver } from '../content-sources.ts';
-import { resolveClosure } from '../dependency-resolver.ts';
+import { expandCollectionMembers, resolveClosure } from '../dependency-resolver.ts';
 import {
   buildSingleSourceResolver,
   writeArtifact,
@@ -15,6 +15,65 @@ import {
   writeSkillPartial,
   writeSubagent,
 } from '../test-utils/resolver-fixtures.ts';
+
+describe(expandCollectionMembers, () => {
+  let contentDir: string;
+
+  beforeEach(async () => {
+    contentDir = path.join(tmpdir(), `agents-test-members-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    await mkdir(contentDir, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await rm(contentDir, { recursive: true, force: true });
+  });
+
+  it('returns an explicit membership as declared, without following its members', async () => {
+    await writeArtifact(contentDir, 'collection', 'base', { skill: ['people-report'] });
+    await writeArtifact(contentDir, 'collection', 'top', {
+      collection: ['base'],
+      rulebook: ['typescript-conventions'],
+    });
+
+    const result = await expandCollectionMembers(await readCollection(contentDir, 'top'), contentDir, 'collection top');
+
+    expect(result).toEqual({ kind: 'explicit', edges: { collection: ['base'], rulebook: ['typescript-conventions'] } });
+  });
+
+  it("expands '@library' to the catalog of the collection's own root", async () => {
+    await writeArtifact(contentDir, 'rulebook', 'typescript-conventions');
+    await writeArtifact(contentDir, 'skill', 'people-report');
+    await writeArtifact(contentDir, 'collection', 'all', '@library');
+
+    const result = await expandCollectionMembers(await readCollection(contentDir, 'all'), contentDir, 'collection all');
+
+    expect(result).toEqual({
+      kind: 'library',
+      edges: { rulebook: ['typescript-conventions'], skill: ['people-report'], subagent: [] },
+    });
+  });
+
+  it("expands '@unclaimed' to the artifacts that no disposition claims", async () => {
+    await writeArtifact(contentDir, 'skill', 'vetted');
+    await writeArtifact(contentDir, 'skill', 'unexamined');
+    await writeRawArtifact(
+      contentDir,
+      'collection',
+      'recommended',
+      'disposition: public\nmembers:\n  skills:\n    - vetted',
+    );
+    await writeRawArtifact(contentDir, 'collection', 'triage', "members: '@unclaimed'");
+
+    const result = await expandCollectionMembers(
+      await readCollection(contentDir, 'triage'),
+      contentDir,
+      'collection triage',
+    );
+
+    expect(result.kind).toBe('unclaimed');
+    expect(result.edges.skill).toEqual(['unexamined']);
+  });
+});
 
 describe(resolveClosure, () => {
   let contentDir: string;
@@ -436,3 +495,12 @@ describe(resolveClosure, () => {
     });
   });
 });
+
+// region | Helpers
+
+/** Reads the file of the collection `slug` under `contentDir`. */
+async function readCollection(contentDir: string, slug: string): Promise<string> {
+  return readFile(path.join(contentDir, artifactFrontmatterPath('collection', slug)), 'utf8');
+}
+
+// endregion | Helpers

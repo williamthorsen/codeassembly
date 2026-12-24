@@ -9,6 +9,7 @@ import type { ContentDefect } from './content-defects.ts';
 import { describeSearchedLocations, type SourceResolver } from './content-sources.ts';
 import {
   type ArtifactDependencies,
+  type MembersResult,
   readDependencies,
   readInjectedRulebooks,
   readInjectedSkills,
@@ -26,6 +27,27 @@ export interface ResolvedClosure {
   readonly rulebooks: ReadonlyArray<string>;
   readonly skills: ReadonlyArray<string>;
   readonly subagents: ReadonlyArray<string>;
+}
+
+/**
+ * Reads a collection's `members:` from its file `content` and expands a computed token against `resolvedDir`, the
+ * content root from which the collection resolved, so that a collection expands its own source rather than every
+ * declared source. Returns the membership kind beside the expanded edges.
+ */
+export async function expandCollectionMembers(
+  content: string,
+  resolvedDir: string,
+  label: string,
+): Promise<{ kind: MembersResult['kind']; edges: ArtifactDependencies }> {
+  const members = readMembers(content, label);
+  switch (members.kind) {
+    case 'explicit':
+      return { kind: members.kind, edges: members.edges };
+    case 'library':
+      return { kind: members.kind, edges: await enumerateCatalogSlugs(resolvedDir) };
+    case 'unclaimed':
+      return { kind: members.kind, edges: await expandUnclaimedMembers(resolvedDir, label) };
+  }
 }
 
 /**
@@ -212,17 +234,7 @@ async function readArtifactEdges(
 
   const label = `${type} ${slug}`;
   if (type === 'collection') {
-    const members = readMembers(content, label);
-    // A computed token enumerates the content root from which the collection resolved, so a collection expands its
-    // own source rather than every declared source.
-    switch (members.kind) {
-      case 'explicit':
-        return members.edges;
-      case 'library':
-        return await enumerateCatalogSlugs(resolved.dir);
-      case 'unclaimed':
-        return await expandUnclaimedMembers(resolved.dir, label);
-    }
+    return (await expandCollectionMembers(content, resolved.dir, label)).edges;
   }
 
   const dependencies = readDependencies(content, label, type);
