@@ -13,6 +13,7 @@ import { recordFailedHomeAttempt, recordHomeProvenance } from '../lib/home-prove
 import { assertDesignatedWriter } from '../lib/home-writer-guard.ts';
 import { checkSymlinkSafety } from '../lib/installer.ts';
 import { getManifestPath, readManifest, writeManifest } from '../lib/manifest.ts';
+import type { ReportLine } from '../lib/report-line.ts';
 import { removeRetiredHookEntries } from '../lib/retired-hook-entries.ts';
 import { retireSharedGuidance, withoutSharedTier } from '../lib/shared-guidance-retirement.ts';
 import { describeHarnessTargeting, resolveTargetHarnesses } from '../lib/target-harnesses.ts';
@@ -63,12 +64,15 @@ async function deployHomeDomain(options: InstallOptions, baseDir: string | undef
   emitReport(missingSources.map(describeMissingSource));
 
   const manifestPath = getManifestPath(baseDir);
-  const { manifest } = await readManifest(manifestPath);
+  const { invalid, manifest } = await readManifest(manifestPath);
   // Both arguments are the home directory: `install` deploys into the harness homes, so its declaration chain is the
   // home tier pair alone. Passing a project root would let a repository decide where the home domain deploys.
   const targets = await resolveTargetHarnesses({ harness: options.harness, cwd: homeDir, homeDir });
   const harnesses = targets.harnessIds;
   console.info(describeHarnessTargeting(targets));
+  if (invalid) {
+    printLine(describeInvalidManifest(manifestPath, { dryRun: options.dryRun, writes: harnesses.length > 0 }));
+  }
 
   // Retire the withdrawn shared-guidance tier unconditionally, ahead of the no-target return: A home that doesn't
   // target any harness still contains whatever a previous install left in `~/.agents/`.
@@ -174,3 +178,24 @@ async function deployHomeDomain(options: InstallOptions, baseDir: string | undef
   console.info('\nManifest updated.');
   await recordHomeProvenance('install', baseDir, git);
 }
+
+// region | Helpers
+
+/**
+ * Warns that the existing manifest is invalid, stating what this run does with its records: A live run that targets a
+ * harness writes a new manifest, and any other run leaves the file as it is.
+ */
+function describeInvalidManifest(manifestPath: string, run: { dryRun: boolean; writes: boolean }): ReportLine {
+  const consequence = run.dryRun
+    ? 'this dry run ignores its installation records, and a live install replaces them'
+    : run.writes
+      ? 'this install ignores its installation records and replaces them'
+      : 'this install ignores its installation records';
+  return {
+    glyph: 'warning',
+    level: 'warn',
+    text: `The manifest at ${manifestPath} is invalid or incompatible, so ${consequence}.`,
+  };
+}
+
+// endregion | Helpers

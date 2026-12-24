@@ -13,6 +13,7 @@ import type { AgentsManifest, InstallOptions } from '../../lib/types.ts';
 import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource } from '../test-utils/declare-fixture-source.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 import { RETIRED_CLAUDE_SETTINGS } from '../test-utils/retired-hook-configs.ts';
 import { uninstallCommand } from '../uninstall.ts';
 
@@ -228,5 +229,37 @@ describe('uninstallCommand', () => {
 
     const updated = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(updated.harnesses.claude).toBeUndefined();
+  });
+
+  it('warns that an invalid manifest leaves the installed items in place', async () => {
+    const claudeHome = path.join(tempDir, '.claude');
+    await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
+    await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
+    await installCommand(makeInstallOptions(), tempDir, fakeGit);
+    const manifestPath = await writeInvalidManifest(tempDir);
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'claude', force: false }, tempDir);
+
+    expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
+      expect.stringContaining(
+        `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place.`,
+      ),
+    );
+    expect(existsSync(path.join(claudeHome, 'scripts', 'demo.sh'))).toBe(true);
+  });
+
+  it('does not warn about a valid manifest', async () => {
+    const claudeHome = path.join(tempDir, '.claude');
+    await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
+    await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
+    await installCommand(makeInstallOptions(), tempDir, fakeGit);
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'claude', force: false }, tempDir);
+
+    expect(silent.warn.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+      expect.stringContaining('invalid or incompatible'),
+    );
   });
 });

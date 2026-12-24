@@ -17,7 +17,14 @@ export async function uninstallCommand(
   baseDir?: string,
 ): Promise<void> {
   const manifestPath = getManifestPath(baseDir);
-  const { manifest } = await readManifest(manifestPath);
+  const { invalid, manifest } = await readManifest(manifestPath);
+  if (invalid) {
+    printLine({
+      glyph: 'warning',
+      level: 'warn',
+      text: `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place.`,
+    });
+  }
   const harnesses = resolveHarnessIds(options.harness, baseDir);
 
   // Retire the withdrawn `~/.agents/` tier ahead of the harness-detection return, so that a home that doesn't

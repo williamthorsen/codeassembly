@@ -15,6 +15,7 @@ import type { InstallOptions } from '../../lib/types.ts';
 import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../test-utils/declare-fixture-source.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 import { RETIRED_CLAUDE_SETTINGS, RETIRED_ROVO_CONFIG } from '../test-utils/retired-hook-configs.ts';
 
 /** A git adapter that responds as git does outside any repository. */
@@ -520,6 +521,50 @@ describe(installCommand, () => {
       await installCommand(makeOptions({ dryRun: true }), tempDir, fakeGit);
 
       expect(existsSync(path.join(claudeHome, 'scripts'))).toBe(false);
+    });
+  });
+
+  describe('with an invalid manifest', () => {
+    it('warns that a live install replaces the installation records', async () => {
+      await setupClaudeHome();
+      const manifestPath = await writeInvalidManifest(tempDir);
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
+        expect.stringContaining(
+          `The manifest at ${manifestPath} is invalid or incompatible, so this install ignores its installation records and replaces them.`,
+        ),
+      );
+    });
+
+    it('does not claim that a dry run resets the installation records', async () => {
+      await setupClaudeHome();
+      const manifestPath = await writeInvalidManifest(tempDir);
+      const before = await readFile(manifestPath, 'utf8');
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude', dryRun: true }), tempDir, fakeGit);
+
+      const warnings = silent.warn.mock.calls.map((call) => String(call[0]));
+      expect(warnings).toContainEqual(
+        expect.stringContaining('so this dry run ignores its installation records, and a live install replaces them.'),
+      );
+      expect(warnings).not.toContainEqual(expect.stringContaining('this install'));
+      expect(await readFile(manifestPath, 'utf8')).toBe(before);
+    });
+
+    it('does not warn about a valid manifest', async () => {
+      await setupClaudeHome();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      expect(silent.warn.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+        expect.stringContaining('invalid or incompatible'),
+      );
     });
   });
 });
