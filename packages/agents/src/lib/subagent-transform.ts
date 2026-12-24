@@ -9,6 +9,7 @@ import {
   rewriteTemplateVariables,
   type TemplateVariables,
 } from './path-rewriter.ts';
+import { stripSourceOnlyFrontmatter } from './source-only-frontmatter.ts';
 import { injectDeclaredRulebooks } from './subagent-rulebook-injection.ts';
 import { rewriteToolNames } from './tool-name-rewriter.ts';
 
@@ -43,8 +44,9 @@ export interface SubagentRenderContext extends TemplateVariables {
 
 /**
  * Renders a subagent's harness-specific deployed body from its include-expanded source: resolves guidance-hook
- * declarations, fills delegate slots, compiles any `rulebooks:` injection into `skills:`, merges the harness overlay
- * frontmatter, rewrites `{tool:NAME}` placeholders, rewrites relative Markdown links, then expands template variables.
+ * declarations, fills delegate slots, compiles any `rulebooks:` injection into `skills:`, strips the source-only
+ * frontmatter keys, merges the harness overlay frontmatter, rewrites `{tool:NAME}` placeholders, rewrites relative
+ * Markdown links, then expands template variables.
  *
  * The injection precedes the overlay merge, so that the overlay takes precedence in the deployed frontmatter and its
  * line-based replacement runs over the re-serialized text rather than being undone by it. Pure string in,
@@ -66,7 +68,7 @@ export function renderSubagentForHarness(expandedSource: string, context: Subage
   assertFilledAnchorsResolve(filled, sourceLabel);
   const slotted = fillDelegateSlots(filled.content, context.delegates, skillSigil, sourceLabel);
   const injected = injectDeclaredRulebooks(slotted, rulebooks, sourceLabel);
-  const merged = mergeFrontmatter(injected, overlayYaml);
+  const merged = mergeFrontmatter(stripSourceOnlyFrontmatter(injected), overlayYaml);
   const rewrittenTools = rewriteToolNames(merged, harnessId, sourceLabel);
   const rewrittenInvocations = rewriteInvocationTokens(
     rewrittenTools,
