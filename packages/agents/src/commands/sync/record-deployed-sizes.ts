@@ -18,11 +18,16 @@ import { resolveRepo } from '../../shared/resolve-repo.ts';
 import { collectDeployedPaths, type DeployedPathSources, type ResolveSourceRoot } from './collect-deployed-paths.ts';
 import type { SyncDomain } from './sync-domain.ts';
 
-/** What the size pass produced: the report that a live sync renders, or the reason it produced none. */
+/**
+ * What the size pass produced: the report that a live sync renders, or the reason it produced none. `invalidManifest`
+ * states whether the measurement left out what `install` deployed because the install manifest was invalid; a pass that
+ * failed before it read the manifest reports `false`.
+ */
 export type SizeReportOutcome =
-  | { readonly kind: 'measured'; readonly report: SizeReport }
+  | { readonly kind: 'measured'; readonly invalidManifest: boolean; readonly report: SizeReport }
   | {
       readonly kind: 'failed';
+      readonly invalidManifest: boolean;
       readonly message: string;
     };
 
@@ -51,6 +56,7 @@ export async function recordDeployedSizes(input: {
 }): Promise<SizeReportOutcome> {
   const { plan, domain, homeDir, packageRoot, resolveSourceRoot } = input;
   const git = input.git ?? realGit;
+  let invalidManifest = false;
   try {
     const recordPath = resolveRecordPath(
       domain.ambient === 'harness-home'
@@ -58,6 +64,7 @@ export async function recordDeployedSizes(input: {
         : { home: homeDir, domain: 'repo', repo: await resolveRepo(domain.baseDir, git) },
     );
     const set = await collectDeployedPaths(plan, domain, homeDir, resolveSourceRoot);
+    invalidManifest = set.invalidManifest;
     const measured = await measureDeployment(set);
     const lines = await readRecordLines(recordPath);
     const previous = selectLatestSnapshot(lines);
@@ -87,8 +94,8 @@ export async function recordDeployedSizes(input: {
       };
       await appendSnapshot(recordPath, snapshot);
     }
-    return { kind: 'measured', report };
+    return { kind: 'measured', invalidManifest, report };
   } catch (error: unknown) {
-    return { kind: 'failed', message: describeError(error) };
+    return { kind: 'failed', invalidManifest, message: describeError(error) };
   }
 }

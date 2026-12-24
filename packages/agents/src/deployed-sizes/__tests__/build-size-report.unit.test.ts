@@ -60,7 +60,7 @@ describe(buildSizeReport, () => {
       ceilingBytes: DEFAULT_GROWTH_CEILING_BYTES,
       measured: measurement({ 'claude/skills/plan/run.mjs': { bytes: 900_000, kind: 'asset' } }),
       previous: snapshot({ 'claude/skills/plan/run.mjs': { bytes: 10, kind: 'asset' } }),
-      set: { files: [], ambientHostPaths: [] },
+      set: { files: [], ambientHostPaths: [], invalidManifest: false },
       repoRoot: undefined,
     });
 
@@ -129,7 +129,7 @@ describe(buildSizeReport, () => {
       ceilingBytes: DEFAULT_GROWTH_CEILING_BYTES,
       measured: measurement({ 'a.md': { bytes: AT_CEILING * 10, kind: 'document' } }),
       previous: undefined,
-      set: { files: [collected('a.md', IN_REPO_SOURCE)], ambientHostPaths: [] },
+      set: { files: [collected('a.md', IN_REPO_SOURCE)], ambientHostPaths: [], invalidManifest: false },
       repoRoot: REPO_ROOT,
     });
 
@@ -342,7 +342,7 @@ describe(buildSizeReport, () => {
         aggregates: aggregates({ onInvocation: 10, assets: 20 }),
       },
       previous: undefined,
-      set: { files: [], ambientHostPaths: [] },
+      set: { files: [], ambientHostPaths: [], invalidManifest: false },
       repoRoot: undefined,
     });
 
@@ -384,6 +384,7 @@ function build(input: {
   const set: DeployedPathSet = {
     files: Object.keys(input.measured).map((key) => collected(key, input.sourceRoot)),
     ambientHostPaths: [],
+    invalidManifest: false,
   };
   const previous = snapshot(asDocuments(input.previous));
   return buildSizeReport({

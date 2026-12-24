@@ -29,6 +29,7 @@ describe(measureDeployment, () => {
         file(asset, 'claude/skills/plan/run.mjs', 'asset'),
       ],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.files).toEqual({
@@ -44,6 +45,7 @@ describe(measureDeployment, () => {
     const measured = await measureDeployment({
       files: [file(body, 'a.md', 'document'), file(asset, 'b.mjs', 'asset')],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.onInvocation).toBe(40);
@@ -61,6 +63,7 @@ describe(measureDeployment, () => {
         { ...file(subagent, 'claude/agents/reviser.md', 'document'), role: 'subagent' },
       ],
       ambientHostPaths: [host],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.alwaysLoaded).toEqual({
@@ -78,6 +81,7 @@ describe(measureDeployment, () => {
     const measured = await measureDeployment({
       files: [{ ...file(skill, 'claude/skills/plan/SKILL.md', 'document'), role: 'skill' }],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.onInvocation).toBe(Buffer.byteLength(content, 'utf8'));
@@ -90,6 +94,7 @@ describe(measureDeployment, () => {
     const measured = await measureDeployment({
       files: [{ ...file(skill, 'claude/skills/plan/SKILL.md', 'document'), role: 'skill' }],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.alwaysLoaded.skillDescriptions).toBe(8);
@@ -105,6 +110,7 @@ describe(measureDeployment, () => {
         { ...file(rovo, 'rovo/subagents/reviser.md', 'document'), role: 'subagent' },
       ],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.alwaysLoaded.subagentDescriptions).toBe('Revises prose'.length * 2);
@@ -113,7 +119,7 @@ describe(measureDeployment, () => {
   it('contributes zero for a guidance file without an ambient region', async () => {
     const host = await writeDeployed('CLAUDE.md', '# Hand-authored guidance\n');
 
-    const measured = await measureDeployment({ files: [], ambientHostPaths: [host] });
+    const measured = await measureDeployment({ files: [], ambientHostPaths: [host], invalidManifest: false });
 
     expect(measured.aggregates.alwaysLoaded).toEqual({
       total: 0,
@@ -124,7 +130,11 @@ describe(measureDeployment, () => {
   });
 
   it('contributes zero for a guidance file that the deployment has not created', async () => {
-    const measured = await measureDeployment({ files: [], ambientHostPaths: [path.join(baseDir, 'absent.md')] });
+    const measured = await measureDeployment({
+      files: [],
+      ambientHostPaths: [path.join(baseDir, 'absent.md')],
+      invalidManifest: false,
+    });
 
     expect(measured.aggregates.alwaysLoaded.ambientRegions).toBe(0);
   });
@@ -135,6 +145,7 @@ describe(measureDeployment, () => {
     const measured = await measureDeployment({
       files: [{ ...file(skill, 'claude/skills/plan/SKILL.md', 'document'), role: 'skill' }],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.aggregates.alwaysLoaded.skillDescriptions).toBe(0);
@@ -149,6 +160,7 @@ describe(measureDeployment, () => {
         file(path.join(baseDir, 'skills/gone/SKILL.md'), 'claude/skills/gone/SKILL.md', 'document'),
       ],
       ambientHostPaths: [],
+      invalidManifest: false,
     });
 
     expect(measured.files).toEqual({ 'claude/skills/plan/SKILL.md': { bytes: 40, kind: 'document' } });
@@ -187,7 +199,7 @@ describe(measureDeployment, () => {
 
 /** A measured deployment with nothing in it. */
 function emptySet(): DeployedPathSet {
-  return { files: [], ambientHostPaths: [] };
+  return { files: [], ambientHostPaths: [], invalidManifest: false };
 }
 
 /** One collected file, in the `other` role that does not contribute to any description total. */

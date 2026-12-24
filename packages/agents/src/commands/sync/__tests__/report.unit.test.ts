@@ -37,9 +37,10 @@ function zeroAggregates(): SizeAggregates {
 }
 
 /** A reconciled outcome containing one measured size report, stated only in the fields that an assertion reads. */
-function withSizes(report: Partial<SizeReport>): SyncOutcome {
+function withSizes(report: Partial<SizeReport>, invalidManifest = false): SyncOutcome {
   const sizes: SizeReportOutcome = {
     kind: 'measured',
+    invalidManifest,
     report: {
       changes: [],
       warnings: [],
@@ -565,12 +566,40 @@ describe('deployed sizes', () => {
     const outcome: SyncOutcome = {
       kind: 'reconciled',
       plan: buildSyncPlan(),
-      sizes: { kind: 'failed', message: 'EACCES: permission denied' },
+      sizes: { kind: 'failed', invalidManifest: false, message: 'EACCES: permission denied' },
     };
     const output = textOf(renderSyncReport(outcome));
 
     expect(output).toContain("[warning] The deployment's sizes were not recorded: EACCES: permission denied");
     expect(output).not.toContain('Deployed sizes:');
+  });
+
+  it('leads the size block with a warning when the install manifest was invalid', () => {
+    const lines = renderSyncReport(withSizes({}, true));
+    const heading = lines.findIndex((line) => line.text === 'Deployed sizes:');
+
+    expect(lines[heading + 1]).toEqual({
+      glyph: 'warning',
+      indent: 2,
+      level: 'warn',
+      text: 'The install manifest is invalid or incompatible, so the sizes leave out the files that install deployed.',
+    });
+  });
+
+  it('does not warn about the install manifest when it was valid', () => {
+    expect(textOf(renderSyncReport(withSizes({})))).not.toContain('install manifest');
+  });
+
+  it('keeps the invalid-manifest warning when the pass failed after reading the manifest', () => {
+    const outcome: SyncOutcome = {
+      kind: 'reconciled',
+      plan: buildSyncPlan(),
+      sizes: { kind: 'failed', invalidManifest: true, message: 'EACCES: permission denied' },
+    };
+    const output = textOf(renderSyncReport(outcome));
+
+    expect(output).toContain('[warning] The install manifest is invalid or incompatible');
+    expect(output).toContain("[warning] The deployment's sizes were not recorded: EACCES: permission denied");
   });
 
   it("states nothing at all for an outcome without sizes, such as a dry run's", () => {

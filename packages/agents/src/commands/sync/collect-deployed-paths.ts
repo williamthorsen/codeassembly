@@ -116,6 +116,8 @@ export interface DeployedPathSet {
   readonly files: ReadonlyArray<DeployedPath>;
   /** Guidance files hosting an ambient region, measured by that region rather than by their whole bytes. */
   readonly ambientHostPaths: ReadonlyArray<string>;
+  /** Whether the install manifest was invalid, which leaves the files that `install` deployed out of `files`. */
+  readonly invalidManifest: boolean;
 }
 
 /**
@@ -182,13 +184,13 @@ export async function collectDeployedPaths(
     }
   }
 
-  if (domain.ambient === 'harness-home') {
-    await collectManifestPaths(collected, plan.targets.harnessIds, homeDir);
-  }
+  const invalidManifest =
+    domain.ambient === 'harness-home' && (await collectManifestPaths(collected, plan.targets.harnessIds, homeDir));
 
   return {
     files: collected.values().toArray(),
     ambientHostPaths: plan.ambientHosts.map((host) => host.hostPath),
+    invalidManifest,
   };
 }
 
@@ -251,16 +253,17 @@ async function collectDirectory(
 }
 
 /**
- * Records what `install` deployed into each targeted harness, reading the manifest's entries rather than the tree.
- * A directory entry is walked to its files. An entry naming a file that a later command removed contributes nothing,
- * which keeps a manifest left stale by an uninstall from failing the measurement that follows.
+ * Records what `install` deployed into each targeted harness, reading the manifest's entries rather than the tree,
+ * and returns whether the manifest was invalid. A directory entry is walked to its files. An entry naming a file that
+ * a later command removed contributes nothing, which keeps a manifest left stale by an uninstall from failing the
+ * measurement that follows.
  */
 async function collectManifestPaths(
   collected: Map<string, DeployedPath>,
   harnessIds: ReadonlyArray<HarnessId>,
   homeDir: string,
-): Promise<void> {
-  const { manifest } = await readManifest(getManifestPath(homeDir));
+): Promise<boolean> {
+  const { invalid, manifest } = await readManifest(getManifestPath(homeDir));
   for (const harnessId of harnessIds) {
     const { harnessHome } = resolveHarnessPaths(harnessId, homeDir);
     const entries = manifest.harnesses[harnessId]?.entries ?? [];
@@ -276,6 +279,7 @@ async function collectManifestPaths(
       }
     }
   }
+  return invalid;
 }
 
 /** Names the authored Markdown behind one resolved artifact, and the content root against which it resolved. */
