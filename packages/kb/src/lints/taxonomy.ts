@@ -18,8 +18,9 @@ export interface TaxonomyNote {
  * reported without failing the run. All are vault-scoped: A run narrowed to selected notes still reports them.
  *
  * A taxonomy declaring nothing disables all three, whether because the file is absent or because it does not declare
- * any domains. The rules therefore report nothing for a store that has not adopted a taxonomy, rather than flagging
- * every folder that the store owns.
+ * any domains, so that a store that has not adopted a taxonomy isn't flagged for every folder that it owns. A `shared`
+ * store must adopt one, because its domain descriptions are the filing contract between its contributors: It is
+ * reported once, as the `taxonomy.missing` warning.
  *
  * Because the observed structure comes from the enumerated notes' own paths rather than a directory listing, the rules
  * do not add any filesystem traversal and consider exactly the notes that the run's `targets` and `exclude` admitted.
@@ -35,7 +36,15 @@ export function taxonomyFindings(input: {
 
   const declared = taxonomy.keys().toArray().toSorted();
   if (declared.length === 0) {
-    return [];
+    return config.visibility === 'shared'
+      ? [
+          buildFinding(
+            taxonomyPath,
+            'missing',
+            'a shared store must declare its domains in .kb/taxonomy.yaml; "kb taxonomy init" derives them from the notes that the store contains',
+          ),
+        ]
+      : [];
   }
 
   const observed = new Set<string>();
