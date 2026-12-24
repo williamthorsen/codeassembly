@@ -9,7 +9,7 @@ import { findCloseMatch } from '@williamthorsen/toolbelt.strings/candidate';
 import { ARTIFACT_TYPES, artifactFrontmatterPath } from '../lib/artifact-types.ts';
 import { resolveDeclaration } from '../lib/codeassembly-manifest.ts';
 import { createSourceResolver, type SourceResolver } from '../lib/content-sources.ts';
-import { describeMissingSource, resolveDeclaredSources } from '../lib/declared-sources.ts';
+import { type DeclaredSources, describeMissingSource, resolveDeclaredSources } from '../lib/declared-sources.ts';
 import type { ArtifactDependencies } from '../lib/dependency-frontmatter.ts';
 import {
   expandCollectionMembers,
@@ -18,7 +18,6 @@ import {
 } from '../lib/dependency-resolver.ts';
 import { emitReport, readOutputStyle } from '../lib/emit-report.ts';
 import { listVisibleMarkdownFiles } from '../lib/fs-helpers.ts';
-import type { ReportLine } from '../lib/report-line.ts';
 import { UsageError } from '../lib/usage-error.ts';
 import { renderCollectionDetail } from './render-collection-detail.ts';
 
@@ -49,25 +48,14 @@ export interface CollectionDetail {
 const MEMBERSHIP_VALUES = { explicit: 'explicit', library: '@library', unclaimed: '@unclaimed' } as const;
 
 /**
- * Resolves the collection `slug` through the sources declared by the chain that `sync` reads from `cwd`, or by the home
- * chain when `global` is set, and returns its detail with a report line for each declared source whose directory is
- * missing. Throws a `UsageError` when no declared source provides the collection, and an `Error` naming the collection
- * when its closure does not resolve.
+ * Resolves the collection `slug` through the declared `sources`, highest precedence first, and returns its detail.
+ * `roots` supplies the slugs from which an unknown slug's suggestion is drawn. Throws a `UsageError` when no declared
+ * source provides the collection, and an `Error` naming the collection when its closure does not resolve.
  */
 export async function buildCollectionDetail(
   slug: string,
-  options: { global: boolean },
-  cwd: string,
-  homeDir: string,
-): Promise<{ detail: CollectionDetail; reports: ReadonlyArray<ReportLine> }> {
-  const baseDir = options.global ? homeDir : cwd;
-  const domain = options.global ? 'home' : 'project';
-  const { missingSources, roots, sources } = await resolveDeclaredSources({
-    baseDir,
-    declaration: await resolveDeclaration({ cwd: baseDir, domain }),
-  });
-  const reports = missingSources.map(describeMissingSource);
-
+  { roots, sources }: Pick<DeclaredSources, 'roots' | 'sources'>,
+): Promise<CollectionDetail> {
   const resolver = createSourceResolver(sources);
   const resolved = await resolver.resolve('collection', slug);
   if (resolved === undefined) {
@@ -80,7 +68,7 @@ export async function buildCollectionDetail(
 
   const closure = await resolveCollectionClosure(slug, resolver);
 
-  const detail: CollectionDetail = {
+  return {
     slug,
     source: resolved.source,
     dir: path.resolve(resolved.dir),
@@ -97,12 +85,13 @@ export async function buildCollectionDetail(
       subagents: sortSlugs(closure.subagents),
     },
   };
-  return { detail, reports };
 }
 
 /**
- * Prints the detail of the collection `slug`, as `buildCollectionDetail` resolves it, as text, or under `json` as one
- * `CollectionDetail` document. A missing declared source is reported to stderr first.
+ * Prints the detail of the collection `slug`, resolved through the sources declared by the chain that `sync` reads from
+ * `cwd`, or by the home chain when `global` is set, as text, or under `json` as one `CollectionDetail` document. A
+ * missing declared source is reported to stderr before the collection is resolved, so the warning also accompanies a
+ * collection that does not resolve.
  */
 export async function libraryShowCollectionCommand(
   slug: string,
@@ -110,8 +99,15 @@ export async function libraryShowCollectionCommand(
   cwd: string = process.cwd(),
   homeDir: string = homedir(),
 ): Promise<void> {
-  const { detail, reports } = await buildCollectionDetail(slug, options, cwd, homeDir);
-  emitReport(reports);
+  const baseDir = options.global ? homeDir : cwd;
+  const domain = options.global ? 'home' : 'project';
+  const { missingSources, roots, sources } = await resolveDeclaredSources({
+    baseDir,
+    declaration: await resolveDeclaration({ cwd: baseDir, domain }),
+  });
+  emitReport(missingSources.map(describeMissingSource));
+
+  const detail = await buildCollectionDetail(slug, { roots, sources });
   if (options.json === true) {
     console.info(JSON.stringify(detail, null, 2));
     return;
