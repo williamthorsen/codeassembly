@@ -16,6 +16,7 @@ import { generateLabelMap } from './commands/generate-label-map.ts';
 import { initCommand, initGlobalCommand } from './commands/init.ts';
 import { installCommand } from './commands/install.ts';
 import { libraryListCommand } from './commands/library-list.ts';
+import { libraryShowCollectionCommand } from './commands/library-show-collection.ts';
 import { sizesCommand } from './commands/sizes.ts';
 import { statusCommand } from './commands/status.ts';
 import { renderDryRunReport, renderSyncReport } from './commands/sync/report.ts';
@@ -40,8 +41,20 @@ const SYNC_FAILURE_EFFECT = 'Nothing was written; the previously deployed guidan
  */
 async function main(): Promise<void> {
   configureStreamStyles();
-  const { command, subcommand, options, check, content, help, version, global, growthCeilingKib, json, warnOnly } =
-    parseArgs(process.argv);
+  const {
+    command,
+    subcommand,
+    operand,
+    options,
+    check,
+    content,
+    help,
+    version,
+    global,
+    growthCeilingKib,
+    json,
+    warnOnly,
+  } = parseArgs(process.argv);
 
   if (version && !help) {
     console.info(resolveSelfVersion(import.meta.url));
@@ -94,7 +107,7 @@ async function main(): Promise<void> {
         }
         break;
       case 'library':
-        await runLibrary(subcommand, { global, json });
+        await runLibrary(subcommand, operand, { global, json });
         break;
       case 'generate':
         await runGenerate(subcommand, options);
@@ -167,6 +180,8 @@ Commands:
                    To check this project's declaration, run sync --dry-run
   bundle-helpers   Bundle the helpers declared by a content root's manifest (needs the optional esbuild peer)
   library list     List each declared source's artifacts (rulebooks, skills, subagents, collections)
+  library show-collection <slug>
+                   Show a collection's members and everything that declaring it deploys
   generate <target> Generate a configuration file (e.g., label-map)
 
 Options:
@@ -231,15 +246,28 @@ async function runGenerate(subcommand: string, options: InstallOptions): Promise
 
 /**
  * Dispatches a `library` subcommand, printing that command's help to stderr and exiting with a usage error when it is
- * missing or unknown.
+ * missing or unknown, or when `show-collection` is not given a slug.
  */
-async function runLibrary(subcommand: string, options: { global: boolean; json: boolean }): Promise<void> {
-  if (subcommand !== 'list') {
-    if (subcommand) console.error(`Error: Unknown library subcommand "${subcommand}"`);
-    console.error(findCommandHelp('library'));
-    process.exit(USAGE_ERROR_EXIT_CODE);
+async function runLibrary(
+  subcommand: string,
+  operand: string,
+  options: { global: boolean; json: boolean },
+): Promise<void> {
+  if (subcommand === 'list') {
+    await libraryListCommand(options);
+    return;
   }
-  await libraryListCommand(options);
+  if (subcommand === 'show-collection' && operand) {
+    await libraryShowCollectionCommand(operand, options);
+    return;
+  }
+  if (subcommand === 'show-collection') {
+    console.error('Error: library show-collection needs the slug of a collection');
+  } else if (subcommand) {
+    console.error(`Error: Unknown library subcommand "${subcommand}"`);
+  }
+  console.error(findCommandHelp('library'));
+  process.exit(USAGE_ERROR_EXIT_CODE);
 }
 
 /**

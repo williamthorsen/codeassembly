@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
 import { findCloseMatch } from '@williamthorsen/toolbelt.strings/candidate';
@@ -14,9 +16,11 @@ import {
   resolveClosureWithCollections,
   type ResolvedClosure,
 } from '../lib/dependency-resolver.ts';
+import { emitReport, readOutputStyle } from '../lib/emit-report.ts';
 import { listVisibleMarkdownFiles } from '../lib/fs-helpers.ts';
 import type { ReportLine } from '../lib/report-line.ts';
 import { UsageError } from '../lib/usage-error.ts';
+import { renderCollectionDetail } from './render-collection-detail.ts';
 
 /**
  * What one collection contains and what declaring it deploys, as `library show-collection --json` prints it. `source`
@@ -94,6 +98,25 @@ export async function buildCollectionDetail(
     },
   };
   return { detail, reports };
+}
+
+/**
+ * Prints the detail of the collection `slug`, as `buildCollectionDetail` resolves it, as text, or under `json` as one
+ * `CollectionDetail` document. A missing declared source is reported to stderr first.
+ */
+export async function libraryShowCollectionCommand(
+  slug: string,
+  options: { global: boolean; json?: boolean },
+  cwd: string = process.cwd(),
+  homeDir: string = homedir(),
+): Promise<void> {
+  const { detail, reports } = await buildCollectionDetail(slug, options, cwd, homeDir);
+  emitReport(reports);
+  if (options.json === true) {
+    console.info(JSON.stringify(detail, null, 2));
+    return;
+  }
+  console.info(renderCollectionDetail(detail, readOutputStyle('stdout')));
 }
 
 // region | Helpers

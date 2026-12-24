@@ -59,18 +59,19 @@ Optional: For a project whose tickets live in Jira, the deployed guidance resolv
 
 Run via the `codeassembly` CLI: `codeassembly <command> [options]`.
 
-| Command             | Description                                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `install`           | Install harness guidance files and scripts from the declared sources                                                                                                         |
-| `init`              | Scaffold `.agents/codeassembly.yaml` for the project, or `--global` for `~/.agents/codeassembly.yaml`                                                                        |
-| `sync`              | Resolve `.agents/codeassembly.yaml` and materialize declared rulebooks, skills, subagents, and collections                                                                   |
-| `uninstall`         | Remove installed guidance, skills, and subagents                                                                                                                             |
-| `sizes`             | Rank the last recorded deployment's documents by size, with the context aggregates beneath them                                                                              |
-| `status`            | Show the current state of installed items                                                                                                                                    |
-| `validate`          | For content authors: check a content root for defects that would affect a consumer; writes nothing. See [Checking guidance](#checking-guidance)                              |
-| `bundle-helpers`    | Bundle the helpers that a content root declares; `--check` fails on a stale bundle                                                                                           |
-| `library list`      | List each declared source's artifacts, marking those that a higher-precedence source shadows; `--json` prints each source's name, content directory, and artifacts           |
-| `generate <target>` | Generate a configuration file (e.g., `label-map`, whose scopes come from `pnpm-workspace.yaml`, with `root` as the only scope when its `packages` list matches no workspace) |
+| Command                          | Description                                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `install`                        | Install harness guidance files and scripts from the declared sources                                                                                                         |
+| `init`                           | Scaffold `.agents/codeassembly.yaml` for the project, or `--global` for `~/.agents/codeassembly.yaml`                                                                        |
+| `sync`                           | Resolve `.agents/codeassembly.yaml` and materialize declared rulebooks, skills, subagents, and collections                                                                   |
+| `uninstall`                      | Remove installed guidance, skills, and subagents                                                                                                                             |
+| `sizes`                          | Rank the last recorded deployment's documents by size, with the context aggregates beneath them                                                                              |
+| `status`                         | Show the current state of installed items                                                                                                                                    |
+| `validate`                       | For content authors: check a content root for defects that would affect a consumer; writes nothing. See [Checking guidance](#checking-guidance)                              |
+| `bundle-helpers`                 | Bundle the helpers that a content root declares; `--check` fails on a stale bundle                                                                                           |
+| `library list`                   | List each declared source's artifacts, marking those that a higher-precedence source shadows; `--json` prints each source's name, content directory, and artifacts           |
+| `library show-collection <slug>` | Show a collection's resolving source, its declared members, and every rulebook, skill, and subagent that declaring it deploys; `--json` prints the same as one document      |
+| `generate <target>`              | Generate a configuration file (e.g., `label-map`, whose scopes come from `pnpm-workspace.yaml`, with `root` as the only scope when its `packages` list matches no workspace) |
 
 Global options: `--output-style <auto\|plain\|rich>`, `--help` (`-h`), and `--version` (`-V`), which prints the package's version. `--output-style` prints status glyphs as emoji (`rich`) or as words (`plain`); `auto`, the default, prints plain to a stream that is not a terminal or in CI, and `CODEASSEMBLY_OUTPUT_STYLE` sets it when the flag is absent. `codeassembly <command> --help` lists that command's options; see [Tracked guidance](docs/project-declaration.md#tracked-guidance) for `sync --check` and [Designated home-domain writer](docs/project-declaration.md#designated-home-domain-writer) for `--override-writer`.
 

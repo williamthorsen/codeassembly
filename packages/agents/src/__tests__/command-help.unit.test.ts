@@ -8,7 +8,7 @@ const COMMAND_OPTIONS: Readonly<Record<CommandName, ReadonlyArray<string>>> = {
   generate: ['label-map', '--force'],
   init: ['--global', '--dry-run'],
   install: ['--harness', '--link', '--force', '--dry-run', '--override-writer'],
-  library: ['list', '--global', '--json'],
+  library: ['list', 'show-collection', '--global', '--json'],
   sizes: ['--global'],
   status: ['--harness'],
   sync: ['--dry-run', '--check', '--global', '--harness', '--growth-ceiling-kib', '--override-writer', '--warn-only'],

@@ -183,7 +183,7 @@ The `v1` in the file name is the schema's major version. Adding an optional key 
 
 ## Collections
 
-A collection is a traversal-only aggregate: It doesn't deploy any file of its own, but declaring it pulls in its members' transitive closure, which `sync` then deploys. Declare one like any other type:
+A collection is a traversal-only aggregate: It doesn't deploy any file of its own, but declaring it pulls in its members' transitive closure, which `sync` then deploys. `codeassembly library show-collection <slug>` prints a collection's declared members and that closure before it is declared. Declare one like any other type:
 
 ```yaml
 collections:

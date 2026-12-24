@@ -83,17 +83,20 @@ Examples:
 Inspect the declared sources of guidance.
 
 Subcommands:
-  list   List the artifacts (rulebooks, skills, subagents, collections) of every declared source, marking those that a
-         higher-precedence source shadows
+  list                     List the artifacts (rulebooks, skills, subagents, collections) of every declared source,
+                           marking those that a higher-precedence source shadows
+  show-collection <slug>   Show the source from which a collection resolves, its declared members, and every
+                           rulebook, skill, and subagent that declaring it deploys
 
 Options:
-  --global     List the sources declared by the home chain (~/.agents/codeassembly.yaml) instead of the project's
-  --json       Print each declared source's name, content directory, and artifacts as JSON instead of a table
+  --global     Read the sources declared by the home chain (~/.agents/codeassembly.yaml) instead of the project's
+  --json       Print the result as JSON instead of text
   --help, -h   Show this help message
 
 Examples:
   codeassembly library list
-  codeassembly library list --global --json`,
+  codeassembly library list --global --json
+  codeassembly library show-collection recommended`,
   sizes: `Usage: codeassembly sizes [--global]
 
 Rank the last recorded deployment's documents by size, with the context aggregates beneath them.
