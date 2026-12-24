@@ -64,9 +64,9 @@ kbs:
     in_default_scope: true
 ```
 
-The top-level `default_kb` key names the machine's default knowledge base: the single KB that searches and discovery-based writes fall back on when a store is neither named nor discovered. `capture-event` writes there only when explicitly selected with `--store @default`, never by omission. It must name an entry under `kbs`; a value that matches none fails the load. Set, change, or clear it from the command line with `kb set-default`.
+The top-level `default_kb` key names the machine's default knowledge base: the single KB that searches and discovery-based writes fall back on when a store is neither named nor discovered. It must name an entry under `kbs`; a value that matches none fails the load. Set, change, or clear it from the command line with `kb set-default`.
 
-The top-level `feedback_kb` key names the knowledge base that receives feedback about agent guidance: the KB read by the pass that refines that guidance. `capture-event` writes there on `--store @feedback`, and refuses when the key is unset. It follows the same rules as `default_kb`: It must name an entry under `kbs`, and a value that matches none fails the load. The `kb` command doesn't have a subcommand that sets it; edit the registry file.
+The top-level `feedback_kb` key names the knowledge base that receives feedback about agent guidance: the KB read by the pass that refines that guidance. It follows the same rules as `default_kb`: It must name an entry under `kbs`, and a value that matches none fails the load. The `kb` command doesn't have a subcommand that sets it; edit the registry file.
 
 Configuration keys, per KB entry under `kbs.<name>`:
 
@@ -92,6 +92,8 @@ An entry's name is also what a [store-qualified wikilink](#linking-into-another-
 - Each of `default_kb` and `feedback_kb` takes the **project** value, else the **user-local** value, else the user-global value, and resolves to the named entry from the merged set. Only that value must match an entry, so a user-local `default_kb` stands in for a user-global one that names a dropped KB.
 - Relative `path` values resolve against the directory of the file that declares them.
 - Path existence is not checked at load time.
+
+`loadKbRegistry` reads the project file only when its caller passes `projectDir`. The capture helpers of `codeassembly-guidance` don't pass it, so a capture resolves its store, `default_kb`, and `feedback_kb` from the user files alone; `capture-event`'s [Store selection](https://github.com/williamthorsen/codeassembly-guidance/blob/main/packages/guidance/content/skills/capture-event/SKILL.md#store-selection) states the rule.
 
 ```yaml
 # ~/.agents/kb.local.yaml
