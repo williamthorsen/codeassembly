@@ -6,7 +6,7 @@ import type { ResolvedSubagent } from '../../lib/subagent-deploy.ts';
 import type { ResolvedHarnessTargets } from '../../lib/target-harnesses.ts';
 import type { PlannedAmbientHost, PlannedReference } from './ambient-hosts.ts';
 import type { DroppedHarnessRetraction } from './harness-retraction.ts';
-import type { GuidanceHookAdvisory } from './hook-bindings.ts';
+import type { GuidanceHookAdvisory, GuidanceHookResolution } from './hook-bindings.ts';
 import type { Retirement } from './legacy-retirement.ts';
 import type { SizeReportOutcome } from './record-deployed-sizes.ts';
 import type { HarnessSkillTarget, HarnessSubagentTarget } from './render-contexts.ts';
@@ -87,4 +87,6 @@ export interface SyncPlan {
   readonly undeclaredPackages: ReadonlyArray<string>;
   /** Disagreements between the declaration's guidance-hook bindings and what those bindings reach. */
   readonly guidanceHookAdvisories: ReadonlyArray<GuidanceHookAdvisory>;
+  /** Each guidance hook that the deployed bodies declare, with the rulebooks that fill it. */
+  readonly guidanceHooks: ReadonlyArray<GuidanceHookResolution>;
 }

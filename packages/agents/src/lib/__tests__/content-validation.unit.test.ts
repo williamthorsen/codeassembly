@@ -208,6 +208,25 @@ describe(validateContentRoot, () => {
     expect(defects[0]?.detail).toContain('shared-name');
   });
 
+  it('reports a guidance hook named like a rulebook, naming every artifact that declares it', async () => {
+    await writeRulebook(root, 'house-style');
+    await writeSkill(root, 'alpha', { body: '<!-- guidance-hook: house-style -->' });
+    await writeSubagent(root, 'helper', { body: '<!-- guidance-hook: house-style -->' });
+
+    const defects = await validateContentRoot(root, ALL_HARNESS_IDS);
+
+    expect(defects).toHaveLength(1);
+    expect(defects[0]).toMatchObject({ file: 'guidance/rulebooks/house-style.md', kind: 'collision' });
+    expect(defects[0]?.detail).toContain('declared by skill "alpha", subagent "helper"');
+  });
+
+  it('passes a guidance hook whose name differs from every rulebook slug', async () => {
+    await writeRulebook(root, 'house-style');
+    await writeSkill(root, 'alpha', { body: '<!-- guidance-hook: style-preferences -->' });
+
+    expect(await validateContentRoot(root, ALL_HARNESS_IDS)).toEqual([]);
+  });
+
   it('renders a rulebook token in a skill body and in a subagent body', async () => {
     await writeRulebook(root, 'house-style', { delivery: 'skill', skillName: 'style-rules' });
     await writeSkill(root, 'alpha', { body: 'See {rulebook:house-style}.' });

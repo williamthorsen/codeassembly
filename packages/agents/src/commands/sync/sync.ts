@@ -15,7 +15,7 @@ import type { InstallOptions } from '../../lib/types.ts';
 import { deliverAmbient } from './ambient-hosts.ts';
 import { reconcileDeclaredSkills, reconcileDeclaredSubagents, reconcileRulebookSkills } from './artifact-delivery.ts';
 import { planDroppedHarnessRetractions, retractDroppedHarnesses } from './harness-retraction.ts';
-import { findGuidanceHookAdvisories } from './hook-bindings.ts';
+import { findGuidanceHookAdvisories, listGuidanceHookResolutions } from './hook-bindings.ts';
 import { retireAmbientHost, type Retirement, retireRetiredOutputs } from './legacy-retirement.ts';
 import { refreshPromptsYml, resolvePromptsYmlPaths } from './prompts-index.ts';
 import { recordDeployedSizes } from './record-deployed-sizes.ts';
@@ -192,6 +192,7 @@ async function reconcileDomain(
       domain.baseDir,
     ),
     guidanceHookAdvisories: findGuidanceHookAdvisories(declaration.guidanceHooks, resolved, declaredHooks),
+    guidanceHooks: listGuidanceHookResolutions(declaration.guidanceHooks, resolved, declaredHooks, harnessIds),
   };
 
   if (options.dryRun) {

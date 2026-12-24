@@ -275,15 +275,28 @@ describe('guidance-hook advisories', () => {
     }
   });
 
-  it('advises on both paths that a binding does not reach any body at all', () => {
-    const outcome = buildReconciledOutcome({ guidanceHookAdvisories: [{ kind: 'bound-unreached', hook: 'impl' }] });
+  it('advises on both paths that a binding does not reach any body at all, naming the declared hooks', () => {
+    const outcome = buildReconciledOutcome({
+      guidanceHookAdvisories: [{ kind: 'bound-unreached', hook: 'impl', declaredHooks: ['glossary', 'impl-prefs'] }],
+    });
 
     for (const lines of [renderDryRunReport(outcome), renderSyncReport(outcome)]) {
       const advisory = lines.find((line) => line.text.includes(ADVISORY_ANCHORS['bound-unreached']));
 
       expect(advisory?.level).toBe('info');
-      expect(advisory?.text).toContain('impl');
+      expect(advisory?.text).toContain('"impl" is bound');
+      expect(advisory?.text).toContain('declare: "glossary", "impl-prefs".');
     }
+  });
+
+  it('says that no hook is declared when a binding is unreached and the deployed bodies declare none', () => {
+    const outcome = buildReconciledOutcome({
+      guidanceHookAdvisories: [{ kind: 'bound-unreached', hook: 'impl', declaredHooks: [] }],
+    });
+
+    const advisory = renderSyncReport(outcome).find((line) => line.text.includes(ADVISORY_ANCHORS['bound-unreached']));
+
+    expect(advisory?.text).toContain("don't declare any guidance hook.");
   });
 
   it('advises on both paths that a declared hook route is going unused', () => {
@@ -306,6 +319,34 @@ describe('guidance-hook advisories', () => {
       const anchors = Object.values(ADVISORY_ANCHORS);
 
       expect(lines.filter((line) => anchors.some((anchor) => line.text.includes(anchor)))).toEqual([]);
+    }
+  });
+});
+
+describe('guidance-hook resolution', () => {
+  const guidanceHooks = [
+    { hook: 'glossary', slugs: [] },
+    { hook: 'impl', slugs: ['naming', 'layout-preferences'] },
+  ];
+
+  it('names each declared hook and the rulebooks that would fill it on a dry run', () => {
+    const text = joinLineText(renderDryRunReport(buildReconciledOutcome({ guidanceHooks })));
+
+    expect(text).toContain('  leave guidance hook "glossary" unfilled (no deployed rulebook is bound to it)');
+    expect(text).toContain('  fill guidance hook "impl" with "naming", "layout-preferences"');
+  });
+
+  it('counts the filled hooks on a live run', () => {
+    const text = joinLineText(renderSyncReport(buildReconciledOutcome({ guidanceHooks })));
+
+    expect(text).toContain('Filled 1 of 2 declared guidance hook(s).');
+  });
+
+  it('does not add a line to either path when no hook is declared', () => {
+    const outcome = buildReconciledOutcome();
+
+    for (const lines of [renderDryRunReport(outcome), renderSyncReport(outcome)]) {
+      expect(lines.filter((line) => line.text.includes('guidance hook'))).toEqual([]);
     }
   });
 });
