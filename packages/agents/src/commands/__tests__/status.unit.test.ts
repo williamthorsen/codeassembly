@@ -13,6 +13,7 @@ import { installCommand } from '../install.ts';
 import { statusCommand } from '../status.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource } from '../test-utils/declare-fixture-source.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -138,5 +139,29 @@ describe('statusCommand', () => {
     await statusCommand({ harness: 'claude' }, tempDir);
 
     expect(stdio.stdout).toContain('modified:');
+  });
+
+  it('warns that an invalid manifest leaves every harness reported as not installed', async () => {
+    const manifestPath = await writeInvalidManifest(tempDir);
+
+    using stdio = captureStdio({ includeConsole: true });
+    await statusCommand({ harness: 'claude' }, tempDir);
+
+    expect(stdio.stderr).toContain(
+      `The manifest at ${manifestPath} is invalid or incompatible, so every harness reports as not installed.`,
+    );
+    expect(stdio.stdout).toContain('claude: Not installed');
+  });
+
+  it('does not warn about a valid manifest', async () => {
+    const claudeHome = path.join(tempDir, '.claude');
+    await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
+    await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
+    await installCommand(makeInstallOptions(), tempDir, fakeGit);
+
+    using stdio = captureStdio({ includeConsole: true });
+    await statusCommand({ harness: 'claude' }, tempDir);
+
+    expect(stdio.stderr).not.toContain('invalid or incompatible');
   });
 });

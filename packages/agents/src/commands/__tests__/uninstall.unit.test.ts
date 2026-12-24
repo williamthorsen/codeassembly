@@ -14,6 +14,7 @@ import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource } from '../test-utils/declare-fixture-source.ts';
 import { RETIRED_CLAUDE_SETTINGS } from '../test-utils/retired-hook-configs.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 import { uninstallCommand } from '../uninstall.ts';
 
 /** A git adapter that responds as git does outside any repository. */
@@ -86,7 +87,7 @@ describe('uninstallCommand', () => {
     const warnLines = silent.warn.mock.calls.map((call) => String(call[0]));
 
     expect(warnLines.some((line) => line.includes('Skipping hook-entry removal'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -120,7 +121,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(manualFile)).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -145,7 +146,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(scriptPath)).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeDefined();
   });
 
@@ -161,7 +162,7 @@ describe('uninstallCommand', () => {
 
     await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const claudeEntries = manifest.harnesses.claude?.entries;
     assert.ok(claudeEntries, 'Expected claude harness entries to be defined');
     expect(claudeEntries).toHaveLength(1);
@@ -182,7 +183,7 @@ describe('uninstallCommand', () => {
 
     expect(existsSync(scriptPath)).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -194,7 +195,7 @@ describe('uninstallCommand', () => {
 
     // existsSync already returns false for a dangling link, so assert the link entry itself is gone.
     expect(() => lstatSync(linkPath)).toThrow();
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -205,7 +206,7 @@ describe('uninstallCommand', () => {
     await uninstallCommand({ harness: 'claude', force: false }, tempDir);
 
     expect(existsSync(linkPath)).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude).toBeUndefined();
   });
 
@@ -226,7 +227,54 @@ describe('uninstallCommand', () => {
 
     await expect(uninstallCommand({ harness: 'claude', force: false }, tempDir)).resolves.not.toThrow();
 
-    const updated = await readManifest(getManifestPath(tempDir));
+    const updated = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(updated.harnesses.claude).toBeUndefined();
+  });
+
+  it('warns that an invalid manifest leaves the installed items in place and is replaced', async () => {
+    const claudeHome = path.join(tempDir, '.claude');
+    await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
+    await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
+    await installCommand(makeInstallOptions(), tempDir, fakeGit);
+    const manifestPath = await writeInvalidManifest(tempDir);
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'claude', force: false }, tempDir);
+
+    expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
+      expect.stringContaining(
+        `The manifest at ${manifestPath} is invalid or incompatible, so this uninstall cannot identify the items that install deployed and leaves them in place, and replaces its installation records.`,
+      ),
+    );
+    expect(existsSync(path.join(claudeHome, 'scripts', 'demo.sh'))).toBe(true);
+  });
+
+  it('does not claim to replace an invalid manifest when no harness is targeted', async () => {
+    const manifestPath = await writeInvalidManifest(tempDir);
+    const before = await readFile(manifestPath, 'utf8');
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'all', force: false }, tempDir);
+
+    const warnings = silent.warn.mock.calls.map((call) => String(call[0]));
+    expect(warnings).toContainEqual(
+      expect.stringContaining('cannot identify the items that install deployed and leaves them in place.'),
+    );
+    expect(warnings).not.toContainEqual(expect.stringContaining('replaces'));
+    expect(await readFile(manifestPath, 'utf8')).toBe(before);
+  });
+
+  it('does not warn about a valid manifest', async () => {
+    const claudeHome = path.join(tempDir, '.claude');
+    await mkdir(path.join(claudeHome, 'skills'), { recursive: true });
+    await mkdir(path.join(claudeHome, 'agents'), { recursive: true });
+    await installCommand(makeInstallOptions(), tempDir, fakeGit);
+
+    using silent = silenceConsole();
+    await uninstallCommand({ harness: 'claude', force: false }, tempDir);
+
+    expect(silent.warn.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+      expect.stringContaining('invalid or incompatible'),
+    );
   });
 });

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { resolveHarnessPaths } from '../../../lib/harness.ts';
+import { writeInvalidManifest } from '../../test-utils/write-invalid-manifest.ts';
 import { collectDeployedPaths, type DeployedPathSet } from '../collect-deployed-paths.ts';
 import {
   buildSources,
@@ -177,7 +178,7 @@ describe(collectDeployedPaths, () => {
 
     const set = await collectDeployedPaths(sources, projectDomain(baseDir), baseDir, resolveSourceRoot);
 
-    expect(set).toEqual({ files: [], ambientHostPaths: [hostPath] });
+    expect(set).toEqual({ files: [], ambientHostPaths: [hostPath], invalidManifest: false });
   });
 
   it('collects what the install manifest names in the home domain', async () => {
@@ -197,6 +198,33 @@ describe(collectDeployedPaths, () => {
     );
 
     expect(sortedKeys(set)).toEqual(['claude/scripts/describe-change.mjs', 'claude/skills/_data/work-types.json']);
+    expect(set.invalidManifest).toBe(false);
+  });
+
+  it('reports an invalid install manifest in the home domain and collects nothing from it', async () => {
+    await writeInvalidManifest(baseDir);
+
+    const set = await collectDeployedPaths(
+      buildSources({ skillsDir: '' }),
+      homeDomain(baseDir),
+      baseDir,
+      resolveSourceRoot,
+    );
+
+    expect(set).toEqual({ files: [], ambientHostPaths: [], invalidManifest: true });
+  });
+
+  it('does not read the install manifest in the repo domain', async () => {
+    await writeInvalidManifest(baseDir);
+
+    const set = await collectDeployedPaths(
+      buildSources({ skillsDir: '' }),
+      projectDomain(baseDir),
+      baseDir,
+      resolveSourceRoot,
+    );
+
+    expect(set.invalidManifest).toBe(false);
   });
 
   it('skips a manifest entry naming a file that no longer exists', async () => {

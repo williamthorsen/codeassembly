@@ -12,6 +12,7 @@ import type { AgentsGit } from '../../../lib/git.ts';
 import { resolveHarnessPaths } from '../../../lib/harness.ts';
 import { makeFakeGit } from '../../../lib/test-utils/make-fake-git.ts';
 import { declareFixtureSource } from '../../test-utils/declare-fixture-source.ts';
+import { writeInvalidManifest } from '../../test-utils/write-invalid-manifest.ts';
 import type { DeployedPathSources, ResolveSourceRoot } from '../collect-deployed-paths.ts';
 import { recordDeployedSizes } from '../record-deployed-sizes.ts';
 import { syncCommand, type SyncOptions } from '../sync.ts';
@@ -216,6 +217,26 @@ describe(recordDeployedSizes, () => {
     });
 
     expect(outcome.kind).toBe('failed');
+  });
+
+  it('reports an invalid install manifest on a measured outcome and on a failure after the collection', async () => {
+    const { skillsDir } = resolveHarnessPaths('claude', homeDir);
+    await writeDeployedFile(path.join(skillsDir, 'plan', 'SKILL.md'), 'body');
+    await writeInvalidManifest(homeDir);
+    const input = {
+      plan: planWithSkill('plan', skillsDir),
+      domain: homeDomain(homeDir),
+      git,
+      homeDir,
+      packageRoot,
+      resolveSourceRoot,
+    };
+
+    expect(await recordDeployedSizes(input)).toMatchObject({ kind: 'measured', invalidManifest: true });
+
+    await rm(path.join(homeDir, '.codeassembly', 'deployed-sizes'), { recursive: true, force: true });
+    await writeDeployedFile(path.join(homeDir, '.codeassembly', 'deployed-sizes'), 'not a directory');
+    expect(await recordDeployedSizes(input)).toMatchObject({ kind: 'failed', invalidManifest: true });
   });
 
   it('reports the documents that this deployment resized, against the previous snapshot', async () => {

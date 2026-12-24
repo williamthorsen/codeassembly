@@ -16,6 +16,7 @@ import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../test-utils/declare-fixture-source.ts';
 import { RETIRED_CLAUDE_SETTINGS, RETIRED_ROVO_CONFIG } from '../test-utils/retired-hook-configs.ts';
+import { writeInvalidManifest } from '../test-utils/write-invalid-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -97,7 +98,7 @@ describe(installCommand, () => {
     expect(existsSync(path.join(claudeHome, 'skills', 'alpha', 'SKILL.md'))).toBe(false);
     expect(existsSync(path.join(claudeHome, 'skills', '_data'))).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude?.entries.map((entry) => entry.relativePath).toSorted()).toEqual([
       'CLAUDE.md',
       'scripts/demo.sh',
@@ -200,7 +201,7 @@ describe(installCommand, () => {
     expect(lstatSync(path.join(claudeHome, 'CLAUDE.md')).isSymbolicLink()).toBe(false);
     expect(lstatSync(path.join(claudeHome, 'scripts', 'demo.sh')).isSymbolicLink()).toBe(true);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const entries = manifest.harnesses.claude?.entries ?? [];
     expect(entries.length).toBeGreaterThan(0);
     for (const entry of entries) {
@@ -301,7 +302,7 @@ describe(installCommand, () => {
     expect(existsSync(path.join(claudeHome, 'skills', 'claude-only'))).toBe(false);
     expect(existsSync(promptsYmlPath)).toBe(false);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const claudePaths = manifest.harnesses.claude?.entries.map((e) => e.relativePath) ?? [];
     const rovoPaths = manifest.harnesses.rovo?.entries.map((e) => e.relativePath) ?? [];
     expect(claudePaths).not.toContain('skills/claude-only');
@@ -423,7 +424,7 @@ describe(installCommand, () => {
 
       expect(warnLines.some((line) => line.includes('Skipping hook-entry removal'))).toBe(true);
       expect(await readFile(settingsPath, 'utf8')).toBe('{ not json');
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       expect(manifest.harnesses.claude?.entries.length).toBeGreaterThan(0);
     });
   });
@@ -464,7 +465,7 @@ describe(installCommand, () => {
 
       await installCommand(makeOptions(), tempDir, fakeGit);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const scripts = manifest.harnesses.claude?.entries.filter((e) => e.relativePath.startsWith('scripts/')) ?? [];
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {
@@ -478,7 +479,7 @@ describe(installCommand, () => {
 
       await installCommand(makeOptions({ link: true }), tempDir, fakeGit);
 
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const scripts = manifest.harnesses.claude?.entries.filter((e) => e.relativePath.startsWith('scripts/')) ?? [];
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {
@@ -520,6 +521,50 @@ describe(installCommand, () => {
       await installCommand(makeOptions({ dryRun: true }), tempDir, fakeGit);
 
       expect(existsSync(path.join(claudeHome, 'scripts'))).toBe(false);
+    });
+  });
+
+  describe('with an invalid manifest', () => {
+    it('warns that a live install replaces the installation records', async () => {
+      await setupClaudeHome();
+      const manifestPath = await writeInvalidManifest(tempDir);
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      expect(silent.warn.mock.calls.map((call) => String(call[0]))).toContainEqual(
+        expect.stringContaining(
+          `The manifest at ${manifestPath} is invalid or incompatible, so this install ignores its installation records and replaces them.`,
+        ),
+      );
+    });
+
+    it('does not claim that a dry run resets the installation records', async () => {
+      await setupClaudeHome();
+      const manifestPath = await writeInvalidManifest(tempDir);
+      const before = await readFile(manifestPath, 'utf8');
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude', dryRun: true }), tempDir, fakeGit);
+
+      const warnings = silent.warn.mock.calls.map((call) => String(call[0]));
+      expect(warnings).toContainEqual(
+        expect.stringContaining('so this dry run ignores its installation records, and a live install replaces them.'),
+      );
+      expect(warnings).not.toContainEqual(expect.stringContaining('this install'));
+      expect(await readFile(manifestPath, 'utf8')).toBe(before);
+    });
+
+    it('does not warn about a valid manifest', async () => {
+      await setupClaudeHome();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      using silent = silenceConsole();
+      await installCommand(makeOptions({ harness: 'claude' }), tempDir, fakeGit);
+
+      expect(silent.warn.mock.calls.map((call) => String(call[0]))).not.toContainEqual(
+        expect.stringContaining('invalid or incompatible'),
+      );
     });
   });
 });

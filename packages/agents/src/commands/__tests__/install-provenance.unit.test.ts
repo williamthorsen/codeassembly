@@ -77,7 +77,7 @@ describe('install (home provenance)', () => {
   it('records the running package version in the harness manifest', async () => {
     await installCommand(makeOptions(), tempDir, fakeGit);
 
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     expect(manifest.harnesses.claude?.version).toBe(readManifestVersion());
   });
 });

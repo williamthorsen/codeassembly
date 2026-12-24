@@ -46,21 +46,29 @@ export function resolveSharedHome(baseDir?: string): string {
   return path.join(home, SHARED_HOME_DIR);
 }
 
-/** Reads the manifest from disk. Returns an empty manifest if the file does not exist. */
-export async function readManifest(manifestPath: string): Promise<AgentsManifest> {
+/** What `readManifest` found: the manifest, and whether it replaced an invalid file's records with an empty one. */
+export interface ManifestRead {
+  readonly invalid: boolean;
+  readonly manifest: AgentsManifest;
+}
+
+/**
+ * Reads the manifest from disk. A missing file reads as an empty manifest; a file that parses but does not have the
+ * current schema's shape reads as an empty manifest with `invalid` set, so that the caller can report it.
+ */
+export async function readManifest(manifestPath: string): Promise<ManifestRead> {
   if (!existsSync(manifestPath)) {
-    return createEmptyManifest();
+    return { invalid: false, manifest: createEmptyManifest() };
   }
 
   const content = await readFile(manifestPath, 'utf8');
   const parsed: unknown = JSON.parse(content);
 
   if (!isAgentsManifest(parsed)) {
-    console.warn('Warning: existing manifest is invalid or incompatible. Existing installation records will be reset.');
-    return createEmptyManifest();
+    return { invalid: true, manifest: createEmptyManifest() };
   }
 
-  return parsed;
+  return { invalid: false, manifest: parsed };
 }
 
 /** Writes the manifest to disk, creating the directory if necessary. */

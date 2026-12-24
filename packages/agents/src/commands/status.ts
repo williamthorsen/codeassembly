@@ -11,7 +11,14 @@ const MILLISECONDS_PER_DAY = 86_400_000;
  */
 export async function statusCommand(options: Pick<InstallOptions, 'harness'>, baseDir?: string): Promise<void> {
   const manifestPath = getManifestPath(baseDir);
-  const manifest = await readManifest(manifestPath);
+  const { invalid, manifest } = await readManifest(manifestPath);
+  if (invalid) {
+    printLine({
+      glyph: 'warning',
+      level: 'warn',
+      text: `The manifest at ${manifestPath} is invalid or incompatible, so every harness reports as not installed.`,
+    });
+  }
   const harnesses = resolveHarnessIds(options.harness, baseDir);
 
   await reportHomeProvenance(baseDir);

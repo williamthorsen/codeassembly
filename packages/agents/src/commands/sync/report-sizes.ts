@@ -11,9 +11,16 @@ import { renderAggregates } from '../../deployed-sizes/render-aggregates.ts';
 import type { ReportLine } from '../../lib/report-line.ts';
 import type { SizeReportOutcome } from './record-deployed-sizes.ts';
 
+const INVALID_MANIFEST_LINE: ReportLine = {
+  glyph: 'warning',
+  indent: 2,
+  level: 'warn',
+  text: 'The install manifest is invalid or incompatible, so the sizes leave out the files that install deployed.',
+};
+
 /**
- * The size block that closes a live run's report: what changed, what has just grown past the ceiling, the three
- * aggregates, and the command that ranks every deployed document.
+ * The size block that closes a live run's report: a warning when the install manifest was invalid, what changed,
+ * what has just grown past the ceiling, the three aggregates, and the command that ranks every deployed document.
  *
  * The aggregates don't include an overlap disclaimer here. The block labels the three totals separately and doesn't
  * print a combined total, so nothing implies that they sum, and the closing line points at the command that gives the
@@ -23,10 +30,14 @@ export function describeSizes(sizes: SizeReportOutcome | undefined): ReadonlyArr
   if (sizes === undefined) {
     return [];
   }
+  const manifestLines = sizes.invalidManifest ? [INVALID_MANIFEST_LINE] : [];
   if (sizes.kind === 'failed') {
-    return [{ glyph: 'warning', level: 'warn', text: `The deployment's sizes were not recorded: ${sizes.message}` }];
+    return [
+      ...manifestLines,
+      { glyph: 'warning', level: 'warn', text: `The deployment's sizes were not recorded: ${sizes.message}` },
+    ];
   }
-  return renderSizeReport(sizes.report);
+  return renderSizeReport(sizes.report, manifestLines);
 }
 
 // region | Helpers
@@ -83,10 +94,11 @@ function describeSizeChangeLine(change: SizeChange, deltaWidth: number, name: st
 }
 
 /** Renders one measured deployment's size block, in the order stated by `describeSizes`. */
-function renderSizeReport(report: SizeReport): ReadonlyArray<ReportLine> {
+function renderSizeReport(report: SizeReport, manifestLines: ReadonlyArray<ReportLine>): ReadonlyArray<ReportLine> {
   const lines: Array<ReportLine> = [
     { level: 'info', text: '' },
     { level: 'info', text: 'Deployed sizes:' },
+    ...manifestLines,
   ];
   if (report.isFirstRecorded) {
     lines.push({ level: 'info', text: '  This is the first recorded deployment here, so nothing is compared to it.' });

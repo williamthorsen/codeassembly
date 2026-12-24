@@ -52,7 +52,7 @@ describe('install stale-file pruning', () => {
     await installCommand(makeOptions(), tempDir, fakeGit);
 
     expect(existsSync(installedScript)).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
     expect(paths).toContain('scripts/drop.sh');
   });
@@ -67,7 +67,7 @@ describe('install stale-file pruning', () => {
     await installCommand(makeOptions({ force: true }), tempDir, fakeGit);
 
     expect(existsSync(installedScript)).toBe(false);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
     expect(paths).not.toContain('scripts/drop.sh');
   });
@@ -80,7 +80,7 @@ describe('install stale-file pruning', () => {
     await installCommand(makeOptions({ dryRun: true }), tempDir, fakeGit);
 
     expect(existsSync(path.join(tempDir, '.claude', 'scripts', 'drop.sh'))).toBe(true);
-    const manifest = await readManifest(getManifestPath(tempDir));
+    const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
     const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
     expect(paths).toContain('scripts/drop.sh');
   });
@@ -106,7 +106,7 @@ describe('install stale-file pruning', () => {
 
       expect(existsSync(path.join(tempDir, '.claude', 'skills', '_data'))).toBe(false);
       expect(existsSync(glossaryPath())).toBe(false);
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
       expect(paths).not.toContain('skills/_data');
       expect(paths).not.toContain('skills/glossary.md');
@@ -126,7 +126,7 @@ describe('install stale-file pruning', () => {
 
       expect(await readFile(glossaryPath(), 'utf8')).toBe(EDITED_GLOSSARY);
       expect(existsSync(path.join(tempDir, '.claude', 'skills', '_data'))).toBe(false);
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
       expect(paths).toContain('skills/glossary.md');
       expect(paths).not.toContain('skills/_data');
@@ -144,7 +144,7 @@ describe('install stale-file pruning', () => {
       await installCommand(makeOptions({ force: true }), tempDir, fakeGit);
 
       expect(existsSync(glossaryPath())).toBe(false);
-      const manifest = await readManifest(getManifestPath(tempDir));
+      const manifest = (await readManifest(getManifestPath(tempDir))).manifest;
       const paths = manifest.harnesses.claude?.entries.map((entry) => entry.relativePath) ?? [];
       expect(paths).not.toContain('skills/glossary.md');
     });
