@@ -70,7 +70,7 @@ declaration (~/.agents/codeassembly.yaml) declares.
 Options:
   --harness <name>   Target harness: ${HARNESS_ARG_LIST} (default: all)
   --link             Use symlinks instead of copies
-  --force            Overwrite modified files
+  --force            Overwrite or remove modified files
   --dry-run          Show what would be done without making changes
   --override-writer  Write the home domain from an installation not designated by \`home-writer\`
   --help, -h         Show this help message
