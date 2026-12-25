@@ -12,6 +12,7 @@ import { describeMissingSource, resolveDeclaredSources } from '../lib/declared-s
 import { emitReport, printLine, readOutputStyle } from '../lib/emit-report.ts';
 import { parseFrontmatter } from '../lib/frontmatter-merger.ts';
 import { listVisibleMarkdownFiles } from '../lib/fs-helpers.ts';
+import { createPnpmGlobalPackageLookup, type GlobalPackageLookup } from '../lib/global-packages.ts';
 import { SUPPORTED_HARNESSES_KEY } from '../lib/harness.ts';
 import { listSkillDirectories } from '../lib/library-catalog.ts';
 import { resolveTerminalWidth } from '../lib/resolve-terminal-width.ts';
@@ -62,12 +63,14 @@ export async function libraryListCommand(
   options: { global: boolean; json?: boolean },
   cwd: string = process.cwd(),
   homeDir: string = homedir(),
+  globalPackages: GlobalPackageLookup = createPnpmGlobalPackageLookup(),
 ): Promise<void> {
   const baseDir = options.global ? homeDir : cwd;
   const domain = options.global ? 'home' : 'project';
   const { missingSources, roots } = await resolveDeclaredSources({
     baseDir,
     declaration: await resolveDeclaration({ cwd: baseDir, domain }),
+    globalPackages: options.global ? globalPackages : undefined,
   });
   emitReport(missingSources.map(describeMissingSource));
 

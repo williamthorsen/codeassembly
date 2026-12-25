@@ -1,4 +1,4 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveDeclaration } from '../../lib/codeassembly-manifest.ts';
 import { type DeclaredSources, resolveDeclaredSources } from '../../lib/declared-sources.ts';
+import { makeStubGlobalPackages } from '../../lib/test-utils/make-stub-global-packages.ts';
 import { writeArtifact, writeRawArtifact } from '../../lib/test-utils/resolver-fixtures.ts';
 import { isUsageError } from '../../lib/usage-error.ts';
 import { buildCollectionDetail, libraryShowCollectionCommand } from '../library-show-collection.ts';
@@ -123,6 +124,32 @@ describe('library show-collection', () => {
       await libraryShowCollectionCommand('empty', { global: true, json: true }, projectDir, homeDir);
 
       expect(JSON.parse(String(info.mock.calls[0]?.[0]))).toMatchObject({ slug: 'empty', source: FIXTURE_SOURCE_NAME });
+    });
+
+    it('resolves a collection from a declared package that only the global lookup reports', async () => {
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const packageDir = path.join(baseDir, 'global', 'node_modules', '@ca-fixture', 'global-cli');
+      await mkdir(packageDir, { recursive: true });
+      await writeFile(
+        path.join(packageDir, 'package.json'),
+        JSON.stringify({ name: '@ca-fixture/global-cli', codeassembly: { content: 'agents' } }),
+        'utf8',
+      );
+      await writeArtifact(path.join(packageDir, 'agents'), 'collection', 'global-bundle');
+      await declareFixtureSource(homeDir, contentDir, "packages:\n  use:\n    - '@ca-fixture/global-cli'\n");
+
+      await libraryShowCollectionCommand(
+        'global-bundle',
+        { global: true, json: true },
+        projectDir,
+        homeDir,
+        makeStubGlobalPackages({ '@ca-fixture/global-cli': packageDir }),
+      );
+
+      expect(JSON.parse(String(info.mock.calls[0]?.[0]))).toMatchObject({
+        slug: 'global-bundle',
+        source: '@ca-fixture/global-cli',
+      });
     });
 
     it('reports a missing declared source before failing on an unknown slug', async () => {

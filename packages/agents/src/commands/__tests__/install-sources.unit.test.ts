@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { HARNESSES } from '../../lib/harness.ts';
 import { makeFakeGit } from '../../lib/test-utils/make-fake-git.ts';
+import { makeStubGlobalPackages } from '../../lib/test-utils/make-stub-global-packages.ts';
 import type { InstallOptions } from '../../lib/types.ts';
 import { installCommand } from '../install.ts';
 import { buildContentTree } from '../test-utils/build-content-tree.ts';
@@ -46,6 +47,28 @@ describe('install with declared sources', () => {
 
   afterEach(async () => {
     await rm(tempDir, { recursive: true, force: true });
+  });
+
+  it('reads a declared package that only the global lookup reports', async () => {
+    const packageDir = path.join(tempDir, 'global', 'node_modules', '@ca-fixture', 'global-cli');
+    await mkdir(path.join(packageDir, 'agents', 'scripts'), { recursive: true });
+    await writeFile(
+      path.join(packageDir, 'package.json'),
+      JSON.stringify({ name: '@ca-fixture/global-cli', codeassembly: { content: 'agents' } }),
+      'utf8',
+    );
+    await writeFile(path.join(packageDir, 'agents', 'scripts', 'global-cli.sh'), '#!/usr/bin/env bash\necho cli\n');
+    await declareFixtureSource(tempDir, contentDir, "packages:\n  use:\n    - '@ca-fixture/global-cli'\n");
+
+    using _silent = silenceConsole(['info', 'warn']);
+    await installCommand(
+      makeOptions(),
+      tempDir,
+      fakeGit,
+      makeStubGlobalPackages({ '@ca-fixture/global-cli': packageDir }),
+    );
+
+    expect(await readScript(tempDir, 'global-cli.sh')).toContain('echo cli');
   });
 
   it('deploys a script provided only by the source', async () => {

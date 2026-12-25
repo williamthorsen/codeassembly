@@ -10,6 +10,7 @@ import { hasAmbientRegion } from '../../../lib/ambient-region.ts';
 import { HARNESSES } from '../../../lib/harness.ts';
 import { getHomeProvenancePath, readHomeProvenance } from '../../../lib/home-provenance.ts';
 import { makeFakeGit } from '../../../lib/test-utils/make-fake-git.ts';
+import { makeStubGlobalPackages, STUB_GLOBAL_LOCATION } from '../../../lib/test-utils/make-stub-global-packages.ts';
 import type { InstallOptions } from '../../../lib/types.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../../test-utils/declare-fixture-source.ts';
 import { syncCommand, syncGlobalCommand } from '../sync.ts';
@@ -554,6 +555,51 @@ describe(syncGlobalCommand, () => {
       await syncGlobalCommand(makeOptions(), homeDir, fakeGit);
 
       expect(await readFile(guidanceFile, 'utf8')).toContain('Alpha rules.');
+    });
+  });
+
+  describe('with a package installed only globally', () => {
+    const PACKAGE_NAME = '@ca-fixture/global-cli';
+
+    let globalDir: string;
+
+    beforeEach(async () => {
+      globalDir = path.join(contentDir, 'global', 'node_modules', PACKAGE_NAME);
+      const skillDir = path.join(globalDir, 'agents', 'skills', 'global-cli-usage');
+      await mkdir(skillDir, { recursive: true });
+      await writeFile(
+        path.join(globalDir, 'package.json'),
+        JSON.stringify({ name: PACKAGE_NAME, codeassembly: { content: 'agents' } }),
+        'utf8',
+      );
+      await writeFile(path.join(skillDir, 'SKILL.md'), '---\nname: global-cli-usage\n---\n\n# Usage\n', 'utf8');
+    });
+
+    it("deploys the package's catalog from the directory that the global lookup reports", async () => {
+      await declareRaw(`packages:\n  use:\n    - '${PACKAGE_NAME}'\n`);
+
+      await syncGlobalCommand(makeOptions(), homeDir, fakeGit, makeStubGlobalPackages({ [PACKAGE_NAME]: globalDir }));
+
+      const skill = await readFile(path.join(homeDir, '.claude', 'skills', 'global-cli-usage', 'SKILL.md'), 'utf8');
+      expect(skill).toContain('<!-- codeassembly-skill:global-cli-usage -->');
+    });
+
+    it('fails the run, naming the global location among those searched, when the lookup misses too', async () => {
+      await declareRaw(`packages:\n  use:\n    - '${PACKAGE_NAME}'\n`);
+
+      await expect(syncGlobalCommand(makeOptions(), homeDir, fakeGit, makeStubGlobalPackages())).rejects.toThrow(
+        new RegExp(`"${PACKAGE_NAME}" is not installed\\. Searched: .*, ${STUB_GLOBAL_LOCATION}\\.`, 's'),
+      );
+    });
+
+    it('does not resolve the package from the global installation in the project domain', async () => {
+      const projectRoot = path.join(contentDir, 'project');
+      await declareFixtureSource(projectRoot, contentDir, `packages:\n  use:\n    - '${PACKAGE_NAME}'\n`);
+
+      const promise = syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
+
+      await expect(promise).rejects.toThrow(`"${PACKAGE_NAME}" is not installed.`);
+      await expect(promise).rejects.not.toThrow('global packages');
     });
   });
 });

@@ -6,6 +6,7 @@ import { captureStdio } from '@williamthorsen/toolbelt.testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { NoContentSourceError } from '../../lib/declared-sources.ts';
+import { makeStubGlobalPackages } from '../../lib/test-utils/make-stub-global-packages.ts';
 import { libraryListCommand } from '../library-list.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../test-utils/declare-fixture-source.ts';
 
@@ -200,6 +201,36 @@ describe(libraryListCommand, () => {
     expect(output.split('\n').find((line) => line.includes('sample-rulebook'))).toContain(FIXTURE_SOURCE_NAME);
   });
 
+  it('lists a declared package that only the global lookup reports when global is set', async () => {
+    const packageDir = path.join(baseDir, 'global', 'node_modules', '@ca-fixture', 'global-cli');
+    await mkdir(path.join(packageDir, 'agents', 'skills', 'global-cli-usage'), { recursive: true });
+    await writeFile(
+      path.join(packageDir, 'package.json'),
+      JSON.stringify({ name: '@ca-fixture/global-cli', codeassembly: { content: 'agents' } }),
+      'utf8',
+    );
+    await writeFile(
+      path.join(packageDir, 'agents', 'skills', 'global-cli-usage', 'SKILL.md'),
+      '---\nname: global-cli-usage\ndescription: Use the CLI\n---\n\n# Usage\n',
+      'utf8',
+    );
+    await declareFixtureSource(homeDir, contentDir, "packages:\n  use:\n    - '@ca-fixture/global-cli'\n");
+
+    const { output } = await captureList(
+      { global: true, json: true },
+      projectDir,
+      homeDir,
+      makeStubGlobalPackages({ '@ca-fixture/global-cli': packageDir }),
+    );
+
+    expect(JSON.parse(output)).toMatchObject({
+      sources: [
+        { name: FIXTURE_SOURCE_NAME },
+        { name: '@ca-fixture/global-cli', dir: path.join(packageDir, 'agents') },
+      ],
+    });
+  });
+
   it('ignores the project chain when global is set', async () => {
     await declareFixtureSource(projectDir, contentDir);
 
@@ -220,9 +251,10 @@ async function captureList(
   options: { global: boolean; json?: boolean },
   cwd: string,
   homeDir: string,
+  globalPackages = makeStubGlobalPackages(),
 ): Promise<{ output: string; warnings: string }> {
   using stdio = captureStdio({ includeConsole: true });
-  await libraryListCommand(options, cwd, homeDir);
+  await libraryListCommand(options, cwd, homeDir, globalPackages);
   return { output: stdio.stdout, warnings: stdio.stderr };
 }
 

@@ -8,6 +8,7 @@ import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 
 import { type DeclaredSource, NoContentSourceError } from '../../lib/declared-sources.ts';
 import { type AgentsGit, realGit } from '../../lib/git.ts';
+import { createPnpmGlobalPackageLookup, type GlobalPackageLookup } from '../../lib/global-packages.ts';
 import { recordFailedHomeAttempt, recordHomeProvenance } from '../../lib/home-provenance.ts';
 import { assertDesignatedWriter } from '../../lib/home-writer-guard.ts';
 import { findUndeclaredGuidancePackages } from '../../lib/package-sources.ts';
@@ -65,9 +66,9 @@ export async function syncCommand(
  */
 export async function syncGlobalCommand(
   options: SyncOptions,
-  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   homeDir: string = homedir(),
   git: AgentsGit = realGit,
+  globalPackages: GlobalPackageLookup = createPnpmGlobalPackageLookup(),
 ): Promise<SyncOutcome> {
   // Runs first, and before the dry-run gate: A preview must refuse whenever the real run would.
   await assertDesignatedWriter({
@@ -86,7 +87,7 @@ export async function syncGlobalCommand(
   try {
     outcome = await reconcileDomain(
       options,
-      { baseDir: homeDir, ambient: 'harness-home', anchorBase: '~' },
+      { baseDir: homeDir, ambient: 'harness-home', anchorBase: '~', globalPackages },
       homeDir,
       git,
     );

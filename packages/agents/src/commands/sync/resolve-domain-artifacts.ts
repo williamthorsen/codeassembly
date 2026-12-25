@@ -44,6 +44,7 @@ export async function resolveDomainArtifacts(
   const { sources, missingSources } = await resolveDeclaredSources({
     baseDir: domain.baseDir,
     declaration,
+    globalPackages: domain.globalPackages,
   });
   const resolver = createSourceResolver(sources);
 

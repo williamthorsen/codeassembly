@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { GlobalPackageLookup } from '../global-packages.ts';
 import { findUndeclaredGuidancePackages, resolvePackageSource, resolvePackageSources } from '../package-sources.ts';
+import { makeStubGlobalPackages, STUB_GLOBAL_LOCATION } from '../test-utils/make-stub-global-packages.ts';
 
 describe(resolvePackageSources, () => {
   let baseDir: string;
@@ -160,7 +160,12 @@ describe(resolvePackageSource, () => {
       });
 
       expect(
-        await resolvePackageSource('@ca-fixture/cli', baseDir, 'Label', stubLookup({ '@ca-fixture/cli': globalDir })),
+        await resolvePackageSource(
+          '@ca-fixture/cli',
+          baseDir,
+          'Label',
+          makeStubGlobalPackages({ '@ca-fixture/cli': globalDir }),
+        ),
       ).toBe(path.join(globalDir, 'agents'));
     });
 
@@ -171,15 +176,23 @@ describe(resolvePackageSource, () => {
       });
 
       expect(
-        await resolvePackageSource('@ca-fixture/cli', baseDir, 'Label', stubLookup({ '@ca-fixture/cli': globalDir })),
+        await resolvePackageSource(
+          '@ca-fixture/cli',
+          baseDir,
+          'Label',
+          makeStubGlobalPackages({ '@ca-fixture/cli': globalDir }),
+        ),
       ).toBe(path.join(chainDir, 'agents'));
     });
 
     it('names every chain candidate and the global location when neither contains the package', async () => {
-      const promise = resolvePackageSource('@ca-fixture/absent', baseDir, 'Label', stubLookup({}));
+      const promise = resolvePackageSource('@ca-fixture/absent', baseDir, 'Label', makeStubGlobalPackages({}));
 
       await expect(promise).rejects.toThrow(
-        /^Label is not installed\. Searched: .*node_modules[/\\]@ca-fixture[/\\]absent, .*, stub global packages\.$/s,
+        new RegExp(
+          `^Label is not installed\\. Searched: .*node_modules.@ca-fixture.absent, .*, ${STUB_GLOBAL_LOCATION}\\.$`,
+          's',
+        ),
       );
     });
 
@@ -189,7 +202,7 @@ describe(resolvePackageSource, () => {
         '@ca-fixture/gone',
         baseDir,
         'Label',
-        stubLookup({ '@ca-fixture/gone': missingDir }),
+        makeStubGlobalPackages({ '@ca-fixture/gone': missingDir }),
       );
 
       await expect(promise).rejects.toThrow(`, ${missingDir}.`);
@@ -295,14 +308,6 @@ async function makeBaseDir(label: string): Promise<string> {
   const dir = path.join(tmpdir(), `agents-test-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   await mkdir(dir, { recursive: true });
   return dir;
-}
-
-/** Returns a global-package lookup that reports `dirs` and describes every miss as "stub global packages". */
-function stubLookup(dirs: Record<string, string>): GlobalPackageLookup {
-  return (name) => {
-    const dir = dirs[name];
-    return Promise.resolve(dir === undefined ? { searched: 'stub global packages' } : { dir });
-  };
 }
 
 /** Writes the consuming project's own `package.json` at `baseDir`. */

@@ -18,6 +18,7 @@ import {
 } from '../lib/dependency-resolver.ts';
 import { emitReport, readOutputStyle } from '../lib/emit-report.ts';
 import { listVisibleMarkdownFiles } from '../lib/fs-helpers.ts';
+import { createPnpmGlobalPackageLookup, type GlobalPackageLookup } from '../lib/global-packages.ts';
 import { UsageError } from '../lib/usage-error.ts';
 import { renderCollectionDetail } from './render-collection-detail.ts';
 
@@ -98,12 +99,14 @@ export async function libraryShowCollectionCommand(
   options: { global: boolean; json?: boolean },
   cwd: string = process.cwd(),
   homeDir: string = homedir(),
+  globalPackages: GlobalPackageLookup = createPnpmGlobalPackageLookup(),
 ): Promise<void> {
   const baseDir = options.global ? homeDir : cwd;
   const domain = options.global ? 'home' : 'project';
   const { missingSources, roots, sources } = await resolveDeclaredSources({
     baseDir,
     declaration: await resolveDeclaration({ cwd: baseDir, domain }),
+    globalPackages: options.global ? globalPackages : undefined,
   });
   emitReport(missingSources.map(describeMissingSource));
 
