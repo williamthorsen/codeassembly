@@ -52,7 +52,7 @@
     "@williamthorsen/nmr-core": "0.16.6",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.packaging": "catalog:",
-    "@williamthorsen/toolbelt.strings": "11.0.0",
+    "@williamthorsen/toolbelt.strings": "11.0.1",
     "@williamthorsen/toolbelt.terminal": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
