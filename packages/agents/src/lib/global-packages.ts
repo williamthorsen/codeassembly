@@ -58,7 +58,7 @@ const execFileAsync = promisify(execFile);
 /** How the error that names every searched location refers to pnpm's global installation. */
 const PNPM_GLOBAL_LOCATION = "pnpm's global packages";
 
-/** How long `pnpm list --global` may take; it reads every global install directory, so it gets twice git's budget. */
+/** How long `pnpm list --global` may take; it reads every global install directory. */
 const PNPM_LIST_TIMEOUT_MS = 10_000;
 
 /** The part of `pnpm list --json` that the lookup reads; every other field passes through. */
