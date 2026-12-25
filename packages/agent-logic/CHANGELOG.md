@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.3 — 2026-12-25
+
+### ⚙️ Tooling
+
+- Replaces `import.meta.main`, which Node provides only from 24.2, in the agent-logic corpus, schema, and instructions scripts and in the kb `truncate-millisecond-captured-at.ts` script with a check that compares `import.meta.filename` with the real path of `process.argv[1]`, which makes the scripts run on Node 24.0 and 24.1 instead of exiting without doing anything. (#2448)
+
+### 📦 Dependencies
+
+- Upgrades `@williamthorsen/eslint-config-typescript` from 23.3.1 to 24.1.0, `@williamthorsen/strict-lint` from 16.1.0 to 17.0.0, and `eslint-plugin-jest-dom` from 5.12.4 to 5.12.5. (#2448)
+- Upgrades `@williamthorsen/toolbelt.acp` from 0.4.1 to 0.5.0, widens its peer range from `>=0.3.0 <0.5.0` to `>=0.3.0 <1.0.0`, and makes `inputTokens` and `outputTokens` optional in the `usage` of the `result` event from `convertWithAgent`, which includes each count only when the agent reports it as a number. (#2451)
+
 ## 0.30.2 — 2026-12-23
 
 ### ♻️ Refactoring

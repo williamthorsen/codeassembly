@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.28.0",
+    "date": "2026-12-25",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Treats each required `{skill:<slug>}` or `{subagent:<slug>}` token in a support-entry section that a rulebook, skill, or subagent links by fragment as a dependency of the linking artifact, so that the CLI deploys the token's target with it, including the targets of tokens in subsections of a linked heading. (#2449)",
+            "hash": "ec685a2fa20121141ea51c994471de1527d192f4",
+            "entry": 1
+          },
+          {
+            "description": "Stops `codeassembly validate` from asking a skill or subagent to declare under `dependencies:` the target of a token in a support-entry section that it links, while still reporting a support-entry token, required or optional, whose target the content root does not contain. (#2449)",
+            "hash": "ec685a2fa20121141ea51c994471de1527d192f4",
+            "entry": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.27.0",
     "date": "2026-12-24",
     "sections": [
