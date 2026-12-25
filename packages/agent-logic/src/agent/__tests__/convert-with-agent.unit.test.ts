@@ -31,6 +31,19 @@ describe('convertWithAgent', () => {
     });
   });
 
+  it.each([
+    ['omits', { totalTokens: 15 }],
+    ['reports as null', { inputTokens: null, outputTokens: null, totalTokens: 15 }],
+  ])('reports only the total when the agent %s the input and output counts', async (_case, usage) => {
+    const { events } = await runConversion(async ({ callTool }) => {
+      await callTool('submit_draft', { draft: JSON.stringify(GREETER_DRAFT) });
+      return { usage };
+    });
+
+    const last = events.at(-1);
+    expect(last?.type === 'result' ? last.usage : undefined).toStrictEqual({ totalTokens: 15 });
+  });
+
   it('ends with an out-of-scope verdict', async () => {
     const { events } = await runConversion(async ({ callTool }) => {
       await callTool('submit_draft', { draft: JSON.stringify({ outOfScope: { reason: 'No steps.' } }) });

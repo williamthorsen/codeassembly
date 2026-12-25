@@ -388,8 +388,8 @@ importers:
         specifier: 'catalog:'
         version: 2.9.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
       '@williamthorsen/toolbelt.acp':
-        specifier: 0.4.1
-        version: 0.4.1(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
+        specifier: 0.5.0
+        version: 0.5.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
       '@williamthorsen/toolbelt.llm':
         specifier: 0.6.2
         version: 0.6.2(zod@4.6.7)
@@ -564,8 +564,8 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@agentclientprotocol/sdk@2.15.0':
-    resolution: {integrity: sha512-mB6TH8bRutv8sIO6/nfUzPbTGU+8wYgrK/YCl77CZppBw+LJngYIWVqho5W5ZdkUc7gApjw973HrRIAwfu6Cbg==}
+  '@agentclientprotocol/sdk@2.16.0':
+    resolution: {integrity: sha512-5OZ8Q5YBQDMjaPyn1K6L1VjnJpPMG8x3szl1a66mKMY3a70mKdyOGoyrwZO3pguxkuM6rvIhRuX+Qr91/lF+gA==}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
       zod: ^3.25.76 || ^4.0.0
@@ -1592,8 +1592,8 @@ packages:
     peerDependencies:
       eslint: '>=10'
 
-  '@williamthorsen/toolbelt.acp@0.4.1':
-    resolution: {integrity: sha512-JMW62wuomw7Z8aNNbnmaITYszHvM+uYwAsUcrTaNgDFIe01CV7A1mOgigXocCsq0p/WeX9BHhVdjBJ8QjN5qcg==}
+  '@williamthorsen/toolbelt.acp@0.5.0':
+    resolution: {integrity: sha512-x+KHH3Mr5WZoinDznZdJ5tiAMB2CAzxkZIP1I7sdUy6zqmi+WeSxxRcXWtJXP/8pvgXJs3KHigUy9xtyTB67hA==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
@@ -3657,7 +3657,7 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@agentclientprotocol/sdk@2.15.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)':
+  '@agentclientprotocol/sdk@2.16.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
     optionalDependencies:
@@ -4541,12 +4541,13 @@ snapshots:
       '@williamthorsen/toolbelt.strings': 11.0.0
       eslint: 10.17.0(jiti@2.7.0)
 
-  '@williamthorsen/toolbelt.acp@0.4.1(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)':
+  '@williamthorsen/toolbelt.acp@0.5.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)':
     dependencies:
-      '@agentclientprotocol/sdk': 2.15.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
+      '@agentclientprotocol/sdk': 2.16.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
       '@modelcontextprotocol/server': 2.6.0
-      '@williamthorsen/toolbelt.errors': 0.12.0
-      '@williamthorsen/toolbelt.guards': 4.2.7
+      '@williamthorsen/toolbelt.errors': 0.12.1
+      '@williamthorsen/toolbelt.guards': 4.2.8
+      '@williamthorsen/toolbelt.objects': 5.0.1
     transitivePeerDependencies:
       - zod
 

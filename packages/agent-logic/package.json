@@ -101,7 +101,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "@williamthorsen/nmr": "catalog:",
-    "@williamthorsen/toolbelt.acp": "0.4.1",
+    "@williamthorsen/toolbelt.acp": "0.5.0",
     "@williamthorsen/toolbelt.llm": "0.6.2",
     "@williamthorsen/tour-react": "0.3.0",
     "eslint": "catalog:",
@@ -118,7 +118,7 @@
   },
   "peerDependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "@williamthorsen/toolbelt.acp": ">=0.3.0 <0.5.0",
+    "@williamthorsen/toolbelt.acp": ">=0.3.0 <1.0.0",
     "@williamthorsen/toolbelt.llm": ">=0.1.0 <1.0.0",
     "react": "^19.0.0",
     "vite": "^8.0.0"

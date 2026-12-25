@@ -1,13 +1,19 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
-import type { RunEvent, runPrompt, RunPromptOptions, StopReason } from '@williamthorsen/toolbelt.acp/proposed';
+import type {
+  CumulativeUsage,
+  RunEvent,
+  runPrompt,
+  RunPromptOptions,
+  StopReason,
+} from '@williamthorsen/toolbelt.acp/proposed';
 
 /** What a scripted agent does with the run's tools; returns what the turn ends with. */
 export type AgentScript = (agent: {
   callTool: (name: string, args: Record<string, unknown>) => Promise<string>;
   say: (text: string) => void;
   options: RunPromptOptions;
-}) => Promise<{ stopReason?: StopReason } | undefined>;
+}) => Promise<{ stopReason?: StopReason; usage?: CumulativeUsage } | undefined>;
 
 /**
  * Returns a `runPrompt` stand-in that plays `script` against the run's tool server over an in-memory MCP connection,
@@ -42,7 +48,7 @@ export function createFakeRunPrompt(script: AgentScript): { runPrompt: typeof ru
       yield {
         type: 'stopped',
         stopReason: ending?.stopReason ?? 'end_turn',
-        usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+        usage: ending?.usage ?? { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
       };
     } finally {
       await client.close();
