@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
+import { describeError } from '@williamthorsen/toolbelt.errors';
 import { z } from 'zod';
 
 /** The result of asking a package manager's global installation for one package. */
@@ -93,7 +94,7 @@ function describePnpmFailure(error: unknown): string {
   if (error instanceof Error && 'code' in error && typeof error.code === 'number') {
     return `pnpm exited with status ${error.code}`;
   }
-  return error instanceof Error ? error.message : String(error);
+  return describeError(error);
 }
 
 // endregion | Helpers
