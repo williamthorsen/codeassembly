@@ -8,6 +8,7 @@ import { describeMissingSource, NoContentSourceError, resolveDeclaredSources } f
 import { emitReport, printLine } from '../lib/emit-report.ts';
 import { describePruneResult, pruneOrphanedEntries } from '../lib/entry-remover.ts';
 import { type AgentsGit, realGit } from '../lib/git.ts';
+import { createPnpmGlobalPackageLookup, type GlobalPackageLookup } from '../lib/global-packages.ts';
 import { HARNESSES, resolveHarnessPaths } from '../lib/harness.ts';
 import { recordFailedHomeAttempt, recordHomeProvenance } from '../lib/home-provenance.ts';
 import { assertDesignatedWriter } from '../lib/home-writer-guard.ts';
@@ -27,9 +28,9 @@ import { installScripts } from './install-scripts.ts';
  */
 export async function installCommand(
   options: InstallOptions,
-  // eslint-disable-next-line unicorn/prefer-options-parameter -- `git` is an injected dependency, not options.
   baseDir?: string,
   git: AgentsGit = realGit,
+  globalPackages: GlobalPackageLookup = createPnpmGlobalPackageLookup(),
 ): Promise<void> {
   // Runs first, and before the dry-run gate: A preview must refuse wherever the real run would. The attempt is
   // recorded only past this point, so an installation refused by the guard leaves the home domain's record untouched.
@@ -41,7 +42,7 @@ export async function installCommand(
   });
 
   try {
-    await deployHomeDomain(options, baseDir, git);
+    await deployHomeDomain(options, baseDir, git, globalPackages);
   } catch (error: unknown) {
     // A declaration without a usable source is refused before anything about the run is known, so it is not an attempt.
     if (!options.dryRun && !(error instanceof NoContentSourceError)) {
@@ -52,7 +53,12 @@ export async function installCommand(
 }
 
 /** Deploys the home domain, past the designated-writer guard that `installCommand` applies. */
-async function deployHomeDomain(options: InstallOptions, baseDir: string | undefined, git: AgentsGit): Promise<void> {
+async function deployHomeDomain(
+  options: InstallOptions,
+  baseDir: string | undefined,
+  git: AgentsGit,
+  globalPackages: GlobalPackageLookup,
+): Promise<void> {
   const homeDir = baseDir ?? homedir();
   // Resolve the home declaration's sources, which refuses a missing or unusable source, or a content root whose
   // declared format this tool cannot honor, before anything is written, dry-run included. `roots` is the search order
@@ -60,6 +66,7 @@ async function deployHomeDomain(options: InstallOptions, baseDir: string | undef
   const { missingSources, roots } = await resolveDeclaredSources({
     baseDir: homeDir,
     declaration: await resolveDeclaration({ cwd: homeDir, domain: 'home' }),
+    globalPackages,
   });
   emitReport(missingSources.map(describeMissingSource));
 

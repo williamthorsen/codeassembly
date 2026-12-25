@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { findUndeclaredGuidancePackages, resolvePackageSource, resolvePackageSources } from '../package-sources.ts';
+import { makeStubGlobalPackages, STUB_GLOBAL_LOCATION } from '../test-utils/make-stub-global-packages.ts';
 
 describe(resolvePackageSources, () => {
   let baseDir: string;
@@ -150,6 +151,62 @@ describe(resolvePackageSource, () => {
     await expect(resolvePackageSource('./lib', baseDir, label)).rejects.toThrow(
       `${label} is a filesystem path, not a package name.`,
     );
+  });
+
+  describe('with a global-package lookup', () => {
+    it('resolves a package that the node_modules chain lacks from the directory that the lookup reports', async () => {
+      const globalDir = await installPackage(path.join(baseDir, 'global'), '@ca-fixture/cli', {
+        codeassembly: { content: 'agents' },
+      });
+
+      expect(
+        await resolvePackageSource(
+          '@ca-fixture/cli',
+          baseDir,
+          'Label',
+          makeStubGlobalPackages({ '@ca-fixture/cli': globalDir }),
+        ),
+      ).toBe(path.join(globalDir, 'agents'));
+    });
+
+    it('prefers the node_modules chain to the global installation', async () => {
+      const chainDir = await installPackage(baseDir, '@ca-fixture/cli', { codeassembly: { content: 'agents' } });
+      const globalDir = await installPackage(path.join(baseDir, 'global'), '@ca-fixture/cli', {
+        codeassembly: { content: 'agents' },
+      });
+
+      expect(
+        await resolvePackageSource(
+          '@ca-fixture/cli',
+          baseDir,
+          'Label',
+          makeStubGlobalPackages({ '@ca-fixture/cli': globalDir }),
+        ),
+      ).toBe(path.join(chainDir, 'agents'));
+    });
+
+    it('names every chain candidate and the global location when neither contains the package', async () => {
+      const promise = resolvePackageSource('@ca-fixture/absent', baseDir, 'Label', makeStubGlobalPackages({}));
+
+      await expect(promise).rejects.toThrow(
+        new RegExp(
+          `^Label is not installed\\. Searched: .*node_modules.@ca-fixture.absent, .*, ${STUB_GLOBAL_LOCATION}\\.$`,
+          's',
+        ),
+      );
+    });
+
+    it('counts a reported directory without a package.json as searched', async () => {
+      const missingDir = path.join(baseDir, 'global', 'node_modules', '@ca-fixture', 'gone');
+      const promise = resolvePackageSource(
+        '@ca-fixture/gone',
+        baseDir,
+        'Label',
+        makeStubGlobalPackages({ '@ca-fixture/gone': missingDir }),
+      );
+
+      await expect(promise).rejects.toThrow(`, ${missingDir}.`);
+    });
   });
 });
 
