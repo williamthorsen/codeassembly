@@ -48,8 +48,8 @@ export type ConversionEvent =
   | {
       readonly type: 'result';
       readonly result: ConvertResult;
-      /** Token counts, when the agent reports them. */
-      readonly usage?: { readonly inputTokens: number; readonly outputTokens: number; readonly totalTokens: number };
+      /** Token counts, when the agent reports them; each of the input and output counts only when it is reported. */
+      readonly usage?: { readonly inputTokens?: number; readonly outputTokens?: number; readonly totalTokens: number };
       /** The session's cost, when the agent reports one. */
       readonly cost?: { readonly amount: number; readonly currency: string };
     };
@@ -128,13 +128,7 @@ export function createConvertWithAgent(
       yield {
         type: 'result',
         result,
-        ...(stopped?.usage !== undefined && {
-          usage: {
-            inputTokens: stopped.usage.inputTokens,
-            outputTokens: stopped.usage.outputTokens,
-            totalTokens: stopped.usage.totalTokens,
-          },
-        }),
+        ...(stopped?.usage !== undefined && { usage: toTokenUsage(stopped.usage) }),
         ...(stopped?.cost !== undefined && { cost: { amount: stopped.cost.amount, currency: stopped.cost.currency } }),
       };
     } finally {
@@ -186,4 +180,19 @@ function describeRunError(error: unknown): unknown {
     },
   );
 }
+/** Returns the run's token counts, leaving out an input or output count that the agent did not report. */
+function toTokenUsage({
+  inputTokens,
+  outputTokens,
+  totalTokens,
+}: NonNullable<Extract<RunEvent, { type: 'stopped' }>['usage']>): NonNullable<
+  Extract<ConversionEvent, { type: 'result' }>['usage']
+> {
+  return {
+    ...(typeof inputTokens === 'number' && { inputTokens }),
+    ...(typeof outputTokens === 'number' && { outputTokens }),
+    totalTokens,
+  };
+}
+
 // endregion | Helpers
