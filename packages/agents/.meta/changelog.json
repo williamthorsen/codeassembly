@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.29.0",
+    "date": "2026-12-25",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Resolves a package declared in the home declaration from pnpm's global installation when the `node_modules` chain does not contain it, reading its path from `pnpm list --global` at each run, and adds that location to the list of searched locations in the \"not installed\" error. (#2453)",
+            "hash": "357a74a3ac44f8370cec732bd9f8fe2ae8a4320f",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.28.0",
     "date": "2026-12-25",
     "sections": [

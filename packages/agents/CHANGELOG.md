@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.29.0 — 2026-12-25
+
+### 🎉 Features
+
+- Resolves a package declared in the home declaration from pnpm's global installation when the `node_modules` chain does not contain it, reading its path from `pnpm list --global` at each run, and adds that location to the list of searched locations in the "not installed" error. (#2453)
+
 ## 0.28.0 — 2026-12-25
 
 ### 🎉 Features
