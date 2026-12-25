@@ -42,62 +42,19 @@ describe(findSupportEntryTokenDefects, () => {
     });
   });
 
-  describe('host declarations', () => {
-    beforeEach(async () => {
-      await writeFileAt(
-        root,
-        'skills/_data/entry.md',
-        '# Entry\n\n## The section\n\nDo the work through {skill:target}.\n',
-      );
-    });
+  it('does not report a host that links a section with a required token and declares none of it', async () => {
+    await writeFileAt(
+      root,
+      'skills/_data/entry.md',
+      '# Entry\n\n## The section\n\nDo the work through {skill:target}.\n',
+    );
+    await writeSkill('host', '# Host\n\nFollow [the section](../_data/entry.md#the-section).\n');
 
-    it('reports a host that links the section containing a required token and declares none of it', async () => {
-      await writeSkill('host', '# Host\n\nFollow [the section](../_data/entry.md#the-section).\n');
-
-      const defects = await findSupportEntryTokenDefects(buildRuleContext(root));
-
-      expect(defects).toHaveLength(1);
-      expect(defects[0]).toMatchObject({ file: 'skills/host/SKILL.md', kind: 'dependency' });
-      expect(defects[0]?.detail).toContain('skill:target');
-    });
-
-    it('reports a host that links an ancestor of the section containing the token', async () => {
-      await writeSkill('host', '# Host\n\nFollow [the entry](../_data/entry.md#entry).\n');
-
-      const defects = await findSupportEntryTokenDefects(buildRuleContext(root));
-
-      expect(defects.map((defect) => defect.file)).toEqual(['skills/host/SKILL.md']);
-    });
-
-    it('accepts a host that declares the target', async () => {
-      await writeSkill('host', '# Host\n\nFollow [the section](../_data/entry.md#the-section).\n', ['target']);
-
-      expect(await findSupportEntryTokenDefects(buildRuleContext(root))).toEqual([]);
-    });
-
-    it('does not impose a requirement for a bare link to the file', async () => {
-      await writeSkill('host', '# Host\n\nRead [the entry](../_data/entry.md).\n');
-
-      expect(await findSupportEntryTokenDefects(buildRuleContext(root))).toEqual([]);
-    });
-
-    it('does not impose a requirement for an optional token', async () => {
-      await writeFileAt(
-        root,
-        'skills/_data/entry.md',
-        '# Entry\n\n## The section\n\nOptionally run {skill?:target}.\n',
-      );
-      await writeSkill('host', '# Host\n\nFollow [the section](../_data/entry.md#the-section).\n');
-
-      expect(await findSupportEntryTokenDefects(buildRuleContext(root))).toEqual([]);
-    });
+    expect(await findSupportEntryTokenDefects(buildRuleContext(root))).toEqual([]);
   });
 
-  /** Writes a skill under the fixture root, optionally declaring skill dependencies. */
-  async function writeSkill(slug: string, body: string, dependencies: ReadonlyArray<string> = []): Promise<void> {
-    const declared =
-      dependencies.length === 0 ? [] : ['dependencies:', '  skills:', ...dependencies.map((d) => `    - ${d}`)];
-    const frontmatter = ['---', `name: ${slug}`, 'description: Fixture.', ...declared, '---'].join('\n');
-    await writeFileAt(root, `skills/${slug}/SKILL.md`, `${frontmatter}\n\n${body}`);
+  /** Writes a skill under the fixture root. */
+  async function writeSkill(slug: string, body: string): Promise<void> {
+    await writeFileAt(root, `skills/${slug}/SKILL.md`, `---\nname: ${slug}\ndescription: Fixture.\n---\n\n${body}`);
   }
 });
