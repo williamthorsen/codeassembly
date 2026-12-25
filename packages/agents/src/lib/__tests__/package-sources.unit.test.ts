@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import type { GlobalPackageLookup } from '../global-packages.ts';
 import { findUndeclaredGuidancePackages, resolvePackageSource, resolvePackageSources } from '../package-sources.ts';
 
 describe(resolvePackageSources, () => {
@@ -151,6 +152,49 @@ describe(resolvePackageSource, () => {
       `${label} is a filesystem path, not a package name.`,
     );
   });
+
+  describe('with a global-package lookup', () => {
+    it('resolves a package that the node_modules chain lacks from the directory that the lookup reports', async () => {
+      const globalDir = await installPackage(path.join(baseDir, 'global'), '@ca-fixture/cli', {
+        codeassembly: { content: 'agents' },
+      });
+
+      expect(
+        await resolvePackageSource('@ca-fixture/cli', baseDir, 'Label', stubLookup({ '@ca-fixture/cli': globalDir })),
+      ).toBe(path.join(globalDir, 'agents'));
+    });
+
+    it('prefers the node_modules chain to the global installation', async () => {
+      const chainDir = await installPackage(baseDir, '@ca-fixture/cli', { codeassembly: { content: 'agents' } });
+      const globalDir = await installPackage(path.join(baseDir, 'global'), '@ca-fixture/cli', {
+        codeassembly: { content: 'agents' },
+      });
+
+      expect(
+        await resolvePackageSource('@ca-fixture/cli', baseDir, 'Label', stubLookup({ '@ca-fixture/cli': globalDir })),
+      ).toBe(path.join(chainDir, 'agents'));
+    });
+
+    it('names every chain candidate and the global location when neither contains the package', async () => {
+      const promise = resolvePackageSource('@ca-fixture/absent', baseDir, 'Label', stubLookup({}));
+
+      await expect(promise).rejects.toThrow(
+        /^Label is not installed\. Searched: .*node_modules[/\\]@ca-fixture[/\\]absent, .*, stub global packages\.$/s,
+      );
+    });
+
+    it('counts a reported directory without a package.json as searched', async () => {
+      const missingDir = path.join(baseDir, 'global', 'node_modules', '@ca-fixture', 'gone');
+      const promise = resolvePackageSource(
+        '@ca-fixture/gone',
+        baseDir,
+        'Label',
+        stubLookup({ '@ca-fixture/gone': missingDir }),
+      );
+
+      await expect(promise).rejects.toThrow(`, ${missingDir}.`);
+    });
+  });
 });
 
 describe(findUndeclaredGuidancePackages, () => {
@@ -251,6 +295,14 @@ async function makeBaseDir(label: string): Promise<string> {
   const dir = path.join(tmpdir(), `agents-test-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   await mkdir(dir, { recursive: true });
   return dir;
+}
+
+/** Returns a global-package lookup that reports `dirs` and describes every miss as "stub global packages". */
+function stubLookup(dirs: Record<string, string>): GlobalPackageLookup {
+  return (name) => {
+    const dir = dirs[name];
+    return Promise.resolve(dir === undefined ? { searched: 'stub global packages' } : { dir });
+  };
 }
 
 /** Writes the consuming project's own `package.json` at `baseDir`. */

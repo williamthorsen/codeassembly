@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type { ResolvedDeclaration, ResolvedSource } from './codeassembly-manifest.ts';
 import { assertSupportedContentFormats, type ContentRootRef } from './content-root-manifest.ts';
+import type { GlobalPackageLookup } from './global-packages.ts';
 import { resolvePackageSource, resolvePackageSources } from './package-sources.ts';
 import type { ReportLine } from './report-line.ts';
 import { describeSourceNameProblem, findSourceProblem } from './source-validation.ts';
@@ -73,8 +74,10 @@ export function describeMissingSource(source: DeclaredSource): ReportLine {
 export async function resolveDeclaredSources(options: {
   baseDir: string;
   declaration: Pick<ResolvedDeclaration, 'packages' | 'sources'> | undefined;
+  /** Where a package that the `node_modules` chain lacks is looked up; the home domain alone passes one. */
+  globalPackages?: GlobalPackageLookup | undefined;
 }): Promise<DeclaredSources> {
-  const { baseDir, declaration } = options;
+  const { baseDir, declaration, globalPackages } = options;
   if (declaration === undefined) {
     throw new NoContentSourceError(describeNoSource(baseDir, []));
   }
@@ -83,9 +86,9 @@ export async function resolveDeclaredSources(options: {
   // content dir under every `sources:` entry, so a source named by hand outranks a dependency's catalog.
   const handDeclared: Array<DeclaredSource> = [];
   for (const source of declaration.sources) {
-    handDeclared.push(await resolveSourceEntry(source, baseDir));
+    handDeclared.push(await resolveSourceEntry(source, baseDir, globalPackages));
   }
-  const packageSources = await resolvePackageSources(declaration.packages, baseDir);
+  const packageSources = await resolvePackageSources(declaration.packages, baseDir, globalPackages);
   const sources: ReadonlyArray<DeclaredSource> = [
     ...handDeclared,
     ...packageSources.map((source): DeclaredSource => ({ ...source, declaredAs: 'package' })),
@@ -180,16 +183,20 @@ function assertUsableSourceNames(sources: ReadonlyArray<{ name: string; dir: str
 
 /**
  * Resolves one `sources:` entry to a directory: a path entry as declared, and a package entry through the module
- * resolver from `baseDir`.
+ * resolver from `baseDir`, then through `globalPackages` when one is given.
  */
-async function resolveSourceEntry(source: ResolvedSource, baseDir: string): Promise<DeclaredSource> {
+async function resolveSourceEntry(
+  source: ResolvedSource,
+  baseDir: string,
+  globalPackages: GlobalPackageLookup | undefined,
+): Promise<DeclaredSource> {
   if ('dir' in source) {
     return { name: source.name, dir: source.dir, declaredAs: 'path' };
   }
   const label = `Declared source "${source.name}" (package "${source.package}")`;
   return {
     name: source.name,
-    dir: await resolvePackageSource(source.package, baseDir, label),
+    dir: await resolvePackageSource(source.package, baseDir, label, globalPackages),
     declaredAs: 'source-package',
   };
 }

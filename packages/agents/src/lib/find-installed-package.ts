@@ -23,9 +23,9 @@ export interface InstalledPackage {
  */
 export async function findInstalledPackage(name: string, baseDir: string): Promise<InstalledPackage | undefined> {
   for (const directory of listCandidateDirs(name, baseDir)) {
-    const raw = await readFileIfPresent(path.join(directory, 'package.json'));
-    if (raw !== undefined) {
-      return { directory, manifest: parsePackageManifest(name, raw) };
+    const installed = await readInstalledPackageAt(name, directory);
+    if (installed !== undefined) {
+      return installed;
     }
   }
   return;
@@ -38,6 +38,12 @@ export function listCandidateDirs(name: string, baseDir: string): ReadonlyArray<
   // `resolve.paths` returns null for a core module, which a garbage declaration can produce; an empty candidate list
   // reports it as not installed.
   return (requireFromBase.resolve.paths(name) ?? []).map((nodeModules) => path.join(nodeModules, name));
+}
+
+/** Reads the package `name` installed at `directory`, or `undefined` when the directory lacks a `package.json`. */
+export async function readInstalledPackageAt(name: string, directory: string): Promise<InstalledPackage | undefined> {
+  const raw = await readFileIfPresent(path.join(directory, 'package.json'));
+  return raw === undefined ? undefined : { directory, manifest: parsePackageManifest(name, raw) };
 }
 
 // region | Helpers

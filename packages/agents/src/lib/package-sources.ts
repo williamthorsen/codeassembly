@@ -3,7 +3,13 @@ import path from 'node:path';
 
 import { z } from 'zod';
 
-import { findInstalledPackage, listCandidateDirs } from './find-installed-package.ts';
+import {
+  findInstalledPackage,
+  type InstalledPackage,
+  listCandidateDirs,
+  readInstalledPackageAt,
+} from './find-installed-package.ts';
+import type { GlobalPackageLookup } from './global-packages.ts';
 import { isMissingFile } from './type-guards.ts';
 
 /**
@@ -108,15 +114,26 @@ export async function locateInstalledPackage(
 /**
  * Resolves one installed package to the content directory that it publishes. Resolution walks the `node_modules` chain
  * that Node itself would search from `baseDir`, so it holds under pnpm's symlinked layout and under `workspace:*`
- * links. Throws, opening each message with `label` so that the reader can tell which declaration to edit, when
- * `packageName` is a filesystem path rather than a package name, when the package is not installed, or when it does
- * not declare a content directory; whether that directory exists is left to the caller's source validation.
+ * links. When the chain does not contain the package and `globalPackages` is given, it is looked up in the developer's
+ * global installation. Throws, opening each message with `label` so that the reader can tell which declaration to
+ * edit, when `packageName` is a filesystem path rather than a package name, when the package is not installed, or
+ * when it does not declare a content directory; whether that directory exists is left to the caller's source
+ * validation.
  */
-export async function resolvePackageSource(packageName: string, baseDir: string, label: string): Promise<string> {
+export async function resolvePackageSource(
+  packageName: string,
+  baseDir: string,
+  label: string,
+  globalPackages?: GlobalPackageLookup,
+): Promise<string> {
   assertPackageName(packageName, label);
-  const installed = await findInstalledPackage(packageName, baseDir);
+  const searched: Array<string> = [];
+  const installed =
+    (await findInstalledPackage(packageName, baseDir)) ??
+    (await findGlobalPackage(packageName, globalPackages, searched));
   if (installed === undefined) {
-    throw new Error(`${label} is not installed. Searched: ${listCandidateDirs(packageName, baseDir).join(', ')}.`);
+    const locations = [...listCandidateDirs(packageName, baseDir), ...searched];
+    throw new Error(`${label} is not installed. Searched: ${locations.join(', ')}.`);
   }
   return path.join(installed.directory, readContentPath(packageName, installed.manifest));
 }
@@ -129,10 +146,14 @@ export async function resolvePackageSource(packageName: string, baseDir: string,
 export async function resolvePackageSources(
   names: ReadonlyArray<string>,
   baseDir: string,
+  globalPackages?: GlobalPackageLookup,
 ): Promise<ReadonlyArray<PackageSource>> {
   const resolved: Array<PackageSource> = [];
   for (const name of names) {
-    resolved.push({ name, dir: await resolvePackageSource(name, baseDir, `Declared package "${name}"`) });
+    resolved.push({
+      name,
+      dir: await resolvePackageSource(name, baseDir, `Declared package "${name}"`, globalPackages),
+    });
   }
   return resolved;
 }
@@ -149,6 +170,30 @@ function assertPackageName(name: string, label: string): void {
       `${label} is a filesystem path, not a package name. Point at a directory with a \`sources\` entry's \`path\` instead.`,
     );
   }
+}
+
+/**
+ * Looks `name` up through `globalPackages`, appending each location searched without success to `searched`. A
+ * directory that the lookup reports but that lacks a `package.json` counts as searched.
+ */
+async function findGlobalPackage(
+  name: string,
+  globalPackages: GlobalPackageLookup | undefined,
+  searched: Array<string>,
+): Promise<InstalledPackage | undefined> {
+  if (globalPackages === undefined) {
+    return undefined;
+  }
+  const result = await globalPackages(name);
+  if ('searched' in result) {
+    searched.push(result.searched);
+    return undefined;
+  }
+  const installed = await readInstalledPackageAt(name, result.dir);
+  if (installed === undefined) {
+    searched.push(result.dir);
+  }
+  return installed;
 }
 
 /** Parses JSON, resolving to `undefined` rather than throwing, for the advisory scan that must not fail a run. */

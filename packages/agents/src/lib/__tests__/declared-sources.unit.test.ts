@@ -219,6 +219,33 @@ describe(resolveDeclaredSources, () => {
     ).rejects.toThrow(/Invalid declared source/);
   });
 
+  it('resolves both package forms through a global-package lookup when the node_modules chain lacks them', async () => {
+    const globalRoot = path.join(root, 'global');
+    const cliContent = await installPackage(globalRoot, 'ca-fixture-global-cli');
+    const libContent = await installPackage(globalRoot, 'ca-fixture-global-lib');
+    const dirs = new Map([
+      ['ca-fixture-global-cli', path.dirname(cliContent)],
+      ['ca-fixture-global-lib', path.dirname(libContent)],
+    ]);
+
+    const { sources } = await resolveDeclaredSources({
+      baseDir: root,
+      declaration: {
+        packages: ['ca-fixture-global-cli'],
+        sources: [{ name: 'lib', package: 'ca-fixture-global-lib' }],
+      },
+      globalPackages: (name) => {
+        const dir = dirs.get(name);
+        return Promise.resolve(dir === undefined ? { searched: 'stub' } : { dir });
+      },
+    });
+
+    expect(sources).toEqual([
+      { name: 'lib', dir: libContent, declaredAs: 'source-package' },
+      { name: 'ca-fixture-global-cli', dir: cliContent, declaredAs: 'package' },
+    ]);
+  });
+
   describe('without a usable source', () => {
     it('throws NoContentSourceError when the declaration is absent', async () => {
       const promise = resolveDeclaredSources({ baseDir: root, declaration: undefined });
