@@ -61,10 +61,10 @@ export async function reconcileSourceSupport(
 }
 
 /**
- * Renders, for each of `harnessIds`, the harness guidance that `install` writes to the harness home, so that the support
- * files that it cites are delivered by the home-domain run. Only the highest-precedence root that provides a harness's
- * template contributes, because `install` writes that root's template alone. A template that fails to render is a
- * defect, as it is for `install`.
+ * Renders, for each of `harnessIds`, the harness guidance that `install` writes to the harness home, so that the
+ * support files that it cites are delivered by the home-domain run. Only the highest-precedence root that provides a
+ * harness's template contributes, because `install` writes that root's template alone. A template that fails to render
+ * is a defect, as it is for `install`.
  */
 export async function renderHarnessGuidanceTexts(
   harnessIds: ReadonlyArray<HarnessId>,

@@ -6,6 +6,26 @@ import type { RenderedSkillEntry } from './skill-transform.ts';
 import { isEnoent } from './type-guards.ts';
 
 /**
+ * Lists the files under `destDir` that `writeRenderedTree` would prune for `entries`, as paths relative to `destDir`,
+ * so that a preview names exactly the removals of the write. A missing `destDir` lists nothing.
+ */
+export async function listOrphanedFiles(
+  destDir: string,
+  entries: ReadonlyArray<RenderedSkillEntry>,
+): Promise<ReadonlyArray<string>> {
+  const orphaned: Array<string> = [];
+  try {
+    await collectOrphans(destDir, '', new Set(entries.map((entry) => entry.relPath)), orphaned);
+  } catch (error: unknown) {
+    if (isEnoent(error)) {
+      return [];
+    }
+    throw error;
+  }
+  return orphaned;
+}
+
+/**
  * Materializes a rendered entry tree into `destDir`: Markdown entries are written from their transformed text, assets
  * are copied verbatim from source.
  *
@@ -27,29 +47,9 @@ export async function writeRenderedTree(destDir: string, entries: ReadonlyArray<
   }
 }
 
-/**
- * Lists the files under `destDir` that `writeRenderedTree` would prune for `entries`, as paths relative to `destDir`,
- * so that a preview names exactly the removals of the write. A missing `destDir` lists nothing.
- */
-export async function listOrphanedFiles(
-  destDir: string,
-  entries: ReadonlyArray<RenderedSkillEntry>,
-): Promise<ReadonlyArray<string>> {
-  const orphaned: Array<string> = [];
-  try {
-    await collectOrphans(destDir, '', new Set(entries.map((entry) => entry.relPath)), orphaned);
-  } catch (error: unknown) {
-    if (isEnoent(error)) {
-      return [];
-    }
-    throw error;
-  }
-  return orphaned;
-}
-
 // region | Helpers
 
-/** Accumulates into `orphaned` every file under `relDir` absent from `expectedFiles`, as `pruneOrphans` removes them. */
+/** Accumulates into `orphaned` every file under `relDir` that `expectedFiles` lacks, as `pruneOrphans` removes them. */
 async function collectOrphans(
   destDir: string,
   relDir: string,
