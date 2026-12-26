@@ -3,8 +3,13 @@ import path from 'node:path';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
-import { CONTENT_MANIFEST_FILENAME, readContentRootManifest } from '../../lib/content-root-manifest.ts';
 import { type ContentDefect, foldHarnessDefects, type HarnessDefect } from '../../lib/content-defects.ts';
+import { CONTENT_MANIFEST_FILENAME, readContentRootManifest } from '../../lib/content-root-manifest.ts';
+import {
+  findGuidanceTemplateRoots,
+  renderGuidanceTemplateFile,
+  resolveGuidanceTemplateDir,
+} from '../../lib/guidance-template.ts';
 import { createSkillLinkAnchor, resolveSupportNamespaceRoot, SOURCE_SUPPORT_DIR } from '../../lib/link-anchor.ts';
 import type { RenderedSkillEntry } from '../../lib/skill-transform.ts';
 import { collectSupportCitations, matchSupportEntries, selectSupportEntries } from '../../lib/support-citations.ts';
@@ -15,6 +20,7 @@ import {
   retractUndeclaredSourceSupport,
   type SourceSupportOutcome,
 } from '../../lib/support-deploy.ts';
+import type { HarnessId } from '../../lib/types.ts';
 import type { HarnessSkillTarget, ResolveAnchorContext } from './render-contexts.ts';
 import type { RenderedTexts } from './render-gates.ts';
 
@@ -51,6 +57,43 @@ export async function reconcileSourceSupport(
   for (const sourcesRoot of resolveSupportRoots(targets)) {
     await retractUndeclaredSourceSupport(sourcesRoot, resolveSupportOutcome(plans, sourcesRoot));
   }
+}
+
+/**
+ * Renders, for each of `harnessIds`, the harness guidance that `install` writes to the harness home, so that the support
+ * files that it cites are delivered by the home-domain run. Only the highest-precedence root that provides a harness's
+ * template contributes, because `install` writes that root's template alone. A template that fails to render is a
+ * defect, as it is for `install`.
+ */
+export async function renderHarnessGuidanceTexts(
+  harnessIds: ReadonlyArray<HarnessId>,
+  sources: ReadonlyArray<{ name: string; dir: string }>,
+): Promise<{ texts: RenderedTexts; defects: ReadonlyArray<ContentDefect> }> {
+  const texts = new Map<HarnessId, ReadonlyArray<string>>();
+  const defects: Array<ContentDefect> = [];
+  for (const harnessId of harnessIds) {
+    const harnessTexts: Array<string> = [];
+    texts.set(harnessId, harnessTexts);
+    const owner = (await findGuidanceTemplateRoots(sources, harnessId)).at(0);
+    if (owner === undefined) {
+      continue;
+    }
+    for (const fileName of owner.fileNames) {
+      if (!fileName.endsWith('.md')) {
+        continue;
+      }
+      try {
+        harnessTexts.push(await renderGuidanceTemplateFile(owner.root, harnessId, fileName));
+      } catch (error: unknown) {
+        defects.push({
+          file: path.join(resolveGuidanceTemplateDir(owner.root.dir, harnessId), fileName),
+          kind: 'render',
+          detail: describeError(error),
+        });
+      }
+    }
+  }
+  return { texts, defects };
 }
 
 /**

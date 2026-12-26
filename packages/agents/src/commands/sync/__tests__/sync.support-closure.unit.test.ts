@@ -125,6 +125,22 @@ describe('sync support delivery through citations', () => {
     );
   });
 
+  it('does not deliver a support file that only the harness guidance template cites to a project', async () => {
+    await writeFixtureSupportFile('_data/home-only.md');
+    const templateDir = path.join(fixture.contentDir, 'guidance', '_harnesses', 'claude');
+    await mkdir(templateDir, { recursive: true });
+    await writeFile(
+      path.join(templateDir, 'CLAUDE.md'),
+      'See `{harness_home_dir}/skills/_data/home-only.md`.\n',
+      'utf8',
+    );
+    await declare('rulebooks:\n  use: []\n');
+
+    await syncCommand(makeOptions(), fixture.projectRoot, fixture.homeDir, fakeGit);
+
+    expect(existsSync(supportPath('_data/home-only.md'))).toBe(false);
+  });
+
   it('fails the run before any write when a declared support entry names no support file', async () => {
     await writeFixtureSupportFile('_data/present.md');
     await writeSupportManifest(fixture.contentDir, ['_data/absent.md']);

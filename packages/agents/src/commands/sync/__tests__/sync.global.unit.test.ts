@@ -150,6 +150,24 @@ describe(syncGlobalCommand, () => {
     );
   });
 
+  it('delivers a support file that only the harness guidance template cites', async () => {
+    await writeFixtureSupportFile('_data/concision.md');
+    await writeFixtureSupportFile('_data/uncited.md');
+    await mkdir(path.join(contentDir, 'guidance', '_harnesses', 'claude'), { recursive: true });
+    await writeFile(
+      path.join(contentDir, 'guidance', '_harnesses', 'claude', 'CLAUDE.md'),
+      '# Guidance\n\nFull principle: `{harness_home_dir}/skills/_data/concision.md`.\n',
+      'utf8',
+    );
+    await declareRaw('rulebooks:\n  use: []\n');
+
+    await syncGlobalCommand(makeOptions(), homeDir, fakeGit);
+
+    const namespace = path.join(homeDir, '.claude', 'skills', '_sources', FIXTURE_SOURCE_NAME, '_data');
+    expect(existsSync(path.join(namespace, 'concision.md'))).toBe(true);
+    expect(existsSync(path.join(namespace, 'uncited.md'))).toBe(false);
+  });
+
   it("resolves an inline support reference in a rulebook to the source's ~-anchored namespace", async () => {
     await writeFixtureSupportFile('_data/concision.md');
     await writeFixtureRulebook('alpha', 'delivery: skill', 'Read `{harness_home_dir}/skills/_data/concision.md`.');

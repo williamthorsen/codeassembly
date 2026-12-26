@@ -54,7 +54,7 @@ import {
   mergeRenderedTexts,
 } from './render-gates.ts';
 import { resolveDomainArtifacts } from './resolve-domain-artifacts.ts';
-import { renderSourceSupportPlans } from './source-support.ts';
+import { renderHarnessGuidanceTexts, renderSourceSupportPlans } from './source-support.ts';
 import type { SyncDomain } from './sync-domain.ts';
 import type { ResolutionEntry, SyncOutcome, SyncPlan } from './sync-plan.ts';
 import { SyncValidationError } from './sync-validation-error.ts';
@@ -236,6 +236,14 @@ export async function resolveDomain(
   const rulebookRenders = findRulebookRenderDefects(harnessIds, resolved, resolveRulebookContext);
   defects.add(rulebookRenders.defects);
 
+  // The harness guidance that `install` writes to the harness home cites support files too, which only a home-domain
+  // run delivers there.
+  const guidanceRenders =
+    domain.ambient === 'harness-home'
+      ? await renderHarnessGuidanceTexts(harnessIds, sources)
+      : { texts: new Map(), defects: [] };
+  defects.add(guidanceRenders.defects);
+
   // Same gate for each source's support entries, whose defects would otherwise appear only at the write in
   // `reconcileDomain`. Planned after every other render, because the bodies that they render decide which support files
   // the run delivers. The rendered result is passed to the preview and the delivery pass rather than rendered again by
@@ -244,7 +252,7 @@ export async function resolveDomain(
     harnessSkillTargets,
     sources,
     resolveAnchorContext,
-    mergeRenderedTexts([skillRenders.texts, subagentRenders.texts, rulebookRenders.texts]),
+    mergeRenderedTexts([skillRenders.texts, subagentRenders.texts, rulebookRenders.texts, guidanceRenders.texts]),
   );
   const sourceSupportPlans = sourceSupport.plans;
   defects.add(sourceSupport.defects);

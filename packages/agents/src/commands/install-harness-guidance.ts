@@ -6,7 +6,7 @@ import type { ContentRootRef } from '../lib/content-root-manifest.ts';
 import { describeContentRoot } from '../lib/declared-sources.ts';
 import { emitReport, printLine } from '../lib/emit-report.ts';
 import {
-  listGuidanceTemplateFiles,
+  findGuidanceTemplateRoots,
   renderGuidanceTemplateFile,
   resolveGuidanceTemplateDir,
 } from '../lib/guidance-template.ts';
@@ -15,12 +15,6 @@ import { copyItem, unlinkIfSymlink } from '../lib/installer.ts';
 import { computeContentHash, detectDrift } from '../lib/manifest.ts';
 import { isEnoent } from '../lib/type-guards.ts';
 import type { HarnessId, InstallOptions, ManifestEntry } from '../lib/types.ts';
-
-/** One content root providing a harness's guidance template, and the file names that it installs from there. */
-interface TemplateRoot {
-  readonly root: ContentRootRef;
-  readonly fileNames: ReadonlyArray<string>;
-}
 
 /**
  * Installs harness-specific guidance files from `content/guidance/_harnesses/{harnessId}/` into the harness
@@ -35,7 +29,7 @@ export async function installHarnessGuidance(
   options: InstallOptions,
 ): Promise<ReadonlyArray<ManifestEntry>> {
   const harnessConfig = HARNESSES[harnessId];
-  const shippingRoots = await findTemplateRoots(roots, harnessId);
+  const shippingRoots = await findGuidanceTemplateRoots(roots, harnessId);
   const owner = shippingRoots.at(0);
   if (owner === undefined) {
     printLine({
@@ -126,33 +120,6 @@ export async function installHarnessGuidance(
 }
 
 // region | Helpers
-
-/**
- * Reports the roots providing a guidance template for `harnessId`, highest precedence first, each paired with the file
- * names that it installs. A root provides a template when its `guidance/_harnesses/<harnessId>/` directory contains at
- * least one such file; a directory that is absent, or contains only dotfiles and subdirectories, provides nothing, so
- * it cannot shadow the root that would otherwise supply the harness.
- *
- * The file names are returned with the root so that selection and installation apply one definition of an installable
- * entry. Because `copyItem` copies a directory recursively and `computeContentHash` reads a file, an entry that the
- * two passes classified differently would be written to the harness home and then fail the hash that records it.
- *
- * Ownership is whole-directory rather than per file, which keeps the template's `guidance/shared/AGENTS.md`
- * include resolving inside the one root from which the template came.
- */
-async function findTemplateRoots(
-  roots: ReadonlyArray<ContentRootRef>,
-  harnessId: HarnessId,
-): Promise<ReadonlyArray<TemplateRoot>> {
-  const shipping: Array<TemplateRoot> = [];
-  for (const root of roots) {
-    const fileNames = await listGuidanceTemplateFiles(root.dir, harnessId);
-    if (fileNames.length > 0) {
-      shipping.push({ root, fileNames });
-    }
-  }
-  return shipping;
-}
 
 /**
  * Reads the ambient-region content of the file at `filePath`, returning `undefined` when the file is absent or
