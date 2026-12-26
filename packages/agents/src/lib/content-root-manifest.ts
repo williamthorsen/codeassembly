@@ -48,14 +48,32 @@ const DEFAULT_CONTENT_FORMAT = 1;
 const FORMAT_ERROR = 'format must be a positive integer';
 
 /**
+ * The rejection reported for a `support:` entry that is not a non-empty path inside the root's `skills/`.
+ */
+const SUPPORT_PATH_ERROR = 'support entries must be non-empty paths relative to skills/, without leaving it';
+
+/**
  * The manifest keys that this tool reads. `.loose()` so that an unknown key passes through: A later tool can add one
  * without an older tool rejecting a file that it would otherwise accept, which the `format` gate below exists to
  * decide instead. `format` is required, because a manifest that exists states the contract against which it was
  * authored; the absence of the whole file, not of the key, means format 1.
+ *
+ * `support:` lists the support files that the root's code reads at runtime, which no citation in a deployed body
+ * names. An older tool ignores the key and delivers every support file, so declaring it does not need a format of its
+ * own.
  */
 const ContentRootManifestSchema = z
   .object({
     format: z.int({ error: FORMAT_ERROR }).min(1, FORMAT_ERROR),
+    support: z
+      .array(
+        z
+          .string({ error: SUPPORT_PATH_ERROR })
+          .transform((entry) => path.posix.normalize(entry))
+          .refine(isWithinSkills, SUPPORT_PATH_ERROR),
+        { error: SUPPORT_PATH_ERROR },
+      )
+      .optional(),
   })
   .loose();
 
@@ -68,6 +86,8 @@ export interface ContentFormatProblem {
 /** The parsed manifest of a content root. */
 export interface ContentRootManifest {
   readonly format: number;
+  /** The support files that the root's code reads at runtime, as normalized paths relative to its `skills/`. */
+  readonly support: ReadonlyArray<string>;
 }
 
 /** A content root checked by the format gate: its directory, and the source name to attribute a failure to. */
@@ -144,7 +164,7 @@ export async function readContentRootManifest(dir: string): Promise<ContentRootM
   const manifestPath = path.join(dir, CONTENT_MANIFEST_FILENAME);
   const raw = await readFileIfPresent(manifestPath);
   if (raw === undefined) {
-    return { format: DEFAULT_CONTENT_FORMAT };
+    return { format: DEFAULT_CONTENT_FORMAT, support: [] };
   }
 
   let parsed: unknown;
@@ -161,7 +181,7 @@ export async function readContentRootManifest(dir: string): Promise<ContentRootM
       .join('; ');
     throw new Error(`Invalid ${manifestPath}: ${detail}`);
   }
-  return { format: result.data.format };
+  return { format: result.data.format, support: result.data.support ?? [] };
 }
 
 // region | Helpers
@@ -182,6 +202,11 @@ function joinAsProse(items: ReadonlyArray<string>): string {
     return items.join(' and ');
   }
   return `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
+}
+
+/** Reports whether a normalized `support:` entry names a path beneath `skills/` rather than it or anything outside. */
+function isWithinSkills(entry: string): boolean {
+  return entry !== '' && entry !== '.' && !path.posix.isAbsolute(entry) && entry !== '..' && !entry.startsWith('../');
 }
 
 /**
