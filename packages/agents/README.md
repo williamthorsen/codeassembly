@@ -33,7 +33,7 @@ npx codeassembly install
 npx codeassembly sync --global
 ```
 
-`install` deploys the harness guidance files and scripts. `sync --global` deploys the artifacts that the home declaration names, with each source's support files under `skills/_sources/<name>/`. Both commands stop without writing anything until a source is declared.
+`install` deploys the harness guidance files and scripts. `sync --global` deploys the artifacts that the home declaration names, with each source's cited and declared support files under `skills/_sources/<name>/`. Both commands stop without writing anything until a source is declared.
 
 A project declares its own sources and artifacts in `.agents/codeassembly.yaml` (`codeassembly init` scaffolds one), and `sync` materializes exactly what it declares, including guidance that its dependencies provide (see [Packages](docs/project-declaration.md#packages)). Add the tool to a project when the repo provides guidance of its own, or wants `sync` to run from a script:
 
