@@ -44,9 +44,9 @@ export async function renderSourceSupport(
 }
 
 /**
- * Delivers one source's rendered support entries into `destDir`, that source's own namespace under the harness skills
- * dir. Entries that the source no longer contains are pruned, so the delivered tree tracks the source exactly, and a
- * source containing none doesn't leave a directory behind.
+ * Delivers one source's selected support entries into `destDir`, that source's own namespace under the harness skills
+ * dir. Files that the entries do not name are pruned, so the delivered tree tracks the selection exactly, and an empty
+ * selection doesn't leave a directory behind.
  */
 export async function deploySourceSupport(destDir: string, entries: ReadonlyArray<RenderedSkillEntry>): Promise<void> {
   await (entries.length === 0 ? rm(destDir, { recursive: true, force: true }) : writeRenderedTree(destDir, entries));

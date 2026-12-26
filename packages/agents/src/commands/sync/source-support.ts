@@ -3,9 +3,11 @@ import path from 'node:path';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
+import { CONTENT_MANIFEST_FILENAME, readContentRootManifest } from '../../lib/content-root-manifest.ts';
 import { type ContentDefect, foldHarnessDefects, type HarnessDefect } from '../../lib/content-defects.ts';
-import { createSkillLinkAnchor, SOURCE_SUPPORT_DIR } from '../../lib/link-anchor.ts';
+import { createSkillLinkAnchor, resolveSupportNamespaceRoot, SOURCE_SUPPORT_DIR } from '../../lib/link-anchor.ts';
 import type { RenderedSkillEntry } from '../../lib/skill-transform.ts';
+import { collectSupportCitations, matchSupportEntries, selectSupportEntries } from '../../lib/support-citations.ts';
 import {
   deploySourceSupport,
   listUndeclaredSourceSupport,
@@ -14,6 +16,7 @@ import {
   type SourceSupportOutcome,
 } from '../../lib/support-deploy.ts';
 import type { HarnessSkillTarget, ResolveAnchorContext } from './render-contexts.ts';
+import type { RenderedTexts } from './render-gates.ts';
 
 /**
  * Lists the namespace paths that a real run would retract, one per targeted harness's support root, judged against
@@ -51,29 +54,42 @@ export async function reconcileSourceSupport(
 }
 
 /**
- * Renders every source's support entries for every targeted harness, pairing each result with where it deploys.
+ * Renders every source's support entries for every targeted harness, keeps the ones that the harness's deployed bodies
+ * cite or that the source's manifest declares under `support:`, and pairs the result with where it deploys.
  *
  * Rendering is the step that reveals a defect in a package's reference content, so calling this ahead of every write
  * fails the run, dry-run included, before anything is written. The gate, the dry-run preview, and the delivery pass
  * all read this one result, which keeps them from disagreeing about what a source provides and from rendering the same
  * content more than once.
+ *
+ * `citingTexts` holds the rendered bodies that the run deploys to each harness. A citation selects a file in the
+ * namespace of the source whose anchor rendered it, and a selected file's own citations select more. A `support:`
+ * entry that selects nothing is a defect, because the code that reads it would find nothing.
  */
 export async function renderSourceSupportPlans(
   targets: ReadonlyArray<HarnessSkillTarget>,
   sources: ReadonlyArray<{ name: string; dir: string }>,
   resolveAnchorContext: ResolveAnchorContext,
+  citingTexts: RenderedTexts,
 ): Promise<{ plans: ReadonlyArray<SourceSupportPlan>; defects: ReadonlyArray<ContentDefect> }> {
   const plans: Array<SourceSupportPlan> = [];
   const raised: Array<HarnessDefect> = [];
+  const declaredBySource = new Map(
+    await Promise.all(
+      sources.map(async (source) => [source.name, (await readContentRootManifest(source.dir)).support] as const),
+    ),
+  );
   for (const target of targets) {
     const sourcesRoot = path.join(target.skillsDir, SOURCE_SUPPORT_DIR);
+    const texts = citingTexts.get(target.harnessId) ?? [];
     for (const source of sources) {
       const destDir = path.join(sourcesRoot, source.name);
-      let entries: ReadonlyArray<RenderedSkillEntry>;
+      const anchorContext = resolveAnchorContext(target.harnessId, source.name);
+      let rendered: ReadonlyArray<RenderedSkillEntry>;
       try {
-        entries = await renderSourceSupport(source.dir, {
+        rendered = await renderSourceSupport(source.dir, {
           ...target.deployContext,
-          anchor: createSkillLinkAnchor(resolveAnchorContext(target.harnessId, source.name)),
+          anchor: createSkillLinkAnchor(anchorContext),
         });
       } catch (error: unknown) {
         raised.push({
@@ -82,6 +98,22 @@ export async function renderSourceSupportPlans(
         });
         continue;
       }
+      const declared = declaredBySource.get(source.name) ?? [];
+      for (const entry of declared) {
+        if (matchSupportEntries(rendered, entry).length === 0) {
+          raised.push({
+            harnessId: target.harnessId,
+            defect: {
+              file: path.join(source.dir, CONTENT_MANIFEST_FILENAME),
+              kind: 'root',
+              detail: `support entry "${entry}" does not name any support file under skills/`,
+            },
+          });
+        }
+      }
+      const namespaceRoot = resolveSupportNamespaceRoot(anchorContext);
+      const cited = texts.flatMap((text) => collectSupportCitations(text, namespaceRoot));
+      const entries = selectSupportEntries(rendered, [...declared, ...cited], namespaceRoot);
       plans.push({
         sourcesRoot,
         name: source.name,

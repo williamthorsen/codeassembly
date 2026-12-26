@@ -18,6 +18,7 @@ import { isSyncValidationError } from '../sync-validation-error.ts';
 import { ambientRegionNote } from '../test-utils/ambient-region-note.ts';
 import { renderReportLines } from '../test-utils/render-report-lines.ts';
 import { renderReportText } from '../test-utils/render-report-text.ts';
+import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -138,6 +139,7 @@ describe(syncGlobalCommand, () => {
   it("delivers a source's support entries into its namespace under the home skills dir", async () => {
     await mkdir(path.join(contentDir, 'skills', '_data'), { recursive: true });
     await writeFile(path.join(contentDir, 'skills', '_data', 'concision.md'), '# Concision\n', 'utf8');
+    await writeSupportManifest(contentDir, ['_data/concision.md']);
     await declareRaw('rulebooks:\n  use: []\n');
 
     await syncGlobalCommand(makeOptions(), homeDir, fakeGit);

@@ -22,6 +22,17 @@ export function collectSupportCitations(text: string, namespaceRoot: string): Re
 }
 
 /**
+ * Lists the entries that `cited` names exactly or contains as a directory, matching on whole path segments.
+ */
+export function matchSupportEntries(
+  entries: ReadonlyArray<RenderedSkillEntry>,
+  cited: string,
+): ReadonlyArray<RenderedSkillEntry> {
+  const directory = `${cited.replace(/\/+$/, '')}/`;
+  return entries.filter((entry) => entry.relPath === cited || entry.relPath.startsWith(directory));
+}
+
+/**
  * Selects the support entries that a source delivers: those named by `seeds`, then every entry that a selected
  * Markdown entry cites beneath `namespaceRoot`, until nothing new is selected. Returned in the order of `entries`.
  *
@@ -57,14 +68,5 @@ const PATH_REGEX = /^[^\s`'"()<>[\]{}|#]+/;
 
 /** Matches sentence punctuation and separators that end a cited path rather than belong to it. */
 const TRAILING_PUNCTUATION_REGEX = /[.,;:!?/]+$/;
-
-/** Lists the entries that `cited` names exactly or contains as a directory, on whole path segments. */
-function matchSupportEntries(
-  entries: ReadonlyArray<RenderedSkillEntry>,
-  cited: string,
-): ReadonlyArray<RenderedSkillEntry> {
-  const directory = `${cited.replace(/\/+$/, '')}/`;
-  return entries.filter((entry) => entry.relPath === cited || entry.relPath.startsWith(directory));
-}
 
 // endregion | Helpers

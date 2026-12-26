@@ -63,17 +63,27 @@ export function createContentRootLinkAnchor(context: LinkAnchorContext): Resolve
  * distinguishes them there.
  */
 export function createSkillLinkAnchor(context: LinkAnchorContext): ResolveLinkAnchor {
-  const { deployedSkillDirs, domainBase, homeDir, skillsDirName, supportEntries, supportNamespace } = context;
+  const { deployedSkillDirs, domainBase, homeDir, skillsDirName, supportEntries } = context;
   const skillsRoot = `${homeDir}/${skillsDirName}`;
+  const namespaceRoot = resolveSupportNamespaceRoot(context);
   return (normalizedTarget) => {
     const firstSegment = readFirstSegment(normalizedTarget);
     if (deployedSkillDirs.has(firstSegment)) {
       return `${domainBase}/${skillsRoot}/${normalizedTarget}`;
     }
     return supportEntries.has(firstSegment)
-      ? `${domainBase}/${skillsRoot}/${SOURCE_SUPPORT_DIR}/${supportNamespace}/${normalizedTarget}`
+      ? `${namespaceRoot}/${normalizedTarget}`
       : `~/${skillsRoot}/${normalizedTarget}`;
   };
+}
+
+/**
+ * Returns the deployed directory of the owning source's support namespace as a rendered body spells it, the prefix of
+ * every support target that `createSkillLinkAnchor` resolves.
+ */
+export function resolveSupportNamespaceRoot(context: LinkAnchorContext): string {
+  const { domainBase, homeDir, skillsDirName, supportNamespace } = context;
+  return `${domainBase}/${homeDir}/${skillsDirName}/${SOURCE_SUPPORT_DIR}/${supportNamespace}`;
 }
 
 // region | Helpers

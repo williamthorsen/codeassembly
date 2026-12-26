@@ -51,6 +51,7 @@ import {
   findDeclaredSkillRenderDefects,
   findDeclaredSubagentRenderDefects,
   findRulebookRenderDefects,
+  mergeRenderedTexts,
 } from './render-gates.ts';
 import { resolveDomainArtifacts } from './resolve-domain-artifacts.ts';
 import { renderSourceSupportPlans } from './source-support.ts';
@@ -211,35 +212,42 @@ export async function resolveDomain(
   );
 
   // Render every declared skill against every targeted harness up front, so that a broken include or an unmapped tool
-  // placeholder fails the whole run (dry-run included) before any file is written. The rendered output is discarded
-  // here; `deploySkill` re-renders it at write time.
-  defects.add(await findDeclaredSkillRenderDefects(harnessSkillTargets, resolvedSkills, resolveAnchorContext));
+  // placeholder fails the whole run (dry-run included) before any file is written. Only the rendered text is kept, to
+  // decide the support files to deliver; `deploySkill` re-renders it at write time.
+  const skillRenders = await findDeclaredSkillRenderDefects(harnessSkillTargets, resolvedSkills, resolveAnchorContext);
+  defects.add(skillRenders.defects);
 
   // Checked across every harness, so that a delegate deployed to one harness with a platform outside its slot's set
   // fails the run although no render on another harness sees it.
   defects.add(await findDelegateSlotGateDefects(resolvedSkills, resolvedSubagents, harnessIds));
 
-  // Same gate for each source's support entries, whose defects would otherwise appear only at the write in
-  // `reconcileDomain`. The rendered result is passed to the preview and the delivery pass rather than rendered again by
-  // each.
-  const sourceSupport = await renderSourceSupportPlans(harnessSkillTargets, sources, resolveAnchorContext);
-  const sourceSupportPlans = sourceSupport.plans;
-  defects.add(sourceSupport.defects);
-
   // Same gate for subagents, whose deploy is the last write pass: Without it a render failure occurs after the
   // ambient host and every skill file are already on disk.
-  defects.add(
-    await findDeclaredSubagentRenderDefects(
-      harnessSubagentTargets,
-      resolvedSubagents,
-      resolveAnchorContext,
-      resolveOverlay,
-    ),
+  const subagentRenders = await findDeclaredSubagentRenderDefects(
+    harnessSubagentTargets,
+    resolvedSubagents,
+    resolveAnchorContext,
+    resolveOverlay,
   );
+  defects.add(subagentRenders.defects);
 
   // Same gate for rulebooks: A link target that the delivery pipeline cannot honor fails the run before either
   // delivery pass writes, rather than deploying a path that resolves to nothing.
-  defects.add(findRulebookRenderDefects(harnessIds, resolved, resolveRulebookContext));
+  const rulebookRenders = findRulebookRenderDefects(harnessIds, resolved, resolveRulebookContext);
+  defects.add(rulebookRenders.defects);
+
+  // Same gate for each source's support entries, whose defects would otherwise appear only at the write in
+  // `reconcileDomain`. Planned after every other render, because the bodies that they render decide which support files
+  // the run delivers. The rendered result is passed to the preview and the delivery pass rather than rendered again by
+  // each.
+  const sourceSupport = await renderSourceSupportPlans(
+    harnessSkillTargets,
+    sources,
+    resolveAnchorContext,
+    mergeRenderedTexts([skillRenders.texts, subagentRenders.texts, rulebookRenders.texts]),
+  );
+  const sourceSupportPlans = sourceSupport.plans;
+  defects.add(sourceSupport.defects);
 
   // A reference that does not resolve would deploy a pointer to nothing, so it fails the run like any other defect.
   const referenceResolution = await resolveDeclaredReferences(declaration.references);
