@@ -24,8 +24,8 @@ Bundle the helpers that a content root's manifest declares. Needs the optional e
 
 Options:
   --content <dir>  Content root to act on; defaults to codeassembly.content in ./package.json
-  --check          Write nothing, and fail when a bundle differs from a fresh build, is not recorded at HEAD, or does
-                   not have a helper
+  --check          Write nothing, and fail when a bundle in the working tree differs from a fresh build, is missing,
+                   or is tracked but does not have a helper
   --help, -h       Show this help message
 
 Examples:
