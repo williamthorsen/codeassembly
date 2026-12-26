@@ -24,23 +24,30 @@ export async function renderSourceSupport(
 
   const supportEntries = await listSupportEntries(skillsDir);
   for (const name of supportEntries) {
-    const srcPath = path.join(skillsDir, name);
-    const entry = await renderSupportEntry(srcPath, name, sourceDir, context);
-    switch (entry.kind) {
-      case 'directory':
-        for (const file of entry.entries) {
-          rendered.push({ ...file, relPath: `${name}/${file.relPath}` });
-        }
-        break;
-      case 'markdown':
-        rendered.push({ kind: 'markdown', relPath: name, content: entry.content });
-        break;
-      case 'verbatim':
-        rendered.push({ kind: 'asset', relPath: name, srcPath });
-        break;
-    }
+    rendered.push(...(await renderSupportTree(path.join(skillsDir, name), name, sourceDir, context)));
   }
   return rendered;
+}
+
+/**
+ * Renders one `skills/` support entry, named `name`, as entries keyed relative to its source's support namespace: a
+ * directory's files beneath `name/`, and a file entry as `name` itself.
+ */
+export async function renderSupportTree(
+  srcPath: string,
+  name: string,
+  sourceDir: string,
+  context: SkillDeployContext,
+): Promise<ReadonlyArray<RenderedSkillEntry>> {
+  const entry = await renderSupportEntry(srcPath, name, sourceDir, context);
+  switch (entry.kind) {
+    case 'directory':
+      return entry.entries.map((file) => ({ ...file, relPath: `${name}/${file.relPath}` }));
+    case 'markdown':
+      return [{ kind: 'markdown', relPath: name, content: entry.content }];
+    case 'verbatim':
+      return [{ kind: 'asset', relPath: name, srcPath }];
+  }
 }
 
 /**

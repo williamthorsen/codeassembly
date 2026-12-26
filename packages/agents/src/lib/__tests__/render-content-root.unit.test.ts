@@ -25,6 +25,7 @@ describe(renderContentRoot, () => {
     await writeFileAt(root, 'skills/alpha/notes.txt', 'plain text\n');
     await writeFileAt(root, 'subagents/helper.md', '---\nname: helper\ndescription: Helper.\n---\n\n# Helper\n');
     await writeFileAt(root, 'skills/_data/reference.md', '# Reference\n');
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 4\nsupport:\n  - _data/reference.md\n');
     await writeRulebook(root, 'house-style', 'skill');
 
     const claude = indexByPath(await renderContentRoot(root, 'claude'));
@@ -45,6 +46,7 @@ describe(renderContentRoot, () => {
     await writeFileAt(root, 'skills/alpha/SKILL.md', '---\nname: alpha\ndescription: Alpha.\n---\n\n# Alpha\n');
     await writeFileAt(root, 'subagents/helper.md', '---\nname: helper\ndescription: Helper.\n---\n\n# Helper\n');
     await writeFileAt(root, 'skills/_data/reference.md', '# Reference\n');
+    await writeFileAt(root, 'codeassembly-content.yaml', 'format: 4\nsupport:\n  - _data/reference.md\n');
     await writeRulebook(root, 'house-style', 'skill');
 
     const files = indexByPath(await renderContentRoot(root, 'claude'));
@@ -176,6 +178,21 @@ describe(renderContentRoot, () => {
     const files = indexByPath(await renderContentRoot(root, 'claude'));
 
     expect(files.get('skills/alpha/SKILL.md')).toContain('(~/.claude/skills/_sources/root/_data/reference.md)');
+  });
+
+  it('includes only the support files that rendered files cite or the manifest declares', async () => {
+    await writeFileAt(
+      root,
+      'skills/alpha/SKILL.md',
+      '---\nname: alpha\ndescription: Alpha.\n---\n\n# Alpha\n\nSee [the reference](../_data/reference.md).\n',
+    );
+    await writeFileAt(root, 'skills/_data/reference.md', '# Reference\n');
+    await writeFileAt(root, 'skills/_data/uncited.md', '# Uncited\n');
+
+    const files = indexByPath(await renderContentRoot(root, 'claude'));
+
+    expect(files.has('skills/_sources/root/_data/reference.md')).toBe(true);
+    expect(files.has('skills/_sources/root/_data/uncited.md')).toBe(false);
   });
 
   it('records a failing file against its path and renders the rest', async () => {
