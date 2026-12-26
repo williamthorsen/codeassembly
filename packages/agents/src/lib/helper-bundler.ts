@@ -126,7 +126,10 @@ export function readExistingBundles(contentRoot: string, git: AgentsGit = realGi
     );
   }
 
-  const read = (out: string): Buffer | undefined => readWorkingTreeFile(path.join(contentRoot, out));
+  function read(out: string): Buffer | undefined {
+    return readWorkingTreeFile(path.join(contentRoot, out));
+  }
+
   return {
     read,
     tracked: trackedFiles.filter((file) => file.endsWith('.mjs') && read(file) !== undefined),
