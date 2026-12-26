@@ -100,13 +100,6 @@ function makeProducer(files: Record<string, string>): string {
   return packageDir;
 }
 
-/** Writes `contents` at `relativePath` under `packageDir`, creating its directory. */
-function writeFile(packageDir: string, relativePath: string, contents: string): void {
-  const filePath = join(packageDir, relativePath);
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, contents, 'utf8');
-}
-
 /** Returns a fake git whose index tracks every file now under the producer's content root. */
 function trackAll(packageDir: string): AgentsGit {
   const contentRoot = join(packageDir, 'content');
@@ -114,6 +107,13 @@ function trackAll(packageDir: string): AgentsGit {
     .filter((entry) => entry.isFile())
     .map((entry) => relative(contentRoot, join(entry.parentPath, entry.name)));
   return makeFakeGit({ trackedFiles });
+}
+
+/** Writes `contents` at `relativePath` under `packageDir`, creating its directory. */
+function writeFile(packageDir: string, relativePath: string, contents: string): void {
+  const filePath = join(packageDir, relativePath);
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, contents, 'utf8');
 }
 
 // endregion | Helpers
