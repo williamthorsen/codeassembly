@@ -180,7 +180,7 @@ export async function renderSourceSupportPlans(
 
 /**
  * One source's selected support entries rendered for one harness, paired with the namespace directory into which they
- * deploy and what delivery will do there: write the entries, remove a namespace that the source no longer fills, or
+ * deploy and what delivery will do there: write the entries, remove a namespace that the selection leaves empty, or
  * nothing at all. Including the verdict lets the preview describe the removals without re-deriving them from the tree
  * that delivery is about to change.
  */

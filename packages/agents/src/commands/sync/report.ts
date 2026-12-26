@@ -262,8 +262,8 @@ function describePlannedWrites(plan: SyncPlan): ReadonlyArray<ReportLine> {
 
 /**
  * Renders the dry-run lines for the source-support pass: what each namespace gains, which of its files delivery prunes
- * because nothing cites or declares them, which namespaces delivery empties because their source provides nothing,
- * and which ones retraction removes because they aren't claimed by any source.
+ * because nothing cites or declares them, which namespaces delivery empties because nothing cites or declares any of
+ * their files, and which ones retraction removes because they aren't claimed by any source.
  */
 function describeSourceSupport(
   plans: ReadonlyArray<SourceSupportPlan>,
@@ -277,7 +277,7 @@ function describeSourceSupport(
             `  deliver ${plan.entries.length} source support file(s) to ${plan.destDir}`,
             ...plan.pruned.map((relPath) => `  retract source support ${path.join(plan.destDir, relPath)} (not cited)`),
           ]
-        : `  retract source support ${plan.destDir} (source provides none)`,
+        : `  retract source support ${plan.destDir} (nothing cited or declared)`,
     );
   return [...lines, ...retractions.map((retraction) => `  retract source support ${retraction} (no longer declared)`)];
 }
