@@ -8,6 +8,7 @@ import { makeFakeGit } from '../../../lib/test-utils/make-fake-git.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../../test-utils/declare-fixture-source.ts';
 import { syncCommand } from '../sync.ts';
 import { createSyncFixture } from '../test-utils/create-sync-fixture.ts';
+import { renderReportText } from '../test-utils/render-report-text.ts';
 import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
@@ -109,6 +110,33 @@ describe('sync support delivery through citations', () => {
 
     expect(existsSync(supportPath('_data/cited.md'))).toBe(true);
     expect(existsSync(supportPath('_data/other.md'))).toBe(false);
+  });
+
+  it('names in a dry run exactly the support files that the real run then delivers and prunes', async () => {
+    await writeFixtureSupportFile('_data/kept.md');
+    await writeFixtureSupportFile('_data/dropped.md');
+    await writeFixtureSupportFile('_data/added.md');
+    await writeSkill('linker', 'See [kept](../_data/kept.md) and [dropped](../_data/dropped.md).');
+    await declare('skills:\n  use:\n    - linker\n');
+    await syncCommand(makeOptions(), fixture.projectRoot, fixture.homeDir, fakeGit);
+    await writeSkill('linker', 'See [kept](../_data/kept.md) and [added](../_data/added.md).');
+
+    const preview = renderReportText(
+      await syncCommand(makeOptions({ dryRun: true }), fixture.projectRoot, fixture.homeDir, fakeGit),
+      { dryRun: true, level: 'info' },
+    );
+    const namespace = path.join(fixture.projectRoot, '.claude', 'skills', '_sources', FIXTURE_SOURCE_NAME);
+    expect(preview).toContain(`deliver 2 source support file(s) to ${namespace}`);
+    expect(preview).toContain(`retract source support ${path.join(namespace, '_data', 'dropped.md')} (not cited)`);
+    expect(preview).not.toContain('kept.md');
+    expect(existsSync(supportPath('_data/dropped.md'))).toBe(true);
+    expect(existsSync(supportPath('_data/added.md'))).toBe(false);
+
+    await syncCommand(makeOptions(), fixture.projectRoot, fixture.homeDir, fakeGit);
+
+    expect(existsSync(supportPath('_data/kept.md'))).toBe(true);
+    expect(existsSync(supportPath('_data/added.md'))).toBe(true);
+    expect(existsSync(supportPath('_data/dropped.md'))).toBe(false);
   });
 
   it('retracts the namespace when the only citing skill is no longer declared', async () => {

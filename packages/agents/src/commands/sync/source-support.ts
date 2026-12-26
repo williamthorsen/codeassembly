@@ -11,6 +11,7 @@ import {
   resolveGuidanceTemplateDir,
 } from '../../lib/guidance-template.ts';
 import { createSkillLinkAnchor, resolveSupportNamespaceRoot, SOURCE_SUPPORT_DIR } from '../../lib/link-anchor.ts';
+import { listOrphanedFiles } from '../../lib/rendered-tree.ts';
 import type { RenderedSkillEntry } from '../../lib/skill-transform.ts';
 import { collectSupportCitations, matchSupportEntries, selectSupportEntries } from '../../lib/support-citations.ts';
 import {
@@ -157,12 +158,14 @@ export async function renderSourceSupportPlans(
       const namespaceRoot = resolveSupportNamespaceRoot(anchorContext);
       const cited = texts.flatMap((text) => collectSupportCitations(text, namespaceRoot));
       const entries = selectSupportEntries(rendered, [...declared, ...cited], namespaceRoot);
+      const kind = resolveSupportVerdict(entries.length > 0, existsSync(destDir));
       plans.push({
         sourcesRoot,
         name: source.name,
         destDir,
         entries,
-        kind: resolveSupportVerdict(entries.length > 0, existsSync(destDir)),
+        kind,
+        pruned: kind === 'deliver' ? await listOrphanedFiles(destDir, entries) : [],
       });
     }
   }
@@ -176,10 +179,10 @@ export async function renderSourceSupportPlans(
 }
 
 /**
- * One source's support entries rendered for one harness, paired with the namespace directory into which they deploy
- * and what delivery will do there: write the entries, remove a namespace that the source no longer fills, or nothing
- * at all. Including the verdict lets the preview describe the removals without re-deriving them from the tree that
- * delivery is about to change.
+ * One source's selected support entries rendered for one harness, paired with the namespace directory into which they
+ * deploy and what delivery will do there: write the entries, remove a namespace that the source no longer fills, or
+ * nothing at all. Including the verdict lets the preview describe the removals without re-deriving them from the tree
+ * that delivery is about to change.
  */
 export interface SourceSupportPlan {
   readonly sourcesRoot: string;
@@ -187,6 +190,8 @@ export interface SourceSupportPlan {
   readonly destDir: string;
   readonly entries: ReadonlyArray<RenderedSkillEntry>;
   readonly kind: 'deliver' | 'retract' | 'none';
+  /** The files, relative to `destDir`, that a delivery prunes because the selection no longer contains them. */
+  readonly pruned: ReadonlyArray<string>;
 }
 
 // region | Helpers

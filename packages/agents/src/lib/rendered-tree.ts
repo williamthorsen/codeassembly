@@ -27,7 +27,45 @@ export async function writeRenderedTree(destDir: string, entries: ReadonlyArray<
   }
 }
 
+/**
+ * Lists the files under `destDir` that `writeRenderedTree` would prune for `entries`, as paths relative to `destDir`,
+ * so that a preview names exactly the removals of the write. A missing `destDir` lists nothing.
+ */
+export async function listOrphanedFiles(
+  destDir: string,
+  entries: ReadonlyArray<RenderedSkillEntry>,
+): Promise<ReadonlyArray<string>> {
+  const orphaned: Array<string> = [];
+  try {
+    await collectOrphans(destDir, '', new Set(entries.map((entry) => entry.relPath)), orphaned);
+  } catch (error: unknown) {
+    if (isEnoent(error)) {
+      return [];
+    }
+    throw error;
+  }
+  return orphaned;
+}
+
 // region | Helpers
+
+/** Accumulates into `orphaned` every file under `relDir` absent from `expectedFiles`, as `pruneOrphans` removes them. */
+async function collectOrphans(
+  destDir: string,
+  relDir: string,
+  expectedFiles: ReadonlySet<string>,
+  orphaned: Array<string>,
+): Promise<void> {
+  const entries = await readdir(path.join(destDir, relDir), { withFileTypes: true });
+  for (const entry of entries) {
+    const rel = relDir === '' ? entry.name : `${relDir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      await collectOrphans(destDir, rel, expectedFiles, orphaned);
+    } else if (!expectedFiles.has(rel)) {
+      orphaned.push(rel);
+    }
+  }
+}
 
 /** Copies `srcPath` to `destPath` only when the bytes differ, so that unchanged files are left untouched. */
 async function copyFileIfChanged(srcPath: string, destPath: string): Promise<void> {
