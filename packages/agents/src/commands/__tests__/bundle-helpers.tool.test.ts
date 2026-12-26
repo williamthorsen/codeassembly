@@ -24,7 +24,7 @@ describe(bundleHelpersCommand, () => {
       [MANIFEST]: `format: 2\n${DEMO_HELPER}`,
       'src/demo/cli.ts': "console.log('demo');\n",
     });
-    git = commitAll(packageDir);
+    git = trackAll(packageDir);
   });
 
   it('bundles each declared helper into the content root', async () => {
@@ -33,36 +33,44 @@ describe(bundleHelpersCommand, () => {
     expect(readFileSync(join(packageDir, 'content/skills/demo/demo.mjs'), 'utf8')).toContain('demo');
   });
 
-  it('passes the check once the fresh bundles are committed', async () => {
-    git = await buildAndCommit(packageDir);
+  it('passes the check on a rebuilt bundle that is not yet committed', async () => {
+    await build(packageDir);
 
     expect(await bundleHelpersCommand({ check: true, content: 'content' }, packageDir, git)).toBe(true);
   });
 
   it('fails the check on a bundle that differs from a fresh build, naming the command that repairs it', async () => {
-    git = await buildAndCommit(packageDir);
+    await build(packageDir);
+    git = trackAll(packageDir);
     writeFileSync(join(packageDir, 'src/demo/cli.ts'), "console.log('changed');\n", 'utf8');
 
     expect(await bundleHelpersCommand({ check: true, content: 'content' }, packageDir, git)).toBe(false);
     expect(stdio.stderr).toContain('skills/demo/demo.mjs differs from a fresh build.');
     expect(stdio.stderr).toContain(
-      'Run `codeassembly bundle-helpers --content content` and commit the regenerated bundles.',
+      `Run \`codeassembly bundle-helpers --content ${join(packageDir, 'content')}\` and commit the regenerated bundles.`,
     );
   });
 
-  it('fails the check on a declared helper whose bundle is not recorded at HEAD', async () => {
-    git = await buildAndCommit(packageDir);
+  it('names the content root absolutely when it comes from package.json', async () => {
+    writeFile(packageDir, 'package.json', JSON.stringify({ codeassembly: { content: 'content' } }));
+
+    expect(await bundleHelpersCommand({ check: true }, packageDir, git)).toBe(false);
+    expect(stdio.stderr).toContain(`Run \`codeassembly bundle-helpers --content ${join(packageDir, 'content')}\``);
+  });
+
+  it('fails the check on a declared helper whose bundle is missing from the working tree', async () => {
+    await build(packageDir);
     writeFile(packageDir, 'src/other/cli.ts', "console.log('other');\n");
     writeFile(packageDir, MANIFEST, `${DEMO_HELPER}  - entry: ../src/other/cli.ts\n    out: scripts/other.mjs\n`);
 
     expect(await bundleHelpersCommand({ check: true, content: 'content' }, packageDir, git)).toBe(false);
-    expect(stdio.stderr).toContain('scripts/other.mjs is not recorded at HEAD.');
+    expect(stdio.stderr).toContain('scripts/other.mjs is declared but missing from the working tree.');
   });
 
   it('fails the check on a tracked bundle that no helper produces', async () => {
-    git = await buildAndCommit(packageDir);
+    await build(packageDir);
     writeFile(packageDir, 'content/scripts/stray.mjs', 'export {};\n');
-    git = commitAll(packageDir);
+    git = trackAll(packageDir);
 
     expect(await bundleHelpersCommand({ check: true, content: 'content' }, packageDir, git)).toBe(false);
     expect(stdio.stderr).toContain('scripts/stray.mjs is tracked but not produced by any helper.');
@@ -77,21 +85,9 @@ describe(bundleHelpersCommand, () => {
 
 // region | Helpers
 
-/** Builds the bundles into the producer's content root and commits them, returning the fake that records them. */
-async function buildAndCommit(packageDir: string): Promise<AgentsGit> {
+/** Builds the bundles into the producer's content root, leaving them untracked. */
+async function build(packageDir: string): Promise<void> {
   expect(await bundleHelpersCommand({ check: false, content: 'content' }, packageDir)).toBe(true);
-  return commitAll(packageDir);
-}
-
-/** Returns a fake git whose `HEAD` records every file now under the producer's content root. */
-function commitAll(packageDir: string): AgentsGit {
-  const contentRoot = join(packageDir, 'content');
-  const files = readdirSync(contentRoot, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name));
-  return makeFakeGit({
-    headFiles: Object.fromEntries(files.map((filePath) => [relative(contentRoot, filePath), readFileSync(filePath)])),
-  });
 }
 
 /** Creates a throwaway producer package containing `files` and returns its path. */
@@ -102,6 +98,15 @@ function makeProducer(files: Record<string, string>): string {
     writeFile(packageDir, relativePath, contents);
   }
   return packageDir;
+}
+
+/** Returns a fake git whose index tracks every file now under the producer's content root. */
+function trackAll(packageDir: string): AgentsGit {
+  const contentRoot = join(packageDir, 'content');
+  const trackedFiles = readdirSync(contentRoot, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(contentRoot, join(entry.parentPath, entry.name)));
+  return makeFakeGit({ trackedFiles });
 }
 
 /** Writes `contents` at `relativePath` under `packageDir`, creating its directory. */

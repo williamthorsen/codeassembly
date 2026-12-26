@@ -41,13 +41,13 @@ The bundles are tracked files. Commit a helper's source change together with its
 codeassembly bundle-helpers --content content --check
 ```
 
-`--check` builds every helper into a temporary directory, compares the result with what git records at `HEAD`, and writes nothing. It compares with `HEAD` rather than the working tree because a build rewrites the working tree in place. It fails, listing each bundle, when a bundle:
+`--check` builds every helper into a temporary directory, compares the result with the bundles in the working tree, and writes nothing. A rebuilt bundle therefore passes before it is committed. It fails, listing each bundle, when a bundle:
 
 - differs from a fresh build,
-- is declared but not recorded at `HEAD`, or
-- is a tracked `.mjs` under the content root that isn't produced by any helper.
+- is declared but missing from the working tree, or
+- is a `.mjs` under the content root that git tracks and the working tree contains, but that isn't produced by any helper.
 
-The check needs the content root to be inside a git work tree with at least one commit, and it fails naming the root otherwise. A repository that runs it in CI keeps its committed bundles in step with their source.
+The check reads the tracked files from git's index, so it needs the content root to be inside a git work tree, and it fails naming the root otherwise. On failure, it prints the command that rebuilds the bundles with the content root as an absolute path. A repository that runs the check in CI, on a checkout of the commit, keeps its committed bundles in step with their source.
 
 ## The esbuild peer
 

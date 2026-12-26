@@ -87,40 +87,34 @@ describe('realGit', () => {
     });
   });
 
-  describe('HEAD reads', () => {
-    const BUNDLE = 'skills/demo/demo.mjs';
-
-    it('reads the committed bytes of a file rather than what the working tree contains', async () => {
-      const contentRoot = await commitContentRoot(scratch, { [BUNDLE]: 'committed' });
-      await writeFile(path.join(contentRoot, BUNDLE), 'rebuilt', 'utf8');
-
-      expect(realGit.hasHeadCommit(contentRoot)).toBe(true);
-      expect(realGit.readHeadBlob(contentRoot, BUNDLE)?.toString('utf8')).toBe('committed');
-    });
-
-    it('returns undefined for a file that HEAD does not record', async () => {
-      const contentRoot = await commitContentRoot(scratch, { [BUNDLE]: 'committed' });
-
-      expect(realGit.readHeadBlob(contentRoot, 'skills/absent/absent.mjs')).toBeUndefined();
-    });
-
-    it('lists the files that HEAD records under the directory, relative to it, omitting staged ones', async () => {
+  describe('listTrackedFiles', () => {
+    it('lists the tracked and staged files under the directory, relative to it, omitting untracked ones', async () => {
       const contentRoot = await commitContentRoot(scratch, {
-        [BUNDLE]: 'committed',
+        'skills/demo/demo.mjs': 'committed',
         'skills/demo/SKILL.md': '# demo\n',
         '../src/cli.mjs': 'outside the content root',
       });
       await writeFile(path.join(contentRoot, 'staged.mjs'), 'staged', 'utf8');
       await git(contentRoot, ['add', 'staged.mjs']);
+      await writeFile(path.join(contentRoot, 'untracked.mjs'), 'untracked', 'utf8');
 
-      expect(realGit.listHeadFiles(contentRoot)).toEqual(['skills/demo/SKILL.md', BUNDLE]);
+      expect(realGit.listTrackedFiles(contentRoot)).toEqual([
+        'skills/demo/SKILL.md',
+        'skills/demo/demo.mjs',
+        'staged.mjs',
+      ]);
     });
 
-    it('reports that a repository without a commit has no HEAD commit, and throws on listing it', async () => {
+    it('lists the staged files of a repository without a commit', async () => {
       await initRepo(scratch);
+      await writeFile(path.join(scratch, 'staged.mjs'), 'staged', 'utf8');
+      await git(scratch, ['add', 'staged.mjs']);
 
-      expect(realGit.hasHeadCommit(scratch)).toBe(false);
-      expect(() => realGit.listHeadFiles(scratch)).toThrow();
+      expect(realGit.listTrackedFiles(scratch)).toEqual(['staged.mjs']);
+    });
+
+    it('throws outside a work tree', () => {
+      expect(() => realGit.listTrackedFiles(scratch)).toThrow();
     });
   });
 

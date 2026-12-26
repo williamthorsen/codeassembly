@@ -15,9 +15,10 @@ export interface BundleHelpersOptions {
 }
 
 /**
- * Builds the helpers that a content root's manifest declares, or with `check` reports each bundle that has drifted from
- * git's record, returning whether the run succeeded. Returns a boolean rather than throwing so that the caller can exit
- * non-zero on a multi-line drift report without the CLI's top-level handler prefixing it with `Error:`.
+ * Builds the helpers that a content root's manifest declares, or with `check` reports each bundle in the working tree
+ * that has drifted from a fresh build, returning whether the run succeeded. Returns a boolean rather than throwing so
+ * that the caller can exit non-zero on a multi-line drift report without the CLI's top-level handler prefixing it with
+ * `Error:`.
  */
 export async function bundleHelpersCommand(
   options: BundleHelpersOptions,
@@ -46,19 +47,18 @@ export async function bundleHelpersCommand(
   for (const { out, reason } of drifted) {
     printLine({ glyph: 'failed', level: 'error', text: `${out} ${driftMessages[reason]}.` });
   }
-  const command =
-    options.content === undefined
-      ? 'codeassembly bundle-helpers'
-      : `codeassembly bundle-helpers --content ${options.content}`;
-  console.error(`Run \`${command}\` and commit the regenerated bundles.`);
+  // Name the root absolutely, so that the remedy runs from any directory, not only the one in which the check ran.
+  console.error(
+    `Run \`codeassembly bundle-helpers --content ${quoteShellArgument(root)}\` and commit the regenerated bundles.`,
+  );
   return false;
 }
 
 /** How each drift reason reads in the check's failure output. */
 const driftMessages: Record<DriftReason, string> = {
   differs: 'differs from a fresh build',
+  missing: 'is declared but missing from the working tree',
   orphaned: 'is tracked but not produced by any helper',
-  unrecorded: 'is not recorded at HEAD',
 };
 
 // region | Helpers
@@ -74,6 +74,11 @@ async function assertDirectory(root: string): Promise<void> {
   if (!isDirectory) {
     throw new Error(`Content root ${path.normalize(root)} is not a directory.`);
   }
+}
+
+/** Quotes `value` for a POSIX shell when it contains a character that the shell would interpret. */
+function quoteShellArgument(value: string): string {
+  return /^[\w%+,./:=@-]+$/.test(value) ? value : `'${value.replaceAll("'", String.raw`'\''`)}'`;
 }
 
 // endregion | Helpers
