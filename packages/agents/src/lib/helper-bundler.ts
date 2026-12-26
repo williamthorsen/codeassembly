@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -7,25 +8,25 @@ import type * as Esbuild from 'esbuild';
 
 import { type AgentsGit, realGit } from './git.ts';
 import type { HelperTarget } from './helper-manifest.ts';
-import { isRecord } from './type-guards.ts';
+import { isMissingFile, isRecord } from './type-guards.ts';
 
-/** A bundle whose recorded state no longer matches the helpers that produce it. */
+/** A bundle in the working tree that no longer matches the helpers that produce it. */
 export interface BundleDrift {
   /** Path to the bundle, relative to the content root. */
   readonly out: string;
   readonly reason: DriftReason;
 }
 
-export type DriftReason = 'differs' | 'orphaned' | 'unrecorded';
+export type DriftReason = 'differs' | 'missing' | 'orphaned';
 
 /** Imports the esbuild module; the default imports the installed peer. */
 export type EsbuildImporter = () => Promise<typeof Esbuild>;
 
-/** The bundles that git records at `HEAD`, which a fresh build is checked against. */
-export interface RecordedBundles {
-  /** Returns the bytes that git records for a bundle, or `undefined` when it records none. */
+/** The bundles in a content root's working tree, which a fresh build is checked against. */
+export interface ExistingBundles {
+  /** Returns a bundle's bytes in the working tree, or `undefined` when the file is absent. */
   read: (out: string) => Buffer | undefined;
-  /** Every `.mjs` under the content root that `HEAD` records, relative to the root. */
+  /** Every `.mjs` under the content root that git tracks and the working tree contains, relative to the root. */
   tracked: readonly string[];
 }
 
@@ -64,8 +65,8 @@ export async function bundleHelpers(
 }
 
 /**
- * Builds every helper into a temporary directory and reports each bundle under `contentRoot` that has drifted from
- * what git records at `HEAD`. The working tree is not a usable comparison target, since a build rewrites it in place.
+ * Builds every helper into a temporary directory and reports each bundle in `contentRoot`'s working tree that has
+ * drifted from that build.
  */
 export async function checkHelperBundles(
   contentRoot: string,
@@ -74,7 +75,7 @@ export async function checkHelperBundles(
   importEsbuild: EsbuildImporter = importInstalledEsbuild,
   git: AgentsGit = realGit,
 ): Promise<BundleDrift[]> {
-  const recorded = readRecordedBundles(contentRoot, git);
+  const existing = readExistingBundles(contentRoot, git);
   const outRoot = await mkdtemp(path.join(tmpdir(), 'helper-bundles-'));
   try {
     await bundleHelpers(targets, outRoot, importEsbuild);
@@ -82,26 +83,26 @@ export async function checkHelperBundles(
     for (const target of targets) {
       built.set(target.out, await readFile(path.join(outRoot, target.out)));
     }
-    return findDriftedBundles(built, recorded);
+    return findDriftedBundles(built, existing);
   } finally {
     await rm(outRoot, { force: true, recursive: true });
   }
 }
 
-/** Compares freshly built bundles against what git records, returning every bundle that drifted. */
-export function findDriftedBundles(built: ReadonlyMap<string, Buffer>, recorded: RecordedBundles): BundleDrift[] {
+/** Compares freshly built bundles against the existing ones, returning every bundle that drifted. */
+export function findDriftedBundles(built: ReadonlyMap<string, Buffer>, existing: ExistingBundles): BundleDrift[] {
   const drifted: BundleDrift[] = [];
 
   for (const [out, bytes] of built) {
-    const recordedBytes = recorded.read(out);
-    if (recordedBytes === undefined) {
-      drifted.push({ out, reason: 'unrecorded' });
-    } else if (!recordedBytes.equals(bytes)) {
+    const existingBytes = existing.read(out);
+    if (existingBytes === undefined) {
+      drifted.push({ out, reason: 'missing' });
+    } else if (!existingBytes.equals(bytes)) {
       drifted.push({ out, reason: 'differs' });
     }
   }
 
-  for (const out of recorded.tracked) {
+  for (const out of existing.tracked) {
     if (!built.has(out)) {
       drifted.push({ out, reason: 'orphaned' });
     }
@@ -111,19 +112,24 @@ export function findDriftedBundles(built: ReadonlyMap<string, Buffer>, recorded:
 }
 
 /**
- * Reads the bundles that git records at `HEAD` under `contentRoot`. Throws when the root is not inside a git work tree
- * with a commit, since there is then no record to compare against.
+ * Reads the bundles in `contentRoot`'s working tree, taking the tracked ones from git's index. Throws when the root is
+ * not inside a git work tree, since there is then no tracked set in which to find an orphaned bundle.
  */
-export function readRecordedBundles(contentRoot: string, git: AgentsGit = realGit): RecordedBundles {
-  if (!git.hasHeadCommit(contentRoot)) {
+export function readExistingBundles(contentRoot: string, git: AgentsGit = realGit): ExistingBundles {
+  let trackedFiles: string[];
+  try {
+    trackedFiles = git.listTrackedFiles(contentRoot);
+  } catch (error: unknown) {
     throw new Error(
-      `The bundle check compares against git's HEAD, but ${contentRoot} is not inside a git work tree with a commit.`,
+      `The bundle check reads the tracked bundles from git, but ${contentRoot} is not inside a git work tree.`,
+      { cause: error },
     );
   }
 
+  const read = (out: string): Buffer | undefined => readWorkingTreeFile(path.join(contentRoot, out));
   return {
-    read: (out) => git.readHeadBlob(contentRoot, out),
-    tracked: git.listHeadFiles(contentRoot).filter((file) => file.endsWith('.mjs')),
+    read,
+    tracked: trackedFiles.filter((file) => file.endsWith('.mjs') && read(file) !== undefined),
   };
 }
 
@@ -177,6 +183,18 @@ async function loadEsbuild(importEsbuild: EsbuildImporter): Promise<typeof Esbui
       `Bundling helpers needs esbuild, which isn't installed. Add ${spec} as a devDependency of the package that builds the helpers.`,
       { cause: error },
     );
+  }
+}
+
+/** Returns the bytes at `filePath`, or `undefined` when the file is absent. */
+function readWorkingTreeFile(filePath: string): Buffer | undefined {
+  try {
+    return readFileSync(filePath);
+  } catch (error: unknown) {
+    if (isMissingFile(error)) {
+      return undefined;
+    }
+    throw error;
   }
 }
 

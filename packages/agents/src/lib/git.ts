@@ -13,8 +13,6 @@ export interface AgentsGit {
   checkIgnored(cwd: string, filePath: string): Promise<boolean | undefined>;
   /** Returns the root of the working tree containing `cwd`, symlinks resolved, or `undefined` when git supplies none. */
   findTopLevel(cwd: string): Promise<string | undefined>;
-  /** Reports whether `HEAD` resolves to a commit in the repository containing `cwd`. */
-  hasHeadCommit(cwd: string): boolean;
   /** Reports whether `commit` is an ancestor of `ref`, treating any failure as not. */
   isAncestor(cwd: string, commit: string, ref: string): Promise<boolean>;
   /**
@@ -23,14 +21,15 @@ export interface AgentsGit {
    * failed.
    */
   listFilesContaining(cwd: string, needle: string): Promise<string[] | undefined>;
-  /** Lists every file that `HEAD` records under `cwd`, relative to `cwd`. Throws when `HEAD` is not a commit. */
-  listHeadFiles(cwd: string): string[];
   /** Lists the repository's remotes in git's order. Throws when git fails or cannot be spawned. */
   listRemotes(cwd: string): Promise<string[]>;
+  /**
+   * Lists every file that the index tracks under `cwd`, relative to `cwd`, staged files included. Throws when `cwd` is
+   * not inside a git work tree.
+   */
+  listTrackedFiles(cwd: string): string[];
   /** Returns the commit that `HEAD` is on, or `undefined` when `cwd` is not in a git tree or git is absent. */
   readHeadCommit(cwd: string): Promise<string | undefined>;
-  /** Returns the bytes that `HEAD` records for `relativePath`, relative to `cwd`, or `undefined` when it records none. */
-  readHeadBlob(cwd: string, relativePath: string): Buffer | undefined;
   /** Returns a remote's fetch URL, or `undefined` when it is empty. Throws when git fails or cannot be spawned. */
   readRemoteUrl(cwd: string, name: string): Promise<string | undefined>;
   /** Returns the short name of the ref to which `ref` points, such as `origin/main`, or `undefined` when it is unset. */
@@ -43,12 +42,10 @@ export interface AgentsGit {
 export const realGit: AgentsGit = {
   checkIgnored,
   findTopLevel,
-  hasHeadCommit,
   isAncestor,
   listFilesContaining,
-  listHeadFiles,
   listRemotes,
-  readHeadBlob,
+  listTrackedFiles,
   readHeadCommit,
   readRemoteUrl,
   readSymbolicRef,
@@ -59,10 +56,7 @@ export const realGit: AgentsGit = {
 
 const execFileAsync = promisify(execFile);
 
-/**
- * Output cap for one synchronous git invocation, sized well past a bundle. The 1 MiB default throws `ENOBUFS` on a
- * larger blob, which `readHeadBlob` cannot distinguish from an absent one, so a recorded bundle would read as absent.
- */
+/** Output cap for one git invocation, well past the 1 MiB default that a large repository's file list can exceed. */
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 
 /** How long a lookup on the sync path may take before it times out without a result. */
@@ -84,16 +78,6 @@ async function checkIgnored(cwd: string, filePath: string): Promise<boolean | un
 /** Runs `git rev-parse --show-toplevel`. */
 async function findTopLevel(cwd: string): Promise<string | undefined> {
   return await readTrimmedOutput(cwd, ['rev-parse', '--show-toplevel']);
-}
-
-/** Runs `git rev-parse --verify --quiet HEAD`. */
-function hasHeadCommit(cwd: string): boolean {
-  try {
-    runGitSync(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD']);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Runs `git merge-base --is-ancestor`. */
@@ -125,14 +109,6 @@ async function listFilesContaining(cwd: string, needle: string): Promise<string[
   }
 }
 
-/** Runs `git ls-tree -r --name-only HEAD -- .`, which lists paths relative to the working directory. */
-function listHeadFiles(cwd: string): string[] {
-  return runGitSync(cwd, ['ls-tree', '-r', '--name-only', 'HEAD', '--', '.'])
-    .toString('utf8')
-    .split('\n')
-    .filter((line) => line !== '');
-}
-
 /** Runs `git remote`. */
 async function listRemotes(cwd: string): Promise<string[]> {
   const { stdout } = await execFileAsync('git', ['-C', cwd, 'remote']);
@@ -142,13 +118,12 @@ async function listRemotes(cwd: string): Promise<string[]> {
     .filter((name) => name.length > 0);
 }
 
-/** Runs `git cat-file blob HEAD:./<path>`; the `./` resolves the path against the working directory. */
-function readHeadBlob(cwd: string, relativePath: string): Buffer | undefined {
-  try {
-    return runGitSync(cwd, ['cat-file', 'blob', `HEAD:./${relativePath}`]);
-  } catch {
-    return;
-  }
+/** Runs `git ls-files -z -- .`, which lists paths relative to the working directory without quoting them. */
+function listTrackedFiles(cwd: string): string[] {
+  return runGitSync(cwd, ['ls-files', '-z', '--', '.'])
+    .toString('utf8')
+    .split('\0')
+    .filter((name) => name !== '');
 }
 
 /** Runs `git rev-parse HEAD`. */

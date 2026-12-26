@@ -11,8 +11,6 @@ export interface FakeGitAnswers {
   headCommit?: string;
   /** The files, relative to the working directory, that contain a needle; `undefined` outside a repository. */
   filesContaining?: (needle: string) => string[] | undefined;
-  /** The files that `HEAD` records, relative to the content root; giving any means `HEAD` is a commit. */
-  headFiles?: Readonly<Record<string, Buffer | string>>;
   /** Whether git ignores a path; `undefined` stands for a check that cannot answer. */
   ignored?: boolean | ((filePath: string) => boolean | undefined);
   /** The ref to which `origin/HEAD` points. */
@@ -21,30 +19,27 @@ export interface FakeGitAnswers {
   remotes?: Readonly<Record<string, string>> | Error;
   /** The working-tree root. */
   topLevel?: string;
+  /** The files that the index tracks, relative to the content root; omitted, git is outside a work tree. */
+  trackedFiles?: readonly string[];
   /** The refs that resolve. */
   verifiedRefs?: readonly string[];
 }
 
 /** Builds a git adapter that returns fixed values. */
 export function makeFakeGit(answers: FakeGitAnswers = {}): AgentsGit {
-  const { headFiles, remotes } = answers;
+  const { remotes, trackedFiles } = answers;
   return {
     checkIgnored: (_cwd, filePath) =>
       Promise.resolve(typeof answers.ignored === 'function' ? answers.ignored(filePath) : answers.ignored),
     findTopLevel: () => Promise.resolve(answers.topLevel),
-    hasHeadCommit: () => headFiles !== undefined,
     isAncestor: (cwd) =>
       Promise.resolve(typeof answers.ancestor === 'function' ? answers.ancestor(cwd) : (answers.ancestor ?? false)),
     listFilesContaining: (_cwd, needle) => Promise.resolve(answers.filesContaining?.(needle)),
-    listHeadFiles: () => {
-      if (headFiles === undefined) throw new Error('fake git: HEAD is not a commit');
-      return Object.keys(headFiles);
-    },
     listRemotes: () =>
       remotes instanceof Error ? Promise.reject(remotes) : Promise.resolve(Object.keys(remotes ?? {})),
-    readHeadBlob: (_cwd, relativePath) => {
-      const contents = headFiles?.[relativePath];
-      return contents === undefined ? undefined : Buffer.from(contents);
+    listTrackedFiles: () => {
+      if (trackedFiles === undefined) throw new Error('fake git: not inside a work tree');
+      return [...trackedFiles];
     },
     readHeadCommit: () => Promise.resolve(answers.headCommit),
     readRemoteUrl: (_cwd, name) =>
