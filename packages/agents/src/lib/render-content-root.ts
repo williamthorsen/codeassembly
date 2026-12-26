@@ -7,7 +7,7 @@ import { renderAmbientBody } from './ambient-body.ts';
 import { hasAmbientRegion, injectAmbientRegion } from './ambient-region.ts';
 import { ARTIFACT_TYPES, artifactFrontmatterPath, type ArtifactType } from './artifact-types.ts';
 import type { ContentDefect } from './content-defects.ts';
-import type { ContentRootRef } from './content-root-manifest.ts';
+import { CONTENT_MANIFEST_FILENAME, type ContentRootRef, readContentRootManifest } from './content-root-manifest.ts';
 import { createSourceResolver, type SourceResolver } from './content-sources.ts';
 import { buildHarnessDelegateCatalog } from './delegate-slots.ts';
 import { type DirectArtifacts, type ResolvedClosure, resolveSeedClosures } from './dependency-resolver.ts';
@@ -27,19 +27,22 @@ import {
   createContentRootLinkAnchor,
   createSkillLinkAnchor,
   type LinkAnchorContext,
+  resolveSupportNamespaceRoot,
   SOURCE_SUPPORT_DIR,
 } from './link-anchor.ts';
 import { type ResolvedRulebook, resolveRulebook } from './rulebook-deploy.ts';
 import { renderSkillFile } from './rulebook-skill.ts';
 import { renderRulebookBody, type RulebookRenderContext } from './rulebook-transform.ts';
 import { renderDeployedSkill, resolveDeclaredSkill, type ResolvedSkill } from './skill-deploy.ts';
-import { type RenderedSkillEntry, renderSupportEntry, type SkillDeployContext } from './skill-transform.ts';
+import type { RenderedSkillEntry, SkillDeployContext } from './skill-transform.ts';
 import {
   renderDeployedSubagent,
   resolveDeclaredSubagent,
   type ResolvedSubagent,
   type SubagentDeployContext,
 } from './subagent-deploy.ts';
+import { collectSupportCitations, matchSupportEntries, selectSupportEntries } from './support-citations.ts';
+import { renderSupportTree } from './support-deploy.ts';
 import type { HarnessId } from './types.ts';
 
 /** One rendered file, keyed by its POSIX path relative to the harness home, with its full text as deployed. */
@@ -229,14 +232,6 @@ export async function renderResolvedContentRoot(
     ]);
   }
 
-  const supportDir = `${config.skillsDirName}/${SOURCE_SUPPORT_DIR}/${rootRef.name}`;
-  for (const name of supportEntries) {
-    const relPath = `${ARTIFACT_TYPES.skill.contentPath}/${name}`;
-    await collect(relPath, () =>
-      renderSupportFiles(path.join(skillsDir, name), `${supportDir}/${name}`, root, skillContext),
-    );
-  }
-
   // A rulebook that failed its own render is left out of the region rather than raised again against this file.
   const ambientBody = renderAmbientBody(renderedAmbient, [], harnessId, () => rulebookContext);
   const templateFiles = await listGuidanceTemplateFiles(root, harnessId);
@@ -252,6 +247,29 @@ export async function renderResolvedContentRoot(
       return [{ path: fileName, content }];
     });
   }
+
+  // Rendered last, because the files above decide which support files a consumer receives: those that they cite, the
+  // ones that those cite in turn, and those that the root's manifest declares.
+  const supportRendered: Array<RenderedSkillEntry> = [];
+  for (const name of supportEntries) {
+    await collect(`${ARTIFACT_TYPES.skill.contentPath}/${name}`, async () => {
+      supportRendered.push(...(await renderSupportTree(path.join(skillsDir, name), name, root, skillContext)));
+      return [];
+    });
+  }
+  const declared = (await readContentRootManifest(root)).support;
+  for (const entry of declared) {
+    if (matchSupportEntries(supportRendered, entry).length === 0) {
+      failures.push({
+        file: CONTENT_MANIFEST_FILENAME,
+        error: new Error(`support entry "${entry}" does not name any support file under skills/`),
+      });
+    }
+  }
+  const namespaceRoot = resolveSupportNamespaceRoot(anchorContext);
+  const cited = files.flatMap((file) => collectSupportCitations(file.content, namespaceRoot));
+  const selected = selectSupportEntries(supportRendered, [...declared, ...cited], namespaceRoot);
+  files.push(...(await readRenderedEntries(`${config.skillsDirName}/${SOURCE_SUPPORT_DIR}/${rootRef.name}`, selected)));
 
   return { files, failures };
 }
@@ -286,26 +304,6 @@ async function readRenderedEntries(
     files.push({ path: `${prefix}/${entry.relPath}`, content });
   }
   return files;
-}
-
-/**
- * Renders one `skills/` support entry as `sync` delivers it: through the same `renderSupportEntry`, with anything that
- * is not Markdown read verbatim. `destPath` is where the entry deploys relative to the harness home.
- */
-async function renderSupportFiles(
-  srcPath: string,
-  destPath: string,
-  contentRoot: string,
-  skillContext: SkillDeployContext,
-): Promise<ReadonlyArray<RenderedFile>> {
-  const rendered = await renderSupportEntry(srcPath, path.posix.basename(destPath), contentRoot, skillContext);
-  if (rendered.kind === 'verbatim') {
-    return [{ path: destPath, content: await readFile(srcPath, 'utf8') }];
-  }
-  if (rendered.kind === 'markdown') {
-    return [{ path: destPath, content: rendered.content }];
-  }
-  return readRenderedEntries(destPath, rendered.entries);
 }
 
 /**

@@ -18,6 +18,7 @@ import { isSyncValidationError } from '../sync-validation-error.ts';
 import { ambientRegionNote } from '../test-utils/ambient-region-note.ts';
 import { renderReportLines } from '../test-utils/render-report-lines.ts';
 import { renderReportText } from '../test-utils/render-report-text.ts';
+import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -138,6 +139,7 @@ describe(syncGlobalCommand, () => {
   it("delivers a source's support entries into its namespace under the home skills dir", async () => {
     await mkdir(path.join(contentDir, 'skills', '_data'), { recursive: true });
     await writeFile(path.join(contentDir, 'skills', '_data', 'concision.md'), '# Concision\n', 'utf8');
+    await writeSupportManifest(contentDir, ['_data/concision.md']);
     await declareRaw('rulebooks:\n  use: []\n');
 
     await syncGlobalCommand(makeOptions(), homeDir, fakeGit);
@@ -146,6 +148,24 @@ describe(syncGlobalCommand, () => {
     expect(await readFile(path.join(sourcesRoot, FIXTURE_SOURCE_NAME, '_data', 'concision.md'), 'utf8')).toBe(
       '# Concision\n',
     );
+  });
+
+  it('delivers a support file that only the harness guidance template cites', async () => {
+    await writeFixtureSupportFile('_data/concision.md');
+    await writeFixtureSupportFile('_data/uncited.md');
+    await mkdir(path.join(contentDir, 'guidance', '_harnesses', 'claude'), { recursive: true });
+    await writeFile(
+      path.join(contentDir, 'guidance', '_harnesses', 'claude', 'CLAUDE.md'),
+      '# Guidance\n\nFull principle: `{harness_home_dir}/skills/_data/concision.md`.\n',
+      'utf8',
+    );
+    await declareRaw('rulebooks:\n  use: []\n');
+
+    await syncGlobalCommand(makeOptions(), homeDir, fakeGit);
+
+    const namespace = path.join(homeDir, '.claude', 'skills', '_sources', FIXTURE_SOURCE_NAME, '_data');
+    expect(existsSync(path.join(namespace, 'concision.md'))).toBe(true);
+    expect(existsSync(path.join(namespace, 'uncited.md'))).toBe(false);
   });
 
   it("resolves an inline support reference in a rulebook to the source's ~-anchored namespace", async () => {

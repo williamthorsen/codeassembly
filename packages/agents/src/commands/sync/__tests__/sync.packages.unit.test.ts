@@ -10,6 +10,7 @@ import type { InstallOptions } from '../../../lib/types.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../../test-utils/declare-fixture-source.ts';
 import { syncCommand } from '../sync.ts';
 import { renderReportText } from '../test-utils/render-report-text.ts';
+import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -363,6 +364,7 @@ describe('sync with a declared package', () => {
     it('deploys only the declared artifacts and their closure, with support under the package namespace', async () => {
       await writeRulebook(packageContent(), 'pkg-dep', 'delivery: skill', 'Package dependency.');
       await writeSkill(packageContent(), 'pkg-skill', 'dependencies:\n  rulebooks:\n    - pkg-dep\n');
+      await writeSupportManifest(packageContent(), ['_data/house-style.md']);
       await writeSkill(packageContent(), 'pkg-undeclared');
       await writeSubagent(packageContent(), 'pkg-agent');
       await writeSupportFile(packageContent(), path.join('_data', 'house-style.md'));

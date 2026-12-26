@@ -11,6 +11,7 @@ import type { InstallOptions } from '../../../lib/types.ts';
 import { buildContentTree } from '../../test-utils/build-content-tree.ts';
 import { declareFixtureSource, FIXTURE_SOURCE_NAME } from '../../test-utils/declare-fixture-source.ts';
 import { syncGlobalCommand } from '../sync.ts';
+import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -44,6 +45,7 @@ describe('sync --global support-directory _partials exclusion', () => {
     await mkdir(path.join(supportSrc, 'modules', '_partials'), { recursive: true });
     await writeFile(path.join(supportSrc, 'modules', 'sub.md'), '# Sub\n', 'utf8');
     await writeFile(path.join(supportSrc, 'modules', '_partials', 'inner.md'), 'inner partial\n', 'utf8');
+    await writeSupportManifest(contentDir, ['nested-support']);
 
     using _silent = silenceConsole(['info', 'warn']);
     await syncGlobalCommand(makeOptions(), homeDir, fakeGit);

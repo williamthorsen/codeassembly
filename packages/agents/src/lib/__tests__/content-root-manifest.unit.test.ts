@@ -25,25 +25,51 @@ describe(readContentRootManifest, () => {
   it('reads a root without a manifest as format 1', async () => {
     const root = await makeRoot(baseDir, 'bare');
 
-    expect(await readContentRootManifest(root)).toEqual({ format: 1 });
+    expect(await readContentRootManifest(root)).toEqual({ format: 1, support: [] });
   });
 
   it('reads the declared format', async () => {
     const root = await makeRoot(baseDir, 'declared', 'format: 1\n');
 
-    expect(await readContentRootManifest(root)).toEqual({ format: 1 });
+    expect(await readContentRootManifest(root)).toEqual({ format: 1, support: [] });
   });
 
   it('reads a format that this tool does not support, leaving the support decision to the caller', async () => {
     const root = await makeRoot(baseDir, 'ahead', 'format: 99\n');
 
-    expect(await readContentRootManifest(root)).toEqual({ format: 99 });
+    expect(await readContentRootManifest(root)).toEqual({ format: 99, support: [] });
   });
 
   it('accepts an unknown key alongside the format', async () => {
     const root = await makeRoot(baseDir, 'reserved', 'format: 1\nhelpers:\n  - src/kb-add/cli.ts\n');
 
-    expect(await readContentRootManifest(root)).toEqual({ format: 1 });
+    expect(await readContentRootManifest(root)).toEqual({ format: 1, support: [] });
+  });
+
+  it('reads the declared support files as normalized paths', async () => {
+    const root = await makeRoot(
+      baseDir,
+      'support',
+      'format: 4\nsupport:\n  - _data/work-types.json\n  - ./_data/briefs/\n',
+    );
+
+    expect(await readContentRootManifest(root)).toEqual({
+      format: 4,
+      support: ['_data/work-types.json', '_data/briefs/'],
+    });
+  });
+
+  it.each([
+    ['a scalar', 'support: _data/work-types.json\n'],
+    ['a non-string entry', 'support:\n  - 3\n'],
+    ['an empty entry', "support:\n  - ''\n"],
+    ['the skills directory itself', 'support:\n  - .\n'],
+    ['an absolute path', 'support:\n  - /etc/passwd\n'],
+    ['a path that leaves skills/', 'support:\n  - _data/../../scripts/x.mjs\n'],
+  ])('rejects a support list with %s', async (label, body) => {
+    const root = await makeRoot(baseDir, `support-${label.replaceAll(' ', '-')}`, `format: 4\n${body}`);
+
+    await expect(readContentRootManifest(root)).rejects.toThrow(/support/);
   });
 
   it('rejects a manifest whose YAML will not parse, naming the file', async () => {

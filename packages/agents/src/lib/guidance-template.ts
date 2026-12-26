@@ -15,6 +15,39 @@ import { isEnoent } from './type-guards.ts';
 import type { HarnessId } from './types.ts';
 
 /**
+ * Reports the roots providing a guidance template for `harnessId`, highest precedence first, each paired with the file
+ * names that it installs. A root provides a template when its `guidance/_harnesses/<harnessId>/` directory contains at
+ * least one such file; a directory that is absent, or contains only dotfiles and subdirectories, provides nothing, so
+ * it cannot shadow the root that would otherwise supply the harness.
+ *
+ * The file names are returned with the root so that selection and installation apply one definition of an installable
+ * entry. Because `copyItem` copies a directory recursively and `computeContentHash` reads a file, an entry that the
+ * two passes classified differently would be written to the harness home and then fail the hash that records it.
+ *
+ * Ownership is whole-directory rather than per file, which keeps the template's `guidance/shared/AGENTS.md`
+ * include resolving inside the one root from which the template came.
+ */
+export async function findGuidanceTemplateRoots(
+  roots: ReadonlyArray<ContentRootRef>,
+  harnessId: HarnessId,
+): Promise<ReadonlyArray<GuidanceTemplateRoot>> {
+  const shipping: Array<GuidanceTemplateRoot> = [];
+  for (const root of roots) {
+    const fileNames = await listGuidanceTemplateFiles(root.dir, harnessId);
+    if (fileNames.length > 0) {
+      shipping.push({ root, fileNames });
+    }
+  }
+  return shipping;
+}
+
+/** One content root providing a harness's guidance template, and the file names that it installs from there. */
+export interface GuidanceTemplateRoot {
+  readonly root: ContentRootRef;
+  readonly fileNames: ReadonlyArray<string>;
+}
+
+/**
  * Lists the file names that a root's `guidance/_harnesses/<harnessId>/` template directory installs into the harness
  * home: its visible regular files. A directory that is absent, or that contains only dotfiles and subdirectories,
  * lists nothing.

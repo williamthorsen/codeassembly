@@ -11,6 +11,7 @@ import { syncCommand } from '../sync.ts';
 import { createSyncFixture } from '../test-utils/create-sync-fixture.ts';
 import { renderReportLines } from '../test-utils/render-report-lines.ts';
 import { renderReportText } from '../test-utils/render-report-text.ts';
+import { writeSupportManifest } from '../test-utils/write-support-manifest.ts';
 
 /** A git adapter that responds as git does outside any repository. */
 const fakeGit = makeFakeGit();
@@ -58,6 +59,11 @@ describe(syncCommand, () => {
       const full = path.join(sourceDir, 'skills', relPath);
       await mkdir(path.dirname(full), { recursive: true });
       await writeFile(full, content, 'utf8');
+    }
+
+    /** Writes the source's content manifest, declaring `relPaths` under `support:`, or none when it is empty. */
+    async function declareSourceSupport(...relPaths: ReadonlyArray<string>): Promise<void> {
+      await writeSupportManifest(sourceDir, relPaths);
     }
 
     /** Writes the project codeassembly.yaml declaring the fixture source, an `org` source above it, and `body`. */
@@ -262,6 +268,7 @@ describe(syncCommand, () => {
       const scopedDir = `${sourceDir}-scoped`;
       await mkdir(path.join(scopedDir, 'skills', '_data'), { recursive: true });
       await writeFile(path.join(scopedDir, 'skills', '_data', 'a.md'), '# A\n', 'utf8');
+      await writeSupportManifest(scopedDir, ['_data']);
 
       try {
         await declareFixtureSource(
@@ -274,6 +281,7 @@ describe(syncCommand, () => {
         expect(existsSync(path.join(sourcesRoot, '@acme', 'guidance', '_data', 'a.md'))).toBe(true);
 
         await rm(path.join(scopedDir, 'skills', '_data'), { recursive: true });
+        await writeSupportManifest(scopedDir, []);
         await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
 
         expect(existsSync(sourcesRoot)).toBe(false);
@@ -284,6 +292,7 @@ describe(syncCommand, () => {
 
     it("delivers a source's skill support entries into that source's namespace", async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
 
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
@@ -344,10 +353,13 @@ describe(syncCommand, () => {
     it('keeps three sources from masking one another', async () => {
       const otherDir = `${sourceDir}-other`;
       await writeSourceSupport('_data/shared.md', 'From org.\n');
+      await declareSourceSupport('_data/shared.md');
       await mkdir(path.join(otherDir, 'skills', '_data'), { recursive: true });
       await writeFile(path.join(otherDir, 'skills', '_data', 'shared.md'), 'From other.\n', 'utf8');
+      await writeSupportManifest(otherDir, ['_data/shared.md']);
       await mkdir(path.join(contentDir, 'skills', '_data'), { recursive: true });
       await writeFile(path.join(contentDir, 'skills', '_data', 'shared.md'), 'From fixture.\n', 'utf8');
+      await writeSupportManifest(contentDir, ['_data/shared.md']);
       await declareFixtureSource(
         projectRoot,
         contentDir,
@@ -370,6 +382,7 @@ describe(syncCommand, () => {
 
     it('retracts the support entries a dropped source delivered', async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
       const sourcesRoot = path.join(projectRoot, '.claude', 'skills', '_sources');
@@ -383,6 +396,7 @@ describe(syncCommand, () => {
 
     it('names the support deliveries a real run would make in a dry run, writing nothing', async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
 
       const output = renderReportText(await syncCommand(makeOptions({ dryRun: true }), projectRoot, homeDir, fakeGit), {
@@ -400,6 +414,7 @@ describe(syncCommand, () => {
     // a preview computed from the tree that the run is about to change: The incoming namespace does not exist yet.
     it('names only the outgoing namespace when a source is renamed', async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
       const sourcesRoot = path.join(projectRoot, '.claude', 'skills', '_sources');
@@ -420,23 +435,26 @@ describe(syncCommand, () => {
 
     it('names the namespace that a still-declared source empties', async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
       const sourcesRoot = path.join(projectRoot, '.claude', 'skills', '_sources');
       await rm(path.join(sourceDir, 'skills', '_data'), { recursive: true });
+      await declareSourceSupport();
 
       const output = renderReportText(await syncCommand(makeOptions({ dryRun: true }), projectRoot, homeDir, fakeGit), {
         dryRun: true,
         level: 'info',
       });
 
-      expect(output).toContain(`retract source support ${path.join(sourcesRoot, 'org')} (source provides none)`);
+      expect(output).toContain(`retract source support ${path.join(sourcesRoot, 'org')} (nothing cited or declared)`);
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
       expect(existsSync(path.join(sourcesRoot, 'org'))).toBe(false);
     });
 
     it('names the source-support retraction that a real run would perform, writing nothing', async () => {
       await writeSourceSupport('_data/house-style.md', '# House style\n');
+      await declareSourceSupport('_data/house-style.md');
       await declareWithSource('rulebooks:\n  use: []\n');
       await syncCommand(makeOptions(), projectRoot, homeDir, fakeGit);
       const sourcesRoot = path.join(projectRoot, '.claude', 'skills', '_sources');
