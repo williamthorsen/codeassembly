@@ -71,6 +71,26 @@ describe('check in the memex layout', () => {
     expect(errorRules(result.findings)).toStrictEqual([]);
   });
 
+  it('reports no finding for a source whose document does not end with a newline', async () => {
+    const kbRoot = await copyFixtureStore('memex');
+    const written = await writeSource({
+      storePath: kbRoot,
+      source: {
+        externalId: 'email:<unterminated@mail.example.com>',
+        date: '2026-12-02',
+        author: 'Jane Doe',
+        recipients: [],
+        title: 'Unterminated',
+        document: 'Dear all,\n\nThe terms.',
+      },
+    });
+
+    const result = await check({ kbRoot });
+
+    expect(rulesFor(result.findings, written.path)).toStrictEqual([]);
+    expect(errorRules(result.findings)).toStrictEqual([]);
+  });
+
   it("runs the tag-alias lint over the records, and the paths lint over every record but a source's", async () => {
     const kbRoot = await copyFixtureStore('memex');
     await writeFiles(kbRoot, { '.kb/tag-aliases.yaml': 'aliases:\n  formatting: [fmt]\n' });

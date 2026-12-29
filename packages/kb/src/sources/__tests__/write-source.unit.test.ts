@@ -137,4 +137,19 @@ describe('writeSource in the memex layout', () => {
     expect(read?.path).toBe(result.relativePath);
     expect(read?.document).toBe(bracketed.document);
   });
+
+  it('writes a source whose document does not end with a newline, byte for byte', async () => {
+    const storePath = await copyFixtureStore('memex');
+    const unterminated = {
+      ...memexSource,
+      externalId: 'email:<unterminated@mail.example.com>',
+      document: 'Dear all,\r\n\r\nThe terms.',
+    };
+
+    const result = await writeSource({ storePath, source: unterminated });
+
+    const read = await (await openKbStore({ root: storePath })).findSource(unterminated.externalId);
+    expect(read?.path).toBe(result.relativePath);
+    expect(read?.document).toBe(unterminated.document);
+  });
 });
