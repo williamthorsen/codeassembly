@@ -7670,7 +7670,10 @@ var SHARED_CHECKS_REF = "main";
 var SHARED_CI_WORKFLOW_PATH = ".github/workflows/kb-checks.yaml";
 var SHARED_HOOKS_CONFIG_PATH = "packages/kb/lefthook/kb-hooks.yml";
 function buildPrettierConfig(sourcesDir) {
-  return { embeddedLanguageFormatting: "off", overrides: [{ files: `${sourcesDir}/**`, options: { requirePragma: true } }] };
+  return {
+    embeddedLanguageFormatting: "off",
+    overrides: [{ files: `${sourcesDir}/**`, options: { requirePragma: true } }]
+  };
 }
 function buildPrettierHeader(sourcesDir) {
   return `# Formatting configuration for this knowledge store.
@@ -7724,9 +7727,12 @@ var CANONICAL_FILES = [
     render: renderSourcesGitattributesSeed,
     layout: "memex"
   },
-  ...SCHEMA_COPY_FILES.map(
-    (path4) => ({ path: path4, ownership: "managed", render: () => readShippedSchema(path4), layout: "memex" })
-  )
+  ...SCHEMA_COPY_FILES.map((path4) => ({
+    path: path4,
+    ownership: "managed",
+    render: () => readShippedSchema(path4),
+    layout: "memex"
+  }))
 ];
 function readShippedSchema(path4) {
   return readFileSync(join(findPackageRoot(import.meta.url), "schemas", "v1", basename(path4)), "utf8");

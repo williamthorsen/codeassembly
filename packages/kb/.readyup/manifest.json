@@ -59,7 +59,7 @@
           "path": "../src/filesystem/exists.ts"
         },
         {
-          "hash": "90a7b31b",
+          "hash": "10b9d2b4",
           "kind": "module",
           "path": "../src/layout/detect-store-layout.ts"
         },
@@ -79,12 +79,12 @@
           "path": "../src/layout/store-layout.ts"
         },
         {
-          "hash": "42c8f5e5",
+          "hash": "145da453",
           "kind": "module",
           "path": "../src/scaffold/canonical-set.ts"
         },
         {
-          "hash": "c3e48dd1",
+          "hash": "6dd64512",
           "kind": "module",
           "path": "../src/scaffold/render-seeds.ts"
         },
@@ -99,7 +99,7 @@
       "readyupVersion": "0.47.5",
       "source": "kits/default.ts",
       "sourceHash": "3ff2ae2a",
-      "targetHash": "0d9d1a01"
+      "targetHash": "0734fe3e"
     }
   ]
 }
