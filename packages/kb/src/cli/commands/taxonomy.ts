@@ -5,7 +5,8 @@ import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
 import { detectStoreLayout } from '../../layout/detect-store-layout.ts';
-import { resolveKbDir, TAXONOMY_FILE } from '../../layout/index.ts';
+import { MEMEX_ASSERTIONS_DIR, resolveKbDir, TAXONOMY_FILE } from '../../layout/index.ts';
+import { openKbStore } from '../../store/open-kb-store.ts';
 import { deriveDomains } from '../../taxonomy/domain-paths.ts';
 import { loadTaxonomy } from '../../taxonomy/load-taxonomy.ts';
 import { writeTaxonomy } from '../../taxonomy/write-taxonomy.ts';
@@ -40,11 +41,11 @@ Exit codes:
 /**
  * Runs `kb taxonomy`: parses options, resolves the store, derives the domains implied by its notes, and declares them.
  *
- * The command derives the domains from the same enumeration that `kb check` reads, so a later `kb check` does not
- * report any taxonomy drift for a store that this command back-filled. A store that the registry marks `readonly` is
- * refused, and so is a store in the memex layout. The loaders throw a `KbLoaderError` for a malformed `.kb/config.yaml`
- * or `.kb/taxonomy.yaml`, and the command maps that error to exit 2; any other error propagates to the caller as a real
- * crash.
+ * In the legacy layout, the command derives the domains from the same enumeration that `kb check` reads, so a later
+ * `kb check` does not report any taxonomy drift for a store that this command back-filled; in the memex layout, it
+ * derives them from the folders of the store's assertions. A store that the registry marks `readonly` is refused. The
+ * loaders throw a `KbLoaderError` for a malformed `.kb/config.yaml` or `.kb/taxonomy.yaml`, and the command maps that
+ * error to exit 2; any other error propagates to the caller as a real crash.
  */
 export async function runTaxonomy(input: {
   argv: readonly string[];
@@ -77,10 +78,6 @@ export async function runTaxonomy(input: {
   if (resolved.readonly) {
     const name = resolved.store.name ?? resolved.store.path;
     const message = `knowledge base "${name}" is marked readonly in kb.yaml; taxonomy init is refused`;
-    return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${message}\n` };
-  }
-  if ((await detectStoreLayout(resolved.store.path)) === 'memex') {
-    const message = `${resolved.store.path} is in the memex layout, which taxonomy init does not support yet`;
     return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${message}\n` };
   }
   const kbRoot: KbRoot = { path: resolved.store.path, kbDir: resolveKbDir(resolved.store.path) };
@@ -164,9 +161,7 @@ async function initTaxonomy(input: { kbRoot: KbRoot; merge: boolean; git: KbGit 
     return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${message}\n` };
   }
 
-  const config = await loadKbConfig({ kbRoot });
-  const notes = await enumerateNotes({ kbRoot: kbRoot.path, config, git });
-  const domains = deriveDomains(notes.map((note) => note.relativePath));
+  const domains = await deriveStoreDomains({ kbRoot, git });
 
   if (domains.length === 0) {
     return {
@@ -185,6 +180,24 @@ async function initTaxonomy(input: { kbRoot: KbRoot; merge: boolean; git: KbGit 
     return { exitCode: 0, stdout: `${TAXONOMY_FILE} already declares every derived domain\n`, stderr: '' };
   }
   return { exitCode: 0, stdout: `declared ${added.length} domains in ${TAXONOMY_FILE}\n`, stderr: '' };
+}
+
+/**
+ * Derives the domains that a store's assertions imply. A memex store's assertions are read through the store reader,
+ * which includes an assertion that does not map onto the domain model, since its folder still implies a domain.
+ */
+async function deriveStoreDomains(input: { kbRoot: KbRoot; git: KbGit }): Promise<string[]> {
+  const { kbRoot, git } = input;
+  if ((await detectStoreLayout(kbRoot.path)) === 'memex') {
+    const { records, problems } = await (await openKbStore({ root: kbRoot.path })).listAssertions();
+    return deriveDomains(
+      [...records, ...problems].map((entry) => entry.path),
+      MEMEX_ASSERTIONS_DIR,
+    );
+  }
+  const config = await loadKbConfig({ kbRoot });
+  const notes = await enumerateNotes({ kbRoot: kbRoot.path, config, git });
+  return deriveDomains(notes.map((note) => note.relativePath));
 }
 
 // endregion | Helpers

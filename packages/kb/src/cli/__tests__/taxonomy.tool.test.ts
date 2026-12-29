@@ -1,17 +1,22 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { check } from '../../check/check.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
-import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
+import { makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { run } from '../run.ts';
 
 const VALID =
   '---\ntitle: A\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\n---\n\nBody.\n';
+
+/** An assertion that memex reads and that `kb` refuses, because it does not contain `tags` or `updated-at`. */
+const BROKEN_MEMEX_ASSERTION =
+  '---\nid: 01M8Z0000000000000000000AB\nrecord-type: assertion\ntitle: Broken\ncreated-at: 2026-12-01\n---\n\nBody.\n';
 
 const POPULATED = {
   'content/assertions/engineering/tooling/versioning/Releases.md': VALID,
@@ -20,13 +25,18 @@ const POPULATED = {
 };
 
 describe('kb taxonomy init', () => {
-  it('exits 2 and names the layout for a store in the memex layout', async () => {
-    const store = await makeMemexStore();
+  it("declares the folders of a memex store's assertions, including one that does not map onto the model", async () => {
+    const store = await copyFixtureStore('memex');
+    await mkdir(join(store, 'records/assertions/languages/rust'), { recursive: true });
+    await writeFile(
+      join(store, 'records/assertions/languages/rust/broken--01M8Z0000000000000000000AB.md'),
+      BROKEN_MEMEX_ASSERTION,
+    );
 
     const result = await run({ argv: ['taxonomy', 'init'], cwd: store });
 
-    expect(result.exitCode).toBe(2);
-    expect(result.stderr).toMatch(/^kb taxonomy: .* memex layout/);
+    expect(result.exitCode).toBe(0);
+    expect(await readTaxonomy(store)).toBe('provisional:\n  languages:\n  languages/rust:\n  tooling:\n');
   });
 
   it('declares every folder containing notes and each of its ancestors', async () => {

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
-import { isKbLayoutError, TAXONOMY_FILE } from '../../layout/index.ts';
+import { TAXONOMY_FILE } from '../../layout/index.ts';
 import { kbRootAt, makeKbRoot } from '../../test-utils/kb-root.ts';
 import { makeMemexStore } from '../../test-utils/make-store.ts';
 import type { KbRoot } from '../../types.ts';
@@ -19,12 +19,13 @@ domains:
 `;
 
 describe(writeTaxonomy, () => {
-  it('refuses a store in the memex layout', async () => {
+  it('writes the taxonomy of a store in the memex layout into its .kb/ directory', async () => {
     const kbRoot = kbRootAt(await makeMemexStore());
 
-    await expect(
-      writeTaxonomy({ kbRoot, declarations: [{ path: 'engineering', provisional: false }] }),
-    ).rejects.toSatisfy(isKbLayoutError);
+    const { added } = await writeTaxonomy({ kbRoot, declarations: [{ path: 'engineering', provisional: false }] });
+
+    expect(added).toStrictEqual(['engineering']);
+    expect(await readFile(join(kbRoot.path, TAXONOMY_FILE), 'utf8')).toBe('domains:\n  engineering:\n');
   });
 
   it('creates the file and the requested block when none exists', async () => {
