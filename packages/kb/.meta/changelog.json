@@ -1,5 +1,75 @@
 [
   {
+    "version": "0.20.0",
+    "date": "2026-12-29",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Makes the shared `kb-checks.yaml` workflow pass the pull request's base commit, or the push's previous commit, to `kb check --base`, so that `kb check` compares a memex store's records with that commit rather than warning that the comparison did not run. (#2472)",
+            "hash": "a337df5d7e2c0dc4a716a831e20c68d8bc27b2ab",
+            "entry": 1
+          },
+          {
+            "description": "Adds the `kb convert` command, which converts a store to the memex layout in a commit of `git mv` renames followed by a rewrite commit, so that `git log --follow` follows each moved file, and which refuses a store that is already converted, unregistered, outside git, or has uncommitted changes; `kb convert --dry-run --all` reports what converting every registered store would do. (#2476)",
+            "hash": "d9000028e1ea05430d00c4d0d6d42e50e97bceac",
+            "entry": 1
+          },
+          {
+            "description": "Makes `kb scaffold` read the scope of a memex-layout store, and `kb check` the visibility of a linked one, from its `store.yaml`, and makes `kb check` report a permitted link into a memex store as the `wikilinks.store-unavailable` warning, because a link by title cannot resolve to a memex record. (#2476)",
+            "hash": "d9000028e1ea05430d00c4d0d6d42e50e97bceac",
+            "entry": 2
+          }
+        ]
+      },
+      {
+        "title": "🏗️ Internal features",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Adds `convertStore` in `packages/kb/src/convert/convert-store.ts`, which returns the moves, writes, and deletions that convert a legacy kb store to the memex layout, or every refusal from every stage at once, each with the store-relative path to which it applies. (#2474)",
+            "hash": "0e52421780edc02caf89aa61eec950db33d2bd3f",
+            "entry": 1
+          },
+          {
+            "description": "Defines the conversion that `convertStore` computes: Each assertion and source gets a `<slug>--<ulid>` file name, every file under `content/` moves to `records/` with `events/` renamed to `observations/`, fields take their memex names, wikilinks and Markdown links, including their anchors, point to the new paths and heading texts, `store.yaml` is written and `.kb/config.yaml` rewritten, and `.kb/schema.yaml` is deleted. (#2474)",
+            "hash": "0e52421780edc02caf89aa61eec950db33d2bd3f",
+            "entry": 2
+          },
+          {
+            "description": "Has `convertStore` open the converted store in memory through memex and return each error that memex reports as a refusal, which means that a returned conversion passes memex validation. (#2474)",
+            "hash": "0e52421780edc02caf89aa61eec950db33d2bd3f",
+            "entry": 3
+          }
+        ]
+      },
+      {
+        "title": "🧪 Tests",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Adds tests for a memex-layout source whose document does not end with a newline: A `writeSource` test writes a CRLF document and reads it back byte for byte through `findSource`, and a tool test asserts that `kb check` does not report any finding for such a source. (#2473)",
+            "hash": "e79743013c18e18335bcdf2f1533d05aff48cb39",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "📚 Documentation",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Names `memex store check` in place of the deprecated `memex check` as the command that validates a store against its schemas in `packages/kb/docs/records.md`. (#2477)",
+            "hash": "760376bba63c4cffb6911fd63bc572b1b5fb5d03",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.19.0",
     "date": "2026-12-29",
     "sections": [
