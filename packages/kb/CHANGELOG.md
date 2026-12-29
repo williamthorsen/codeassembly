@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.19.0 — 2026-12-29
+
+### 🎉 Features
+
+- Adds `openKbStore`, exported from `@williamthorsen/kb/store`, which reads the observations, assertions, and sources of a store in either the legacy layout or the memex layout and returns them as one set of record types with memex field names. (#2461)
+- Ships the memex schemas for an observation and the overlays for an assertion and a source in `schemas/v1/`, exported as `@williamthorsen/kb/schemas/*`, so that a memex-layout store can declare `kb`'s record types. (#2461)
+- Adds `detectStoreLayout`, which reports a store whose root contains `store.yaml` as memex-layout, and makes `writeNote`, `writeSource`, `writeTaxonomy`, `scaffold`, and `check` throw a `KbLayoutError` for such a store, and `kb scaffold`, `kb check`, and `kb taxonomy init` exit 2 for one. (#2461)
+- Adds `createObservation`, `updateObservation`, `createAssertion`, `updateAssertion`, and `supersedeAssertion` to `@williamthorsen/kb/store`, each of which writes a record in the layout that the store is in and returns either the record as written or a refusal whose reason is `exists`, `invalid`, or `not-found`. (#2463)
+- Extends `writeSource` and `findSource` to a memex store, in which `writeSource` writes a `document` of kind `source` to `records/sources/` and `findSource` looks it up by its `external-id`. (#2463)
+- Extends `scaffold` and `kb scaffold`, which refused a memex store, to write that layout's canonical set into one: `records/` with its observations and sources folders, the sources folder's `.gitattributes`, a Prettier override for `records/sources/**`, and copies of the kb schemas. (#2463)
+- Extends `kb taxonomy init` and `writeTaxonomy` to a memex store, for which `kb taxonomy init` derives the domains from the folders of the assertions under `records/assertions/`. (#2463)
+- Names the `@williamthorsen/kb/store` record writers in the `KbLayoutError` that `writeNote` throws for a path inside a memex store. (#2463)
+- Exports the store-relative paths of the memex layout from `@williamthorsen/kb/layout`, such as `RECORDS_DIR`, `MEMEX_SOURCES_DIR`, and `SCHEMA_COPY_FILES`. (#2463)
+- Extends `kb check` and `check` to validate a store in the memex layout, which they refused before, by reporting memex's validation findings under the `memex.` prefix and running the `tag-alias`, `paths`, `taxonomy`, and `config` lints over the store's records. (#2468)
+- Adds store checks to `kb check` for a memex-layout store, which report as errors a leftover `content/` folder, a `store.yaml` that lacks `kb`'s record-type declaration, an observation or source outside its folder, a schema copy that is missing or differs from the shipped one, a source whose document no longer matches its digest, and two sources with one `external-id`. (#2468)
+- Adds `KB_MEMEX_RECORD_TYPES`, `KB_MEMEX_SIDECARS`, and `findDeclarationDefects` to `./layout`, which define the `store.yaml` declaration of `kb`'s record types, including the `verbatim` setting under which `writeSource` writes a source document that contains `[[...]]` text byte for byte, and report each entry that a manifest lacks or declares differently. (#2468)
+- Adds a comparison to `kb check` that reports an observation in a memex store whose provenance fields (`id`, `record-type`, `created-at`, `session`, `cwd`, `repo`, `harness`) changed since a base commit as `history.provenance-changed`, and a source whose frontmatter or document changed as `history.source-changed`, warning with `history.not-compared` when the base cannot be resolved or opened. (#2469)
+- Adds the `--base <ref>` option to `kb check`, which compares the store with the merge-base of `<ref>` and HEAD in place of the default merge-base of the branch's upstream and HEAD, and exits with code 2 when `<ref>` does not resolve. (#2469)
+- Adds a `history` option to the `check()` function, which takes either `{ commit }` to compare a memex store with that commit or `{ unavailable }` to report the reason given as a `history.not-compared` warning. (#2469)
+
+### ⚙️ Tooling
+
+- Replaces `import.meta.main`, which Node provides only from 24.2, in the agent-logic corpus, schema, and instructions scripts and in the kb `truncate-millisecond-captured-at.ts` script with a check that compares `import.meta.filename` with the real path of `process.argv[1]`, which makes the scripts run on Node 24.0 and 24.1 instead of exiting without doing anything. (#2448)
+
+### 📦 Dependencies
+
+- Adds `@williamthorsen/memex` 0.1.0 as a dependency of `@williamthorsen/kb` and raises the package's `engines.node` range from `>=24` to `>=24.16.0`, which memex requires. (#2461)
+- Upgrades `@williamthorsen/memex` from 0.1.0 to 0.2.0, which renames the record-type setting `slug` to `has-slug` and accepts a wider range of `date` values. (#2468)
+
+### 📚 Documentation
+
+- Moves the reference sections of the `kb` README into `checking.md`, `cli.md`, `records.md`, `registry.md`, `store-config.md`, and `store-maintenance.md` under `packages/kb/docs/`, which keeps the README under npm's size limit once release-kit adds the release notes, and points the `kb create` and `kb scaffold` help at `docs/store-maintenance.md`. (#2471)
+
 ## 0.18.0 — 2026-12-24
 
 ### 🎉 Features

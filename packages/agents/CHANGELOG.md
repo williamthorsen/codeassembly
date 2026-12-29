@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.0 — 2026-12-29
+
+### 🎉 Features
+
+- Limits the support files that `codeassembly sync` delivers to `skills/_sources/<name>/` to those that the deployed skills, rulebooks, and subagents cite, directly or through another delivered support file, plus those that the harness guidance file written by `install` cites in a `sync --global`, and removes every other support file at the next `sync`. (#2455)
+- Adds the `support:` key to the content root's manifest, which lists paths relative to the root's `skills/` that `sync` delivers whenever the root is declared, with a directory entry covering every file beneath it and an entry that names nothing under `skills/` failing the run before any file is written. (#2455)
+- Adds each support file that the run would remove because nothing cites or declares it any longer to the `sync --dry-run` report, and replaces the "(source provides none)" label of an emptied namespace with "(nothing cited or declared)". (#2455)
+- Limits the support files that `renderContentRoot` returns to the ones that its rendered files cite or that the root's `support:` key declares, matching what `sync` delivers, and reports a failure for any `support:` entry that does not match a support file under `skills/`. (#2455)
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `codeassembly bundle-helpers --check` reported a rebuilt bundle as differing from a fresh build until the bundle was committed, by comparing with the working tree rather than `HEAD` and reporting a declared bundle absent from the working tree as missing. (#2456)
+- Fixes the issue that the rebuild command printed by a failed `bundle-helpers --check` failed when pasted at a repository root whose `package.json` does not declare the content root, by naming the content root in `--content` as an absolute path. (#2456)
+
 ## 0.29.0 — 2026-12-25
 
 ### 🎉 Features
