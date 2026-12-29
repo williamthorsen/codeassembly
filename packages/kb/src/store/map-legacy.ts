@@ -3,6 +3,59 @@ import { type KbEvent, parseEvent } from '../records/event.ts';
 import { type KbSource, parseSource } from '../records/source.ts';
 import type { KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
 
+/**
+ * Rebuilds the legacy assertion that {@link projectAssertion} projects onto `assertion`: `superseded-by` moves back from
+ * `extra` to its typed field, and the body regains its separating blank line.
+ */
+export function buildLegacyAssertion(assertion: KbStoredAssertion): KbAssertion {
+  const { 'superseded-by': supersededBy, ...extra } = assertion.extra;
+  return {
+    recordType: 'assertion',
+    title: assertion.title,
+    created: assertion.createdAt,
+    updated: assertion.updatedAt,
+    tags: assertion.tags,
+    addressedBy: assertion.addressedBy,
+    ...(assertion.verifiedAt !== undefined && { lastVerified: assertion.verifiedAt }),
+    ...(assertion.supersedes !== undefined && { supersedes: assertion.supersedes }),
+    ...(typeof supersededBy === 'string' && { supersededBy }),
+    extra: typeof supersededBy === 'string' ? extra : assertion.extra,
+    body: restoreSeparator(assertion.body),
+  };
+}
+
+/** Rebuilds the legacy event that {@link projectObservation} projects onto `observation`. */
+export function buildLegacyEvent(observation: KbObservation): KbEvent {
+  return {
+    recordType: 'event',
+    id: observation.id,
+    capturedAt: observation.createdAt,
+    ...(observation.session !== undefined && { session: observation.session }),
+    cwd: observation.cwd,
+    summary: observation.title,
+    tags: observation.tags,
+    addressedBy: observation.addressedBy,
+    ...(observation.impact !== undefined && { impact: observation.impact }),
+    extra: observation.extra,
+    body: restoreSeparator(observation.body),
+  };
+}
+
+/** Rebuilds the legacy source that {@link projectSource} projects onto `source`. */
+export function buildLegacySource(source: KbStoredSource): KbSource {
+  return {
+    recordType: 'source',
+    externalId: source.externalId,
+    date: source.date,
+    author: source.author,
+    recipients: source.recipients,
+    ...(source.title !== undefined && { title: source.title }),
+    digest: source.digest,
+    extra: source.extra,
+    document: source.document,
+  };
+}
+
 /** Maps a legacy assertion file's frontmatter and body onto a {@link KbStoredAssertion}. */
 export function mapLegacyAssertion(
   fields: Record<string, unknown>,
@@ -94,6 +147,11 @@ export function projectSource(source: KbSource, location: { path: string; id?: s
 }
 
 // region | Helpers
+
+/** Puts back the blank line that {@link stripSeparator} drops, which a legacy record's renderer expects. */
+function restoreSeparator(body: string): string {
+  return `\n${body}`;
+}
 
 /** Drops the one blank line that separates a note's body from its frontmatter, as memex's reader does. */
 function stripSeparator(body: string): string {
