@@ -5,9 +5,10 @@ import { describeError } from '@williamthorsen/toolbelt.errors';
 import type { KbDeclaredKeys } from '../../config/config-schema.ts';
 import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
+import { readStoreSettings } from '../../config/read-store-settings.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
-import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
+import { detectStoreLayout, KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
 import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
@@ -208,10 +209,16 @@ function buildRefusal(message: string): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb scaffold: ${message}\n` };
 }
 
-/** Reads the `scope` that a store's `.kb/config.yaml` declares; a config that is absent or doesn't load has none. */
+/**
+ * Reads the `scope` that a store declares: in `store.yaml` in the memex layout, and in `.kb/config.yaml` otherwise. A
+ * file that is absent or doesn't load declares none.
+ */
 async function readDeclaredScope(storePath: string): Promise<KbDeclaredKeys> {
   try {
-    const { scope } = await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
+    const { scope } =
+      (await detectStoreLayout(storePath)) === 'memex'
+        ? await readStoreSettings(storePath)
+        : await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
     return scope === undefined ? {} : { scope };
   } catch (error) {
     if (isKbLoaderError(error)) return {};

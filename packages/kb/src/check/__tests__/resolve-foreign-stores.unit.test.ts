@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { StoreVisibility } from '../../config/config-schema.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import type { KbRegistry } from '../../types.ts';
 import type { ForeignStore } from '../../vault-integrity/check-vault-integrity.ts';
 import { collectStorePrefixes, resolveForeignStores } from '../resolve-foreign-stores.ts';
@@ -68,6 +68,33 @@ describe(resolveForeignStores, () => {
     const store = await resolveOne('journal', makeRegistry({ journal: target }), 'shared');
 
     expect(store).toEqual({ status: 'disallowed', visibility: 'private' });
+  });
+
+  it('reports a permitted store in the memex layout as unavailable', async () => {
+    const target = await makeMemexStore({ 'store.yaml': 'spec-version: 1\nvisibility: shared\n' });
+
+    const store = await resolveOne('fde', makeRegistry({ fde: target }), 'shared');
+
+    expect(store.status).toBe('unavailable');
+    if (store.status !== 'unavailable') return;
+    expect(store.reason).toContain('memex layout');
+  });
+
+  it('reads the visibility of a memex store from store.yaml, not from .kb/config.yaml', async () => {
+    const target = await makeMemexStore({
+      'store.yaml': 'spec-version: 1\nvisibility: private\n',
+      '.kb/config.yaml': 'visibility: shared\n',
+    });
+
+    const store = await resolveOne('journal', makeRegistry({ journal: target }), 'shared');
+
+    expect(store).toEqual({ status: 'disallowed', visibility: 'private' });
+  });
+
+  it('reports a memex store whose store.yaml does not load as unavailable', async () => {
+    const target = await makeMemexStore({ 'store.yaml': '- not a mapping\n' });
+
+    expect((await resolveOne('fde', makeRegistry({ fde: target }), 'private')).status).toBe('unavailable');
   });
 
   it('resolves each named store once', async () => {

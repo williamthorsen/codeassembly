@@ -47,7 +47,7 @@ A wikilink names a store by qualifying its target: `[[fde:Note title]]` resolves
 
 Direction is decided by `visibility`: A link may point at a store as shareable as its own or more so, never at a less shareable one. A private note may therefore link to the share-safe assertion from which its detail was stripped, while the reverse is refused, because a note's title tends to be its claim and a link into a private store discloses that claim through the link itself.
 
-Only the stores that a run's own links name are consulted, and each is enumerated under its own `targets`/`exclude` and its own repository's ignore rules, reading note paths alone. A run whose links don't qualify any store doesn't read the registry.
+Only the stores that a run's own links name are consulted, and each is enumerated under its own `targets`/`exclude` and its own repository's ignore rules, reading note paths alone. A run whose links don't qualify any store doesn't read the registry. A named store in the memex layout takes its `visibility` from its `store.yaml`. It is not enumerated, because a link by title cannot resolve to a memex record: Once the direction check passes, the link reports `wikilinks.store-unavailable`.
 
 | Rule                            | Severity | Reported when                                                                       |
 | ------------------------------- | -------- | ----------------------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ Only the stores that a run's own links name are consulted, and each is enumerate
 | `wikilinks.unknown-store`       | error    | `kb.yaml` doesn't declare the named store                                           |
 | `wikilinks.unresolved`          | error    | The named store doesn't contain a note of that basename                             |
 
-`wikilinks.store-unavailable` is a warning rather than an error because a store absent from this machine leaves its links unverifiable rather than broken: A correct link should not fail a check run on a machine that has not cloned the target.
+`wikilinks.store-unavailable` is a warning rather than an error because a store absent from this machine, or converted to the memex layout, leaves its links unverifiable rather than broken: A correct link should not fail a check run on a machine that has not cloned the target, or in a store whose target converted first.
 
 A run that reports `wikilinks.registry-unloadable` reports nothing per link. The run didn't look up any store, so whether one is registered is undetermined, and naming each link would send the reader to fix a registration that may already be correct.
 

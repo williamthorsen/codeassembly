@@ -13,6 +13,7 @@ import { describeError } from '@williamthorsen/toolbelt.errors';
 import type { KbConfig } from '../config/config-schema.ts';
 import { KbLoaderError } from '../config/kb-loader-error.ts';
 import { loadKbConfig, readDeclaredConfigKeys } from '../config/load-config.ts';
+import { mapMemexVisibility } from '../config/read-store-settings.ts';
 import {
   CONFIG_FILE,
   MEMEX_ASSERTIONS_DIR,
@@ -57,9 +58,11 @@ export async function checkMemexStore(input: {
     loadAliases({ kbRoot }),
     loadTaxonomy({ kbRoot }),
   ]);
-  // `kb`'s visibility does not distinguish a public store from a shared one; both are written to be publishable.
-  const visibility = manifest.visibility === 'private' ? 'private' : 'shared';
-  const config: KbConfig = { ...loadedConfig, scope: manifest.scope, visibility };
+  const config: KbConfig = {
+    ...loadedConfig,
+    scope: manifest.scope,
+    visibility: mapMemexVisibility(manifest.visibility),
+  };
 
   const records = stores.list();
   const notes = await Promise.all(records.map((record) => readRecordNote(root, record)));
