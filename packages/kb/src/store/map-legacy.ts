@@ -4,8 +4,8 @@ import { type KbSource, parseSource } from '../records/source.ts';
 import type { KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
 
 /**
- * Rebuilds the legacy assertion that {@link projectAssertion} projects onto `assertion`: `superseded-by` moves back from
- * `extra` to its typed field, and the body regains its separating blank line.
+ * Rebuilds the legacy assertion that {@link projectAssertion} projects onto `assertion`: `superseded-by` moves back
+ * from `extra` to its typed field, and the body regains its separating blank line.
  */
 export function buildLegacyAssertion(assertion: KbStoredAssertion): KbAssertion {
   const { 'superseded-by': supersededBy, ...extra } = assertion.extra;

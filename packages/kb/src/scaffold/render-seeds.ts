@@ -238,7 +238,9 @@ function buildPrettierConfig(sourcesDir: string) {
   };
 }
 
-/** Builds the header of `.prettierrc.yaml`, naming the folder of source records that its override leaves unformatted. */
+/**
+ * Builds the header of `.prettierrc.yaml`, naming the folder of source records that its override leaves unformatted.
+ */
 function buildPrettierHeader(sourcesDir: string): string {
   return `# Formatting configuration for this knowledge store.
 #
