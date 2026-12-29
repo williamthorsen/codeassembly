@@ -15,8 +15,9 @@ Convert a knowledge base from the legacy layout to the memex layout, in two
 commits in the store's repository: one that moves every file under content/ to
 records/ with "git mv", so that "git log --follow" follows each file across it,
 then one that rewrites the moved records and the store's own files, including
-a new store.yaml. A store without any file to move gets the second alone. Both commits skip the repository's git hooks, because the
-store's formatter would otherwise rewrite the source records in the first one.
+a new store.yaml. A store without any file to move gets the second alone. Both
+commits skip the repository's git hooks, because the store's formatter would
+otherwise rewrite the source records in the first one.
 
 The store's id is its kb.yaml registry key, and its title is that entry's
 description. Without writing anything, the command refuses a store that:
