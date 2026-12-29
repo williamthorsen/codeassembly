@@ -52,6 +52,50 @@ export function lookupKey(target: string): string {
   return segments.at(-1) ?? withoutExtension;
 }
 
+/**
+ * Replaces the content of fenced code blocks with spaces so that wikilink-shaped text inside code (e.g., a bash
+ * `[[ -n "$x" ]]` conditional) is not flagged. Offsets and line counts are preserved by substituting same-length
+ * whitespace.
+ */
+export function maskFencedCode(body: string): string {
+  const lines = body.split('\n');
+  let inFence = false;
+  let fenceChar = '';
+  let fenceLength = 0;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    const fenceMatch = FENCE_LINE.exec(line);
+    if (fenceMatch) {
+      const marker = fenceMatch[1] ?? '';
+      const char = marker[0] ?? '';
+      if (!inFence) {
+        inFence = true;
+        fenceChar = char;
+        fenceLength = marker.length;
+        continue;
+      }
+      if (char === fenceChar && marker.length >= fenceLength) {
+        inFence = false;
+        fenceChar = '';
+        fenceLength = 0;
+        continue;
+      }
+    }
+    if (inFence) lines[index] = ' '.repeat(line.length);
+  }
+  return lines.join('\n');
+}
+
+/**
+ * Replaces inline backtick spans (e.g., TOML `[[plugins]]` mentioned in prose) with same-length whitespace so that
+ * wikilink-shaped text inside inline code is not flagged. Matches single or multi-backtick runs whose content
+ * does not contain any backticks or newlines (the common case); complex spans with embedded backticks fall through
+ * and are still parsed for wikilinks.
+ */
+export function maskInlineCode(body: string): string {
+  return body.replace(/`+[^`\n]+?`+/g, (match) => ' '.repeat(match.length));
+}
+
 /** A wikilink target separated into the store that it names, when it names one, and the target within that store. */
 export interface QualifiedTarget {
   /** The store named by the link, or `undefined` when the target is store-local. */
@@ -133,50 +177,6 @@ function hasNonMarkdownExtension(target: string): boolean {
   const ext = target.slice(dotIndex).toLowerCase();
   if (ext === '.md') return false;
   return NON_MD_EXTENSIONS.has(ext);
-}
-
-/**
- * Replaces the content of fenced code blocks with spaces so that wikilink-shaped text inside code (e.g., a bash
- * `[[ -n "$x" ]]` conditional) is not flagged. Offsets and line counts are preserved by substituting same-length
- * whitespace.
- */
-function maskFencedCode(body: string): string {
-  const lines = body.split('\n');
-  let inFence = false;
-  let fenceChar = '';
-  let fenceLength = 0;
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index] ?? '';
-    const fenceMatch = FENCE_LINE.exec(line);
-    if (fenceMatch) {
-      const marker = fenceMatch[1] ?? '';
-      const char = marker[0] ?? '';
-      if (!inFence) {
-        inFence = true;
-        fenceChar = char;
-        fenceLength = marker.length;
-        continue;
-      }
-      if (char === fenceChar && marker.length >= fenceLength) {
-        inFence = false;
-        fenceChar = '';
-        fenceLength = 0;
-        continue;
-      }
-    }
-    if (inFence) lines[index] = ' '.repeat(line.length);
-  }
-  return lines.join('\n');
-}
-
-/**
- * Replaces inline backtick spans (e.g., TOML `[[plugins]]` mentioned in prose) with same-length whitespace so that
- * wikilink-shaped text inside inline code is not flagged. Matches single or multi-backtick runs whose content
- * does not contain any backticks or newlines (the common case); complex spans with embedded backticks fall through
- * and are still parsed for wikilinks.
- */
-function maskInlineCode(body: string): string {
-  return body.replace(/`+[^`\n]+?`+/g, (match) => ' '.repeat(match.length));
 }
 
 const FENCE_LINE = /^\s{0,3}(`{3,}|~{3,})/;

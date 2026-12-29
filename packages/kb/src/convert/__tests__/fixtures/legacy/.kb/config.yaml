@@ -1,0 +1,5 @@
+# Check configuration for this knowledge store.
+#
+scope: Records that the conversion tests convert.
+kind: domain
+visibility: shared
