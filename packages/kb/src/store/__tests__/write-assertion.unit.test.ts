@@ -67,7 +67,13 @@ describe(createAssertion, () => {
   it.each(LAYOUTS)('refuses a folder outside the assertions root or one that repeats it (%s)', async (layout) => {
     const root = await copyFixtureStore(layout);
 
-    for (const folder of ['../events', 'tooling//x', 'assertions/tooling']) {
+    for (const folder of [
+      '../events',
+      'tooling//x',
+      'assertions/tooling',
+      'content/assertions/x',
+      'records/assertions/x',
+    ]) {
       expect(await createAssertion({ root, folder, assertion: NEW_ASSERTION })).toMatchObject({
         ok: false,
         reason: 'invalid',

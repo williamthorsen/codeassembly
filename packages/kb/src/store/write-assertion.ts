@@ -118,7 +118,7 @@ export async function supersedeAssertion(input: {
   if (!old.ok) return old;
 
   if (layout === 'memex') {
-    const store = (await openStores([root])).stores[0];
+    const { store } = opened;
     if (store === undefined || old.memex === undefined) return notFound(path);
     if (!isValidDate(assertion.createdAt)) {
       return refuse('invalid', ['created-at: expected a YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ date']);
@@ -171,6 +171,8 @@ type UpdateTarget =
 
 /** The operations through which an update reads, validates, and writes assertions in one layout. */
 interface AssertionUpdater {
+  /** The memex store that the updater opened, in the memex layout. */
+  store?: Store | undefined;
   load(path: string): Promise<UpdateTarget>;
   write(target: UpdateTarget & { ok: true }, next: KbStoredAssertion): Promise<KbWriteResult<KbStoredAssertion>>;
 }
@@ -221,8 +223,11 @@ function describeFolderDefect(folder: string | null): string | undefined {
   if (folder.includes('\\') || segments.some((segment) => ['', '.', '..'].includes(segment))) {
     return `folder "${folder}" is not a slash-separated path under the assertions root`;
   }
-  if (segments[0] === ASSERTIONS_SEGMENT) {
-    return `folder "${folder}" must not begin with "${ASSERTIONS_SEGMENT}/"; pass the topic path under the assertions root`;
+  const restated = [ASSERTIONS_SEGMENT, ASSERTIONS_DIR, MEMEX_ASSERTIONS_DIR].find(
+    (prefix) => folder === prefix || folder.startsWith(`${prefix}/`),
+  );
+  if (restated !== undefined) {
+    return `folder "${folder}" must not begin with "${restated}/"; pass the topic path under the assertions root`;
   }
   return undefined;
 }
@@ -280,6 +285,7 @@ async function openMemexUpdater(root: string): Promise<AssertionUpdater> {
   const store: Store | undefined = (await openStores([root])).stores[0];
 
   return {
+    store,
     load: (path) => {
       const current = store?.list({ recordType: 'assertion' }).find((record) => record.path === path);
       if (current === undefined) return Promise.resolve(notFound(path));
