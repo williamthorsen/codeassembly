@@ -488,8 +488,8 @@ importers:
   packages/kb:
     dependencies:
       '@williamthorsen/memex':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.2.1
+        version: 0.2.1
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.1
@@ -1555,8 +1555,8 @@ packages:
       readyup:
         optional: true
 
-  '@williamthorsen/memex@0.2.0':
-    resolution: {integrity: sha512-IhK2j82YxXwVdGYJQA8dTXBbfwW7icLsRaSsFN8VjcIuf2Xr96gX42MQVuUNb22EMt8ghlL4FkXEs9pt4wkJsA==}
+  '@williamthorsen/memex@0.2.1':
+    resolution: {integrity: sha512-yuFmJFymCodp+M5KkTAUVB0qRzRWRw5FIAa7X/U5xFGxMBKDqB9QjKaF5sXSwTXuNjXgtalfgC3DnUaInt9CVA==}
     engines: {node: '>=24.16.0'}
     hasBin: true
 
@@ -4518,7 +4518,7 @@ snapshots:
       - ts-declaration-location
       - tsrs
 
-  '@williamthorsen/memex@0.2.0':
+  '@williamthorsen/memex@0.2.1':
     dependencies:
       '@williamthorsen/readout': 0.2.0
       '@williamthorsen/toolbelt.cli': 0.14.2
