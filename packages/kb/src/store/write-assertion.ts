@@ -175,6 +175,12 @@ interface AssertionUpdater {
   write(target: UpdateTarget & { ok: true }, next: KbStoredAssertion): Promise<KbWriteResult<KbStoredAssertion>>;
 }
 
+/** A record's frontmatter and body, as a writer renders them. */
+interface RecordContent {
+  fields: Record<string, unknown>;
+  body: string;
+}
+
 /** The changeable fields that an assertion cannot lose. */
 const REQUIRED_FIELDS = ['addressedBy', 'body', 'tags', 'title', 'updatedAt'] as const;
 
@@ -245,12 +251,6 @@ async function openForUpdate(root: string, layout: StoreLayout): Promise<Asserti
 
 /** Opens the legacy-layout updater, which reads and rewrites one note file per assertion. */
 function openLegacyUpdater(root: string): AssertionUpdater {
-  function render(next: KbStoredAssertion): KbWriteResult<{ fields: Record<string, unknown>; body: string }> {
-    const rendered = renderAssertion(buildLegacyAssertion(next));
-    const guard = parseAssertion(rendered.fields, rendered.body);
-    return guard.ok ? { ok: true, record: rendered } : refuse('invalid', guard.errors);
-  }
-
   return {
     load: async (path) => {
       if (!path.startsWith(`${ASSERTIONS_DIR}/`) || !path.endsWith('.md')) return notFound(path);
@@ -266,7 +266,7 @@ function openLegacyUpdater(root: string): AssertionUpdater {
       return mapped.ok ? mapped : refuse('invalid', mapped.errors);
     },
     write: async (target, next) => {
-      const rendered = render(next);
+      const rendered = renderLegacyContent(next);
       if (!rendered.ok) return rendered;
       const { fields, body } = rendered.record;
       await writeAtomic(join(root, target.record.path), renderNote(fields, body));
@@ -279,12 +279,6 @@ function openLegacyUpdater(root: string): AssertionUpdater {
 async function openMemexUpdater(root: string): Promise<AssertionUpdater> {
   const store: Store | undefined = (await openStores([root])).stores[0];
 
-  function render(target: UpdateTarget & { ok: true }, next: KbStoredAssertion) {
-    const content = buildMemexAssertion(next);
-    const guard = mapMemexAssertion(wrapMemexContent(content, target.record.path));
-    return guard.ok ? { ok: true as const, record: content } : refuse<never>('invalid', guard.errors);
-  }
-
   return {
     load: (path) => {
       const current = store?.list({ recordType: 'assertion' }).find((record) => record.path === path);
@@ -293,7 +287,7 @@ async function openMemexUpdater(root: string): Promise<AssertionUpdater> {
       return Promise.resolve(mapped.ok ? { ...mapped, memex: current } : refuse('invalid', mapped.errors));
     },
     write: async (target, next) => {
-      const rendered = render(target, next);
+      const rendered = renderMemexContent(next, target.record.path);
       if (!rendered.ok) return rendered;
       const current = target.memex;
       if (store === undefined || current === undefined) return notFound(target.record.path);
@@ -301,6 +295,20 @@ async function openMemexUpdater(root: string): Promise<AssertionUpdater> {
       return written.ok ? resultFromMapping(mapMemexAssertion(written.record)) : refuseFromFindings(written.findings);
     },
   };
+}
+
+/** Renders a legacy assertion's frontmatter and body, or refuses one that does not parse back. */
+function renderLegacyContent(next: KbStoredAssertion): KbWriteResult<RecordContent> {
+  const rendered = renderAssertion(buildLegacyAssertion(next));
+  const guard = parseAssertion(rendered.fields, rendered.body);
+  return guard.ok ? { ok: true, record: rendered } : refuse('invalid', guard.errors);
+}
+
+/** Renders a memex assertion's frontmatter and body, or refuses one that does not map back onto the domain model. */
+function renderMemexContent(next: KbStoredAssertion, path: string): KbWriteResult<RecordContent> {
+  const content = buildMemexAssertion(next);
+  const guard = mapMemexAssertion(wrapMemexContent(content, path));
+  return guard.ok ? { ok: true, record: content } : refuse('invalid', guard.errors);
 }
 
 // endregion | Helpers
