@@ -1,6 +1,6 @@
 import { openStores } from '@williamthorsen/memex';
-import { stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
+import { stringify } from 'yaml';
 
 import { createMemoryFileSource } from '../../src/test-utils/memory-file-source.ts';
 import { readShippedSchemaFiles } from '../../src/test-utils/shipped-schemas.ts';
