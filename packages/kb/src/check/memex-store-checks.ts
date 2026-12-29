@@ -18,6 +18,11 @@ import { mapMemexSource } from '../store/map-memex.ts';
 import { isEnoent } from '../type-guards.ts';
 import type { Finding } from '../types.ts';
 
+/** Reports whether a record is a source: a `document` of kind `source`. */
+export function isSourceRecord(record: MemexRecord | undefined): boolean {
+  return record?.fields['record-type'] === 'document' && record.fields['kind'] === 'source';
+}
+
 /**
  * Reports, as errors, what memex does not check in a `kb` store in the memex layout:
  *
@@ -58,11 +63,6 @@ export async function memexStoreFindings(input: { root: string; stores: StoreSet
       ),
     ...duplicateExternalIdFindings(root, sources),
   ];
-}
-
-/** Reports whether a record is a source: a `document` of kind `source`. */
-export function isSourceRecord(record: MemexRecord | undefined): boolean {
-  return record?.fields['record-type'] === 'document' && record.fields['kind'] === 'source';
 }
 
 // region | Helpers
