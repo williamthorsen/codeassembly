@@ -7377,6 +7377,7 @@ import { readFile } from "readyup/check-utils";
 // src/layout/store-layout.ts
 var KB_DIR = ".kb";
 var CONTENT_DIR = "content";
+var RECORDS_DIR = "records";
 var ASSERTIONS_SEGMENT = "assertions";
 var ALIASES_FILE = `${KB_DIR}/tag-aliases.yaml`;
 var ASSERTIONS_DIR = `${CONTENT_DIR}/${ASSERTIONS_SEGMENT}`;
@@ -7387,11 +7388,25 @@ var EDITORCONFIG_FILE = ".editorconfig";
 var EVENTS_DIR = `${CONTENT_DIR}/events`;
 var GITIGNORE_FILE = ".gitignore";
 var LEFTHOOK_FILE = "lefthook.yml";
+var MEMEX_ASSERTIONS_FOLDER = "assertions";
+var MEMEX_OBSERVATIONS_FOLDER = "observations";
+var MEMEX_SOURCES_FOLDER = "sources";
+var MEMEX_ASSERTIONS_DIR = `${RECORDS_DIR}/${MEMEX_ASSERTIONS_FOLDER}`;
+var MEMEX_OBSERVATIONS_DIR = `${RECORDS_DIR}/${MEMEX_OBSERVATIONS_FOLDER}`;
+var MEMEX_SOURCES_DIR = `${RECORDS_DIR}/${MEMEX_SOURCES_FOLDER}`;
+var MEMEX_SOURCES_GITATTRIBUTES_FILE = `${MEMEX_SOURCES_DIR}/.gitattributes`;
 var PREFERENCES_FILE = ".agents/preferences.yaml";
 var PRETTIER_CONFIG_FILE = ".prettierrc.yaml";
 var README_FILE = "README.md";
+var SCHEMAS_DIR = "schemas";
+var SCHEMA_COPY_FILES = [
+  `${SCHEMAS_DIR}/assertion.overlay.schema.json`,
+  `${SCHEMAS_DIR}/observation.schema.json`,
+  `${SCHEMAS_DIR}/source.overlay.schema.json`
+];
 var SOURCES_DIR = `${CONTENT_DIR}/sources`;
 var SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
+var STORE_MANIFEST_FILE = "store.yaml";
 var TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
 // src/scaffold/render-seeds.ts
@@ -7464,24 +7479,8 @@ var SOURCES_GITATTRIBUTES_SEED = `# Git attributes for this knowledge store's so
 # root), which would change the bytes and fail \`kb check\` in every clone.
 * -text
 `;
-var PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
-#
-# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
-#
-# \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
-# \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
-# the note. The formatter and the writer would rewrite each other's output without end.
-#
-# The override leaves the source records in \`content/sources/\` unformatted. Each one stores an external document
-# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
-#
-# Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
-#
-`;
-var canonicalPrettierConfig = {
-  embeddedLanguageFormatting: "off",
-  overrides: [{ files: `${SOURCES_DIR}/**`, options: { requirePragma: true } }]
-};
+var canonicalPrettierConfig = buildPrettierConfig(SOURCES_DIR);
+var canonicalMemexPrettierConfig = buildPrettierConfig(MEMEX_SOURCES_DIR);
 function renderAliasesSeed() {
   return `${ALIASES_HEADER}aliases: {}
 `;
@@ -7562,8 +7561,11 @@ function renderPreferencesSeed(input) {
   return `# yaml-language-server: $schema=${PREFERENCES_SCHEMA_URL}
 ${(0, import_yaml.stringify)(preferences)}`;
 }
+function renderMemexPrettierSeed() {
+  return `${buildPrettierHeader(MEMEX_SOURCES_DIR)}${(0, import_yaml.stringify)(canonicalMemexPrettierConfig)}`;
+}
 function renderPrettierSeed() {
-  return `${PRETTIER_HEADER}${(0, import_yaml.stringify)(canonicalPrettierConfig)}`;
+  return `${buildPrettierHeader(SOURCES_DIR)}${(0, import_yaml.stringify)(canonicalPrettierConfig)}`;
 }
 function renderReadmeSeed(input) {
   const scope = input.declaration?.scope === void 0 ? "" : `${input.declaration.scope}
@@ -7581,6 +7583,28 @@ var KB_PACKAGE_URL = `${SHARED_CHECKS_REPO_URL}/tree/main/packages/kb`;
 var SHARED_CHECKS_REF = "main";
 var SHARED_CI_WORKFLOW_PATH = ".github/workflows/kb-checks.yaml";
 var SHARED_HOOKS_CONFIG_PATH = "packages/kb/lefthook/kb-hooks.yml";
+function buildPrettierConfig(sourcesDir) {
+  return {
+    embeddedLanguageFormatting: "off",
+    overrides: [{ files: `${sourcesDir}/**`, options: { requirePragma: true } }]
+  };
+}
+function buildPrettierHeader(sourcesDir) {
+  return `# Formatting configuration for this knowledge store.
+#
+# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
+#
+# \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
+# \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
+# the note. The formatter and the writer would rewrite each other's output without end.
+#
+# The override leaves the source records in \`${sourcesDir}/\` unformatted. Each one stores an external document
+# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
+#
+# Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
+#
+`;
+}
 function commentBlock(text) {
   return text.trimEnd().split("\n").map((line) => line === "" ? "#" : `# ${line}`).join("\n");
 }
@@ -7592,20 +7616,158 @@ function orderDeclaration(declaration) {
   };
 }
 
+// src/scaffold/shipped-schemas.ts
+var SHIPPED_SCHEMAS = {
+  "schemas/assertion.overlay.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/assertion.overlay.schema.json",
+  "title": "Knowledge-base assertion",
+  "description": "The fields that kb adds to an assertion.",
+  "type": "object",
+  "required": ["tags", "updated-at"],
+  "properties": {
+    "updated-at": {
+      "title": "Updated at",
+      "description": "When the assertion's content last changed, as kb's tooling maintains it: a UTC timestamp, or a calendar date.",
+      "$ref": "https://raw.githubusercontent.com/williamthorsen/workshop/main/packages/memex/schemas/v1/common.schema.json#/$defs/timestamp"
+    },
+    "diataxis": {
+      "title": "Di\xE1taxis",
+      "description": "The documentation mode of the assertion.",
+      "type": "string",
+      "minLength": 1
+    },
+    "addressed-by": {
+      "title": "Addressed by",
+      "description": "What was done about the problem that the assertion states: a record reference, a commit, a pull request or issue, or a URL.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "x-memex-order": ["updated-at", "diataxis", "addressed-by"]
+}
+`,
+  "schemas/observation.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/observation.schema.json",
+  "title": "Observation",
+  "description": "An episodic note that an agent captures, such as a correction or a surprise, recalled to refine assertions.",
+  "type": "object",
+  "required": ["cwd"],
+  "properties": {
+    "session": {
+      "title": "Session",
+      "description": "The id of the agent session that captured the observation, when the harness exposes one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "cwd": {
+      "title": "Working directory",
+      "description": "The capturing session's working directory, written as ~/\u2026 under the home directory.",
+      "type": "string",
+      "minLength": 1
+    },
+    "addressed-by": {
+      "title": "Addressed by",
+      "description": "What was done about the observation: a record reference, a commit, a pull request or issue, or a URL.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "impact": {
+      "title": "Impact",
+      "description": "How much addressing the observation matters, in the author's revisable judgment.",
+      "enum": ["low", "medium", "high", "critical"]
+    }
+  },
+  "x-memex-order": ["session", "cwd", "impact", "addressed-by"]
+}
+`,
+  "schemas/source.overlay.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/source.overlay.schema.json",
+  "title": "Source",
+  "description": "An external document, such as an email, stored verbatim as the record's body, so that other records can cite its words.",
+  "type": "object",
+  "required": ["external-id", "date", "author", "recipients", "digest"],
+  "properties": {
+    "external-id": {
+      "title": "External id",
+      "description": "An identifier unique per document, namespaced by its kind, such as email:<message-id>.",
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "title": "Author",
+      "description": "Who wrote the document.",
+      "type": "string",
+      "minLength": 1
+    },
+    "recipients": {
+      "title": "Recipients",
+      "description": "The document's addressees, empty for a document without any.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "digest": {
+      "title": "Digest",
+      "description": "sha256: and the hex SHA-256 of the document's UTF-8 bytes, which fixes the document.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "x-memex-order": ["external-id", "author", "recipients", "digest"]
+}
+`
+};
+
 // src/scaffold/canonical-set.ts
 var CANONICAL_FILES = [
   { path: EDITORCONFIG_FILE, ownership: "managed", render: renderEditorconfigSeed },
   { path: GITIGNORE_FILE, ownership: "managed", render: renderGitignoreSeed },
   { path: CONFIG_FILE, ownership: "seeded", render: renderConfigSeed },
   { path: ALIASES_FILE, ownership: "seeded", render: renderAliasesSeed },
-  { path: PRETTIER_CONFIG_FILE, ownership: "managed", render: renderPrettierSeed },
+  { path: PRETTIER_CONFIG_FILE, ownership: "managed", render: renderPrettierSeed, layout: "legacy" },
+  { path: PRETTIER_CONFIG_FILE, ownership: "managed", render: renderMemexPrettierSeed, layout: "memex" },
   { path: LEFTHOOK_FILE, ownership: "managed", render: renderLefthookSeed },
   { path: CI_WORKFLOW_FILE, ownership: "managed", render: renderCiWorkflowSeed },
   { path: PREFERENCES_FILE, ownership: "seeded", render: renderPreferencesSeed },
   { path: CLAUDE_MEMORY_FILE, ownership: "seeded", render: renderClaudeMemorySeed },
   { path: README_FILE, ownership: "seeded", render: renderReadmeSeed },
-  { path: SOURCES_GITATTRIBUTES_FILE, ownership: "managed", render: renderSourcesGitattributesSeed }
+  {
+    path: SOURCES_GITATTRIBUTES_FILE,
+    ownership: "managed",
+    render: renderSourcesGitattributesSeed,
+    layout: "legacy"
+  },
+  {
+    path: MEMEX_SOURCES_GITATTRIBUTES_FILE,
+    ownership: "managed",
+    render: renderSourcesGitattributesSeed,
+    layout: "memex"
+  },
+  ...SCHEMA_COPY_FILES.map((path) => ({
+    path,
+    ownership: "managed",
+    render: () => readShippedSchema(path),
+    layout: "memex"
+  }))
 ];
+function readShippedSchema(path) {
+  const schema = SHIPPED_SCHEMAS[path];
+  if (schema === void 0) {
+    throw new Error(`${path} is not the path of a shipped schema; run scripts/write-shipped-schemas.ts`);
+  }
+  return schema;
+}
 
 // .readyup/lib/canonical-file-check.ts
 function judgeCanonicalFile(file, content) {
@@ -7627,16 +7789,25 @@ var default_default = defineRdyKit({
     {
       name: "repository",
       checks: CANONICAL_FILES.map((file) => ({
-        name: file.ownership === "managed" ? `${file.path} matches the kb seed` : `${file.path} is present`,
+        name: nameCheck(file),
         check: () => {
           const verdict = judgeCanonicalFile(file, readFile(file.path));
           return verdict.ok ? true : { ok: false, detail: verdict.detail };
+        },
+        skip: () => {
+          if (file.layout === void 0) return false;
+          const layout = readFile(STORE_MANIFEST_FILE) === void 0 ? "legacy" : "memex";
+          return file.layout === layout ? false : `belongs to the ${file.layout} layout`;
         },
         fix: file.ownership === "managed" ? MANAGED_FIX : SEEDED_FIX
       }))
     }
   ]
 });
+function nameCheck(file) {
+  const claim = file.ownership === "managed" ? `${file.path} matches the kb seed` : `${file.path} is present`;
+  return file.layout === void 0 ? claim : `${claim} for the ${file.layout} layout`;
+}
 export {
   default_default as default
 };

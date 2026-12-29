@@ -1,13 +1,60 @@
 import type { MemexRecord } from '@williamthorsen/memex';
 
-import { parseAssertion } from '../records/assertion.ts';
-import { parseEvent } from '../records/event.ts';
-import { parseSource } from '../records/source.ts';
+import { parseAssertion, renderAssertion } from '../records/assertion.ts';
+import { parseEvent, renderEvent } from '../records/event.ts';
+import { parseSource, renderSource } from '../records/source.ts';
 import type { KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
-import { projectAssertion, projectObservation, projectSource } from './map-legacy.ts';
+import {
+  buildLegacyAssertion,
+  buildLegacyEvent,
+  buildLegacySource,
+  projectAssertion,
+  projectObservation,
+  projectSource,
+} from './map-legacy.ts';
 
 // Each mapping renames a memex record's fields to the legacy names that `kb`'s record parsers validate, parses them,
-// and names the memex field in each error, so that one set of validators serves both layouts.
+// and names the memex field in each error, so that one set of validators serves both layouts. Each `buildMemex*`
+// function runs the same path backwards: It renders the legacy record and renames its fields to the memex names.
+
+/** A memex record's frontmatter, under the file's field names, and its body without the separating blank line. */
+export interface MemexRecordContent {
+  fields: Record<string, unknown>;
+  body: string;
+}
+
+/** Builds the memex frontmatter and body of a domain assertion, the inverse of {@link mapMemexAssertion}. */
+export function buildMemexAssertion(assertion: KbStoredAssertion): MemexRecordContent {
+  const rendered = renderAssertion(buildLegacyAssertion(assertion));
+  return {
+    fields: { ...leadingFields(assertion.id, 'assertion'), ...renameToMemex(rendered.fields, ASSERTION_NAMES) },
+    body: assertion.body,
+  };
+}
+
+/**
+ * Builds the memex frontmatter and body of a domain observation, the inverse of {@link mapMemexObservation}. As
+ * `renderEvent` does, it writes a `cwd` under the home directory in `~/` form.
+ */
+export function buildMemexObservation(observation: KbObservation, options: { home?: string } = {}): MemexRecordContent {
+  const rendered = renderEvent(buildLegacyEvent(observation), options);
+  return {
+    fields: { ...leadingFields(observation.id, 'observation'), ...renameToMemex(rendered.fields, OBSERVATION_NAMES) },
+    body: observation.body,
+  };
+}
+
+/**
+ * Builds the memex frontmatter and body of a domain source, the inverse of {@link mapMemexSource}. The body is the
+ * document verbatim.
+ */
+export function buildMemexSource(source: KbStoredSource): MemexRecordContent {
+  const rendered = renderSource(buildLegacySource(source));
+  return {
+    fields: { ...leadingFields(source.id, 'document'), kind: 'source', ...renameToMemex(rendered.fields, NO_RENAMES) },
+    body: source.document,
+  };
+}
 
 /** Maps a memex `assertion` record onto a {@link KbStoredAssertion}. */
 export function mapMemexAssertion(record: MemexRecord): MapRecordResult<KbStoredAssertion> {
@@ -60,6 +107,14 @@ const ASSERTION_NAMES: ReadonlyMap<string, string> = new Map([
   ['updated', 'updated-at'],
 ]);
 
+/**
+ * Returns the fields that a memex record opens with: its id, when it has one, and its record type. Spread first, they
+ * keep their position when the rendered fields repeat the id.
+ */
+function leadingFields(id: string | undefined, recordType: string): Record<string, unknown> {
+  return { ...(id !== undefined && { id }), 'record-type': recordType };
+}
+
 /** Reports a record whose `record-type`, or `kind` when one is given, is not the one that the mapping expects. */
 function checkRecordType(record: MemexRecord, recordType: string, kind?: string): string[] {
   const errors: string[] = [];
@@ -91,6 +146,19 @@ function renameFields(
   for (const [name, value] of Object.entries(fields)) {
     if (name === 'record-type' || omitted.includes(name)) continue;
     renamed[legacyNameOf.get(name) ?? name] = value;
+  }
+  return renamed;
+}
+
+/** Returns a copy of legacy `fields` under their memex names, without the legacy `recordType`. */
+function renameToMemex(
+  fields: Readonly<Record<string, unknown>>,
+  names: ReadonlyMap<string, string>,
+): Record<string, unknown> {
+  const renamed: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(fields)) {
+    if (name === 'recordType') continue;
+    renamed[names.get(name) ?? name] = value;
   }
   return renamed;
 }

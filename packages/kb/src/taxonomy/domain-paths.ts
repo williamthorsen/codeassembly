@@ -9,12 +9,13 @@ import { ASSERTIONS_DIR } from '../layout/index.ts';
 /**
  * Derives every domain implied by a note set: each note's domain, plus each of that domain's ancestors, sorted.
  * A grouping domain that contains only subfolders is included, because the rules treat it as in use and would
- * otherwise report a back-filled taxonomy's own entries as unused.
+ * otherwise report a back-filled taxonomy's own entries as unused. `assertionsDir` is the store-relative assertions
+ * root, `content/assertions` in the legacy layout and `records/assertions` in the memex layout.
  */
-export function deriveDomains(relativePaths: Iterable<string>): string[] {
+export function deriveDomains(relativePaths: Iterable<string>, assertionsDir: string = ASSERTIONS_DIR): string[] {
   const domains = new Set<string>();
   for (const relativePath of relativePaths) {
-    let domain = resolveDomain(relativePath);
+    let domain = resolveDomain(relativePath, assertionsDir);
     while (domain !== undefined) {
       domains.add(domain);
       domain = resolveParent(domain);
@@ -24,11 +25,11 @@ export function deriveDomains(relativePaths: Iterable<string>): string[] {
 }
 
 /**
- * Derives a note's domain, or `undefined` when the note is not an assertion or is at the assertions root.
- * Scoping to the assertions root keeps event records from registering as domains.
+ * Derives a note's domain, or `undefined` when the note is not an assertion or is at the assertions root, which is
+ * `assertionsDir`. Scoping to the assertions root keeps event records from registering as domains.
  */
-export function resolveDomain(relativePath: string): string | undefined {
-  const prefix = `${ASSERTIONS_DIR}/`;
+export function resolveDomain(relativePath: string, assertionsDir: string = ASSERTIONS_DIR): string | undefined {
+  const prefix = `${assertionsDir}/`;
   if (!relativePath.startsWith(prefix)) {
     return undefined;
   }

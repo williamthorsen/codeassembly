@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeStore } from '../../test-utils/make-store.ts';
 import { createMemoryFileSource } from '../../test-utils/memory-file-source.ts';
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
 import { readDirectoryFiles } from '../../test-utils/read-directory-files.ts';
 import { type KbStoreReader, openKbStore } from '../open-kb-store.ts';
 
@@ -79,14 +80,14 @@ describe(openKbStore, () => {
   });
 
   it.each(['legacy', 'memex'] as const)('gets an observation by its id in the %s layout', async (layout) => {
-    const reader = await openFixture(layout);
+    const reader = await openFixtureStore(layout);
 
     expect((await reader.getObservation(OBSERVATION_ID))?.title).toBe('The formatter reflowed a table');
     expect(await reader.getObservation('01M8RGR080DGXHVM439037BC3Z')).toBeUndefined();
   });
 
   it.each(['legacy', 'memex'] as const)('finds a source by its external id in the %s layout', async (layout) => {
-    const reader = await openFixture(layout);
+    const reader = await openFixtureStore(layout);
 
     expect((await reader.findSource(EXTERNAL_ID))?.author).toBe('Jane Doe');
     expect(await reader.findSource('email:<missing@mail.example.com>')).toBeUndefined();
@@ -120,16 +121,9 @@ describe(openKbStore, () => {
 
 // region | Helpers
 
-/** Opens a fixture store over its files held in memory. */
-async function openFixture(layout: 'legacy' | 'memex'): Promise<KbStoreReader> {
-  const root = `/${layout}`;
-  const files = await readDirectoryFiles(join(FIXTURES, layout));
-  return openKbStore({ root, files: createMemoryFileSource(root, files) });
-}
-
 /** Opens both fixture stores, legacy first. */
 async function openFixtures(): Promise<[KbStoreReader, KbStoreReader]> {
-  return [await openFixture('legacy'), await openFixture('memex')];
+  return [await openFixtureStore('legacy'), await openFixtureStore('memex')];
 }
 
 /** Returns the fields of `record` that the layouts share: all but its path, references, and a memex-only id. */

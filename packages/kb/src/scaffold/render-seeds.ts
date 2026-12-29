@@ -2,7 +2,7 @@ import { stringify } from 'yaml';
 
 import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { defaultKbConfig } from '../config/default-config.ts';
-import { CLAUDE_MEMORY_FILE, SOURCES_DIR } from '../layout/index.ts';
+import { CLAUDE_MEMORY_FILE, MEMEX_SOURCES_DIR, SOURCES_DIR } from '../layout/index.ts';
 
 // Renders the textual contents of a store's seed files. A value that kb also defines as a constant is serialized from
 // it, so a generated store can never drift from the bundled default; the explanatory comment prose and the
@@ -72,30 +72,15 @@ const SOURCES_GITATTRIBUTES_SEED = `# Git attributes for this knowledge store's 
 * -text
 `;
 
-const PRETTIER_HEADER = `# Formatting configuration for this knowledge store.
-#
-# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
-#
-# \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
-# \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
-# the note. The formatter and the writer would rewrite each other's output without end.
-#
-# The override leaves the source records in \`content/sources/\` unformatted. Each one stores an external document
-# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
-#
-# Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
-#
-`;
-
 /**
  * The formatting options that every store sets and that `.editorconfig` cannot express. Defined here rather than in
  * the seed prose, so that the file that a store receives cannot diverge from the value that kb documents. See
  * {@link renderPrettierSeed}'s header for what it prevents.
  */
-export const canonicalPrettierConfig = {
-  embeddedLanguageFormatting: 'off',
-  overrides: [{ files: `${SOURCES_DIR}/**`, options: { requirePragma: true } }],
-};
+export const canonicalPrettierConfig = buildPrettierConfig(SOURCES_DIR);
+
+/** The formatting options of {@link canonicalPrettierConfig}, for a store in the memex layout. */
+export const canonicalMemexPrettierConfig = buildPrettierConfig(MEMEX_SOURCES_DIR);
 
 /** Renders `.kb/tag-aliases.yaml`: an empty `aliases: {}` map under an explanatory header. */
 export function renderAliasesSeed(): string {
@@ -166,7 +151,10 @@ export function renderGitignoreSeed(): string {
   return GITIGNORE_SEED;
 }
 
-/** Renders `content/sources/.gitattributes`: an attribute that keeps git from converting a source record's line endings. */
+/**
+ * Renders the `.gitattributes` of the folder of source records: an attribute that keeps git from converting a source
+ * record's line endings.
+ */
 export function renderSourcesGitattributesSeed(): string {
   return SOURCES_GITATTRIBUTES_SEED;
 }
@@ -199,9 +187,14 @@ export function renderPreferencesSeed(input: { name: string }): string {
   return `# yaml-language-server: $schema=${PREFERENCES_SCHEMA_URL}\n${stringify(preferences)}`;
 }
 
+/** Renders a memex store's `.prettierrc.yaml`, as {@link renderPrettierSeed} does for a legacy store. */
+export function renderMemexPrettierSeed(): string {
+  return `${buildPrettierHeader(MEMEX_SOURCES_DIR)}${stringify(canonicalMemexPrettierConfig)}`;
+}
+
 /** Renders `.prettierrc.yaml`: the canonical formatting option under a header explaining why it is set. */
 export function renderPrettierSeed(): string {
-  return `${PRETTIER_HEADER}${stringify(canonicalPrettierConfig)}`;
+  return `${buildPrettierHeader(SOURCES_DIR)}${stringify(canonicalPrettierConfig)}`;
 }
 
 /** Renders `README.md`: a title from the store's name and the scope that it declares, if any. */
@@ -236,6 +229,34 @@ export const SHARED_CI_WORKFLOW_PATH = '.github/workflows/kb-checks.yaml';
 export const SHARED_HOOKS_CONFIG_PATH = 'packages/kb/lefthook/kb-hooks.yml';
 
 // region | Helpers
+
+/** Builds the formatting options that leave the source records in `sourcesDir` unformatted. */
+function buildPrettierConfig(sourcesDir: string) {
+  return {
+    embeddedLanguageFormatting: 'off',
+    overrides: [{ files: `${sourcesDir}/**`, options: { requirePragma: true } }],
+  };
+}
+
+/**
+ * Builds the header of `.prettierrc.yaml`, naming the folder of source records that its override leaves unformatted.
+ */
+function buildPrettierHeader(sourcesDir: string): string {
+  return `# Formatting configuration for this knowledge store.
+#
+# Neither option here is stylistic. Each prevents a specific failure, so read this before removing one.
+#
+# \`embeddedLanguageFormatting: off\` leaves a note's YAML frontmatter unformatted. Formatted, a long \`tags\` or
+# \`addressed-by\` list breaks across several lines, which the note writer puts back onto one the next time it writes
+# the note. The formatter and the writer would rewrite each other's output without end.
+#
+# The override leaves the source records in \`${sourcesDir}/\` unformatted. Each one stores an external document
+# verbatim, with a digest of its bytes, so formatting it would change the evidence and fail \`kb check\`.
+#
+# Width, indentation, and line endings are set in \`.editorconfig\`, which Prettier reads and every editor reads too.
+#
+`;
+}
 
 /** Prefixes every line with a YAML comment marker, emitting a bare `#` for blank lines. */
 function commentBlock(text: string): string {

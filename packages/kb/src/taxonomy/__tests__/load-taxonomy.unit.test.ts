@@ -112,6 +112,7 @@ describe(loadTaxonomy, () => {
     ['"engineering/../tooling"', '"." or ".." segment'],
     ['"assertions/engineering"', 'restates'],
     ['"content/assertions/engineering"', 'restates'],
+    ['"records/assertions/engineering"', 'restates the records/assertions/ prefix'],
     [String.raw`"engineering\\tooling"`, 'backslash'],
   ])('rejects the malformed key %s', async (key, reason) => {
     const kbRoot = await makeKbRoot({ taxonomy: `domains:\n  ${key}: Practice\n` });

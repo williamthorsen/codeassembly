@@ -13,6 +13,9 @@ export const KB_DIR = '.kb';
 /** The directory containing the store's notes. */
 export const CONTENT_DIR = 'content';
 
+/** The memex layout's root of every record, which memex names `records/`. */
+export const RECORDS_DIR = 'records';
+
 /**
  * The `content/` subdirectory containing assertion records. Named on its own because a caller may need to recognize
  * the segment, not just the path.
@@ -43,6 +46,24 @@ export const GITIGNORE_FILE = '.gitignore';
 /** The git-hook configuration, which loads the hooks that every store shares. Located where lefthook discovers it. */
 export const LEFTHOOK_FILE = 'lefthook.yml';
 
+// The folders under `records/` that a memex store's `store.yaml` declares for `kb`'s record types. memex takes a
+// record's folder relative to `records/`, so a writer passes these names rather than the `*_DIR` paths.
+
+export const MEMEX_ASSERTIONS_FOLDER = 'assertions';
+
+export const MEMEX_OBSERVATIONS_FOLDER = 'observations';
+
+export const MEMEX_SOURCES_FOLDER = 'sources';
+
+export const MEMEX_ASSERTIONS_DIR = `${RECORDS_DIR}/${MEMEX_ASSERTIONS_FOLDER}`;
+
+export const MEMEX_OBSERVATIONS_DIR = `${RECORDS_DIR}/${MEMEX_OBSERVATIONS_FOLDER}`;
+
+export const MEMEX_SOURCES_DIR = `${RECORDS_DIR}/${MEMEX_SOURCES_FOLDER}`;
+
+/** The git attributes of a memex store's sources directory, placed as {@link SOURCES_GITATTRIBUTES_FILE} is. */
+export const MEMEX_SOURCES_GITATTRIBUTES_FILE = `${MEMEX_SOURCES_DIR}/.gitattributes`;
+
 /** The agent-skill preferences, which name the project. Located where the agent skills look for it. */
 export const PREFERENCES_FILE = '.agents/preferences.yaml';
 
@@ -54,6 +75,16 @@ export const PRETTIER_CONFIG_FILE = '.prettierrc.yaml';
 
 /** The store's description for a reader of its repository. */
 export const README_FILE = 'README.md';
+
+/** The directory of a memex store's schema copies, which its `store.yaml` names for each `kb` record type. */
+export const SCHEMAS_DIR = 'schemas';
+
+/** The store's copies of the shipped schemas, each named as the package ships it under `schemas/v1/`. */
+export const SCHEMA_COPY_FILES: readonly string[] = [
+  `${SCHEMAS_DIR}/assertion.overlay.schema.json`,
+  `${SCHEMAS_DIR}/observation.schema.json`,
+  `${SCHEMAS_DIR}/source.overlay.schema.json`,
+];
 
 /** The directory containing source records, the verbatim external documents that notes cite. */
 export const SOURCES_DIR = `${CONTENT_DIR}/sources`;

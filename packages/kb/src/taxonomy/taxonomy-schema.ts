@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-import { ASSERTIONS_DIR, ASSERTIONS_SEGMENT, CONTENT_DIR } from '../layout/index.ts';
+import { ASSERTIONS_DIR, ASSERTIONS_SEGMENT, CONTENT_DIR, MEMEX_ASSERTIONS_DIR, RECORDS_DIR } from '../layout/index.ts';
 
 /**
  * Describes why a domain key cannot be used, or returns `undefined` when the key is well-formed. Keys are relative to
- * the assertions root, so a restated `content/assertions/` prefix would declare the domain a level deeper than the
- * author meant.
+ * the assertions root, so a restated `content/assertions/` or `records/assertions/` prefix would declare the domain a
+ * level deeper than the author meant.
  */
 export function describeKeyDefect(key: string): string | undefined {
   if (key === '') {
@@ -27,6 +27,9 @@ export function describeKeyDefect(key: string): string | undefined {
   }
   if (segments[0] === ASSERTIONS_SEGMENT || (segments[0] === CONTENT_DIR && segments[1] === ASSERTIONS_SEGMENT)) {
     return `restates the ${ASSERTIONS_DIR}/ prefix, which every key implies`;
+  }
+  if (segments[0] === RECORDS_DIR && segments[1] === ASSERTIONS_SEGMENT) {
+    return `restates the ${MEMEX_ASSERTIONS_DIR}/ prefix, which every key implies`;
   }
   return undefined;
 }

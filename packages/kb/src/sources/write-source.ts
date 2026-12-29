@@ -1,11 +1,16 @@
-import { randomBytes } from 'node:crypto';
-import { link, mkdir, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
-import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
-import { buildSourcePath, deriveSourceBasename } from '../layout/index.ts';
+import { createRecord, mintId } from '@williamthorsen/memex';
+
+import { writeExclusive } from '../filesystem/write-exclusive.ts';
+import { detectStoreLayout } from '../layout/detect-store-layout.ts';
+import { buildSourcePath, deriveSourceBasename, MEMEX_SOURCES_DIR, MEMEX_SOURCES_FOLDER } from '../layout/index.ts';
 import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
-import { computeSourceDigest, parseSource, renderSource } from '../records/source.ts';
+import { computeSourceDigest, type KbSource, parseSource, renderSource } from '../records/source.ts';
+import { buildMemexSource, mapMemexSource } from '../store/map-memex.ts';
+import { wrapMemexContent } from '../store/write-result.ts';
+import { findSource } from './find-source.ts';
 
 /** The document and its provenance, from which {@link writeSource} builds a source record. */
 export interface SourceInput {
@@ -30,27 +35,28 @@ export interface WriteSourceResult {
   path: string;
   /** The record's store-relative, posix-separated path. */
   relativePath: string;
-  /** The wikilink that cites the record, such as `[[source-3f2a…]]`. */
+  /** The wikilink that cites the record, such as `[[source-3f2a…]]`, or `[[<slug>--<id>]]` in the memex layout. */
   link: string;
 }
 
 /**
- * Writes a source record into a store, computing its digest and deriving its path from the external identifier. A
- * record that already exists for the identifier is never overwritten: The call returns `exists` and leaves the file
- * as it found it. The write is atomic and exclusive, so a concurrent reader never sees a partial record and two
- * concurrent writers of one identifier yield one `written` and one `exists`.
+ * Writes a source record into a store, computing its digest. A record that already exists for the identifier is never
+ * overwritten: The call returns `exists` and leaves the file as it found it.
  *
- * Throws on input that would not parse back as a valid source record, on a store in the memex layout, which this
- * writer does not support, and on any I/O error other than the target existing.
+ * In the legacy layout, the writer derives the path from the external identifier, and the write is atomic and
+ * exclusive, so a concurrent reader never sees a partial record and two concurrent writers of one identifier yield one
+ * `written` and one `exists`. In the memex layout, the writer looks the identifier up first and then writes through
+ * memex's `createRecord`, which names the file after the title and a new id and sets `created-at` to the time of the
+ * write; a source without a title takes its external identifier as the title. Two concurrent writers of one identifier
+ * can both write there, and a later `findSource` for the identifier throws.
+ *
+ * Throws on input that would not parse back as a valid source record, on a source that memex refuses, such as one
+ * whose `date` is a timestamp or whose document contains a `[[...]]` link that does not name a record, and on any I/O
+ * error other than the target existing.
  */
 export async function writeSource(input: { storePath: string; source: SourceInput }): Promise<WriteSourceResult> {
   const { storePath, source } = input;
-  await requireLegacyLayout(storePath, 'writeSource');
-  const relativePath = buildSourcePath(source.externalId);
-  const path = join(storePath, relativePath);
-  const result = { path, relativePath, link: `[[${deriveSourceBasename(source.externalId)}]]` };
-
-  const { fields, body } = renderSource({
+  const record: KbSource = {
     recordType: 'source',
     externalId: source.externalId,
     date: source.date,
@@ -60,7 +66,14 @@ export async function writeSource(input: { storePath: string; source: SourceInpu
     digest: computeSourceDigest(source.document),
     extra: source.extra ?? {},
     document: source.document,
-  });
+  };
+  if ((await detectStoreLayout(storePath)) === 'memex') return writeMemexSource(storePath, record);
+
+  const relativePath = buildSourcePath(source.externalId);
+  const path = join(storePath, relativePath);
+  const result = { path, relativePath, link: `[[${deriveSourceBasename(source.externalId)}]]` };
+
+  const { fields, body } = renderSource(record);
   const parsed = parseSource(fields, body);
   if (!parsed.ok) {
     throw new Error(`invalid source record for ${source.externalId}: ${parsed.errors.join('; ')}`);
@@ -73,32 +86,47 @@ export async function writeSource(input: { storePath: string; source: SourceInpu
 
 // region | Helpers
 
-/**
- * Writes `content` to `path` through a sibling temp file that is hard-linked into place, returning `false` without
- * writing when `path` already exists. `link` fails with `EEXIST` rather than replace its target, which makes the
- * creation exclusive, and the content is complete before the link makes it visible.
- */
-async function writeExclusive(path: string, content: string): Promise<boolean> {
-  const tempPath = `${path}.${randomBytes(8).toString('hex')}.tmp`;
-  await writeFile(tempPath, content, 'utf8');
-  try {
-    await link(tempPath, path);
-    return true;
-  } catch (error) {
-    if (isErrorWithCode(error, 'EEXIST')) return false;
-    throw error;
-  } finally {
-    try {
-      await unlink(tempPath);
-    } catch {
-      // The caller needs the write's outcome; a failed cleanup must not mask it.
-    }
+/** Writes a source record into a memex store, unless the store already contains one for its identifier. */
+async function writeMemexSource(storePath: string, source: KbSource): Promise<WriteSourceResult> {
+  const found = await findSource({ storePath, externalId: source.externalId });
+  if (found.status === 'present') {
+    return { status: 'exists', path: found.path, relativePath: found.relativePath, link: found.link };
   }
+
+  const now = new Date();
+  const { recordType: _recordType, ...shared } = source;
+  const { fields, body } = buildMemexSource({
+    ...shared,
+    recordType: 'document',
+    kind: 'source',
+    id: mintId(now),
+    path: MEMEX_SOURCES_DIR,
+    title: source.title ?? source.externalId,
+  });
+  const { id, 'record-type': recordType, kind, title, ...rest } = fields;
+  const ordered = { id, 'record-type': recordType, kind, title, 'created-at': formatUtcSeconds(now), ...rest };
+  const guard = mapMemexSource(wrapMemexContent({ fields: ordered, body }, MEMEX_SOURCES_DIR));
+  if (!guard.ok) {
+    throw new Error(`invalid source record for ${source.externalId}: ${guard.errors.join('; ')}`);
+  }
+
+  const written = await createRecord(storePath, { fields: ordered, body, directory: MEMEX_SOURCES_FOLDER });
+  if (!written.ok) {
+    const messages = written.findings.map((finding) => finding.message);
+    throw new Error(`invalid source record for ${source.externalId}: ${messages.join('; ')}`);
+  }
+  const relativePath = written.record.path;
+  return {
+    status: 'written',
+    path: join(storePath, relativePath),
+    relativePath,
+    link: `[[${basename(relativePath, '.md')}]]`,
+  };
 }
 
-/** Reports whether a thrown value is a Node error with the given `code`. */
-function isErrorWithCode(error: unknown, code: string): boolean {
-  return error instanceof Error && 'code' in error && error.code === code;
+/** Formats an instant as a UTC `YYYY-MM-DDTHH:MM:SSZ` timestamp. */
+function formatUtcSeconds(instant: Date): string {
+  return instant.toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
 // endregion | Helpers

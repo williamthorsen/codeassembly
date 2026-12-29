@@ -13,28 +13,61 @@ import {
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
-  isKbLayoutError,
   LEFTHOOK_FILE,
+  MEMEX_OBSERVATIONS_DIR,
+  MEMEX_SOURCES_DIR,
+  MEMEX_SOURCES_GITATTRIBUTES_FILE,
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
   README_FILE,
+  RECORDS_DIR,
   resolveKbDir,
   SOURCES_DIR,
   SOURCES_GITATTRIBUTES_FILE,
+  STORE_MANIFEST_FILE,
 } from '../../layout/index.ts';
 import { makeMemexStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
-import { CANONICAL_FILES } from '../canonical-set.ts';
+import { readShippedSchemaFiles } from '../../test-utils/shipped-schemas.ts';
+import { selectCanonicalFiles } from '../canonical-set.ts';
 import { renderConfigSeed } from '../render-seeds.ts';
 import { scaffold } from '../scaffold.ts';
 
 const STORE_NAME = 'notes';
 
 describe(scaffold, () => {
-  it('refuses a store in the memex layout', async () => {
+  it('writes the memex set into a store whose root contains store.yaml, and not content/', async () => {
     const storePath = await makeMemexStore();
+    const manifest = await readFile(join(storePath, STORE_MANIFEST_FILE), 'utf8');
 
-    await expect(scaffold({ storePath, name: STORE_NAME })).rejects.toSatisfy(isKbLayoutError);
+    const entries = await scaffold({ storePath, name: STORE_NAME });
+
+    expect(entries.map((entry) => entry.path)).toStrictEqual([
+      ...selectCanonicalFiles('memex').map((file) => file.path),
+      `${RECORDS_DIR}/`,
+      `${MEMEX_OBSERVATIONS_DIR}/`,
+      `${MEMEX_SOURCES_DIR}/`,
+    ]);
+    expect(entries.map((entry) => entry.path)).toContain(MEMEX_SOURCES_GITATTRIBUTES_FILE);
+    expect(await pathExists(join(storePath, CONTENT_DIR))).toBe(false);
+    expect(await readFile(join(storePath, STORE_MANIFEST_FILE), 'utf8')).toBe(manifest);
+    expect(await readFile(join(storePath, PRETTIER_CONFIG_FILE), 'utf8')).toContain(`files: ${MEMEX_SOURCES_DIR}/**`);
+    const schemas = Object.entries(await readShippedSchemaFiles());
+    for (const [path, content] of schemas) {
+      expect(await readFile(join(storePath, path), 'utf8')).toBe(content);
+    }
+  });
+
+  it('replaces a stale schema copy of a memex store under force', async () => {
+    const storePath = await makeMemexStore({ 'schemas/observation.schema.json': '{}\n' });
+
+    const entries = await scaffold({ storePath, name: STORE_NAME, force: true });
+
+    expect(entries).toContainEqual({ path: 'schemas/observation.schema.json', action: 'replaced' });
+    const shipped = await readShippedSchemaFiles();
+    expect(await readFile(join(storePath, 'schemas/observation.schema.json'), 'utf8')).toBe(
+      shipped['schemas/observation.schema.json'],
+    );
   });
 
   it('writes every canonical path into an empty directory', async () => {
@@ -120,7 +153,7 @@ describe(scaffold, () => {
 
   it('replaces every present managed file under force', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
-    const managed = CANONICAL_FILES.filter((file) => file.ownership === 'managed');
+    const managed = selectCanonicalFiles('legacy').filter((file) => file.ownership === 'managed');
     for (const file of managed) {
       await mkdir(dirname(join(storePath, file.path)), { recursive: true });
       await writeFile(join(storePath, file.path), 'stale\n', 'utf8');

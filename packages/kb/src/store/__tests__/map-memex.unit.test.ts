@@ -1,7 +1,15 @@
 import type { MemexRecord } from '@williamthorsen/memex';
 import { describe, expect, it } from 'vitest';
 
-import { mapMemexAssertion, mapMemexObservation, mapMemexSource } from '../map-memex.ts';
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
+import {
+  buildMemexAssertion,
+  buildMemexObservation,
+  buildMemexSource,
+  mapMemexAssertion,
+  mapMemexObservation,
+  mapMemexSource,
+} from '../map-memex.ts';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 
@@ -207,6 +215,63 @@ describe(mapMemexSource, () => {
     );
 
     expect(result).toStrictEqual({ ok: false, errors: ['kind: expected "source"'] });
+  });
+});
+
+describe('the memex inverse mappings', () => {
+  it('rebuild every observation of the memex fixture, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('memex')).listObservations();
+
+    expect(records).toHaveLength(2);
+    for (const observation of records) {
+      const { fields, body } = buildMemexObservation(observation);
+      expect(fields['id']).toBe(observation.id);
+      expect(mapMemexObservation(makeRecord(observation.path, fields, body))).toStrictEqual({
+        ok: true,
+        record: observation,
+      });
+    }
+  });
+
+  it('rebuild every assertion of the memex fixture, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('memex')).listAssertions();
+
+    expect(records).toHaveLength(2);
+    for (const assertion of records) {
+      const { fields, body } = buildMemexAssertion(assertion);
+      expect(mapMemexAssertion(makeRecord(assertion.path, fields, body))).toStrictEqual({
+        ok: true,
+        record: assertion,
+      });
+    }
+  });
+
+  it('rebuild every source of the memex fixture, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('memex')).listSources();
+
+    expect(records).toHaveLength(1);
+    for (const source of records) {
+      const { fields, body } = buildMemexSource(source);
+      expect(fields).toMatchObject({ 'record-type': 'document', kind: 'source' });
+      expect(mapMemexSource(makeRecord(source.path, fields, body))).toStrictEqual({ ok: true, record: source });
+    }
+  });
+
+  it('open the frontmatter with the id and the record type', () => {
+    const { fields } = buildMemexObservation({
+      recordType: 'observation',
+      id: '01JH0000000000000000000001',
+      path: 'records/observations/01JH0000000000000000000001.md',
+      createdAt: '2026-12-01T10:00:00Z',
+      title: 'T',
+      cwd: '~',
+      tags: [],
+      addressedBy: [],
+      extra: {},
+      body: '',
+    });
+
+    expect(Object.keys(fields).slice(0, 2)).toStrictEqual(['id', 'record-type']);
   });
 });
 

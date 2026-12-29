@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { mapLegacyAssertion, mapLegacyEvent, mapLegacySource } from '../map-legacy.ts';
+import { renderAssertion } from '../../records/assertion.ts';
+import { renderEvent } from '../../records/event.ts';
+import { renderSource } from '../../records/source.ts';
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
+import {
+  buildLegacyAssertion,
+  buildLegacyEvent,
+  buildLegacySource,
+  mapLegacyAssertion,
+  mapLegacyEvent,
+  mapLegacySource,
+} from '../map-legacy.ts';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 
@@ -118,5 +129,54 @@ describe(mapLegacySource, () => {
         document: 'Dear all.\n',
       },
     });
+  });
+});
+
+describe('the legacy inverse mappings', () => {
+  it('rebuild every observation of the legacy fixture, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('legacy')).listObservations();
+
+    expect(records).toHaveLength(2);
+    for (const observation of records) {
+      const { fields, body } = renderEvent(buildLegacyEvent(observation));
+      expect(mapLegacyEvent(fields, body, observation.path)).toStrictEqual({ ok: true, record: observation });
+    }
+  });
+
+  it('rebuild every assertion of the legacy fixture, superseded-by included, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('legacy')).listAssertions();
+
+    expect(records).toHaveLength(2);
+    for (const assertion of records) {
+      const { fields, body } = renderAssertion(buildLegacyAssertion(assertion));
+      expect(mapLegacyAssertion(fields, body, assertion.path)).toStrictEqual({ ok: true, record: assertion });
+    }
+  });
+
+  it('rebuild every source of the legacy fixture, which maps back to the same record', async () => {
+    const { records } = await (await openFixtureStore('legacy')).listSources();
+
+    expect(records).toHaveLength(1);
+    for (const source of records) {
+      const { fields, body } = renderSource(buildLegacySource(source));
+      expect(mapLegacySource(fields, body, source.path)).toStrictEqual({ ok: true, record: source });
+    }
+  });
+
+  it('keep a superseded-by that is not a string in extra', () => {
+    const assertion = buildLegacyAssertion({
+      recordType: 'assertion',
+      path: 'content/assertions/a.md',
+      title: 'A',
+      createdAt: '2026-11-01',
+      updatedAt: '2026-11-01',
+      tags: [],
+      addressedBy: [],
+      extra: { 'superseded-by': 3 },
+      body: 'Body.\n',
+    });
+
+    expect(assertion.supersededBy).toBeUndefined();
+    expect(assertion.extra).toStrictEqual({ 'superseded-by': 3 });
   });
 });

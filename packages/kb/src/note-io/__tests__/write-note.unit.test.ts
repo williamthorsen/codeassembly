@@ -64,7 +64,10 @@ describe(writeNote, () => {
     const store = await makeMemexStore();
     const path = join(store, 'records', 'note.md');
 
-    await expect(writeNote(path, { title: 'Refused' }, '')).rejects.toSatisfy(isKbLayoutError);
+    const refusal = writeNote(path, { title: 'Refused' }, '');
+
+    await expect(refusal).rejects.toSatisfy(isKbLayoutError);
+    await expect(refusal).rejects.toThrow(/createObservation.*@williamthorsen\/kb\/store/);
     expect(await pathExists(path)).toBe(false);
   });
 });

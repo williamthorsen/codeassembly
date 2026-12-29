@@ -11,6 +11,8 @@ import {
   CI_WORKFLOW_FILE,
   EDITORCONFIG_FILE,
   LEFTHOOK_FILE,
+  MEMEX_ASSERTIONS_DIR,
+  MEMEX_SOURCES_DIR,
   PRETTIER_CONFIG_FILE,
   SOURCES_DIR,
 } from '../../layout/index.ts';
@@ -18,7 +20,10 @@ import { renderNote } from '../../note-io/write-note.ts';
 import { loadAliases } from '../../tags/load-aliases.ts';
 import { makeKbRoot } from '../../test-utils/kb-root.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
+import { readShippedSchemaFiles } from '../../test-utils/shipped-schemas.ts';
+import { writeFiles } from '../../test-utils/write-files.ts';
 import {
+  canonicalMemexPrettierConfig,
   canonicalPrettierConfig,
   renderAliasesSeed,
   renderCiWorkflowSeed,
@@ -27,6 +32,7 @@ import {
   renderEditorconfigSeed,
   renderGitignoreSeed,
   renderLefthookSeed,
+  renderMemexPrettierSeed,
   renderPreferencesSeed,
   renderPrettierSeed,
   renderReadmeSeed,
@@ -227,6 +233,35 @@ describe(renderPrettierSeed, () => {
 
   it('leaves an empty-body note written by the note writer byte-identical', async () => {
     await expectUnchangedByPrettier('empty.md', renderNote({ recordType: 'event', summary: 'a glitch' }, ''));
+  });
+});
+
+describe(renderMemexPrettierSeed, () => {
+  it('produces a commented config that parses back to the memex options', () => {
+    expect(parse(renderMemexPrettierSeed())).toEqual(canonicalMemexPrettierConfig);
+  });
+
+  it('leaves a source record and the schema copies unformatted by Prettier while formatting an assertion', async () => {
+    const storePath = await makeTempDir('kb-memex-prettier-');
+    const schemas = await readShippedSchemaFiles();
+    await writeFiles(storePath, {
+      [EDITORCONFIG_FILE]: renderEditorconfigSeed(),
+      [PRETTIER_CONFIG_FILE]: renderMemexPrettierSeed(),
+      ...schemas,
+    });
+    const unformatted = '---\ntitle: x\n---\n\n*  messy   list\n+ item\n';
+    const formatAt = async (relativePath: string, content: string): Promise<string> => {
+      const filepath = join(storePath, relativePath);
+      return format(content, { ...(await resolveConfig(filepath, { editorconfig: true })), filepath });
+    };
+
+    expect(await formatAt(`${MEMEX_SOURCES_DIR}/re-x--01M8Z0000000000000000000AB.md`, unformatted)).toBe(unformatted);
+    expect(await formatAt(`${MEMEX_ASSERTIONS_DIR}/a--01M8Z0000000000000000000AB.md`, unformatted)).not.toBe(
+      unformatted,
+    );
+    for (const [path, content] of Object.entries(schemas)) {
+      expect(await formatAt(path, content)).toBe(content);
+    }
   });
 });
 
