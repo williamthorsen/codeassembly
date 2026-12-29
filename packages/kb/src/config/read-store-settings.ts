@@ -25,10 +25,10 @@ export function mapMemexVisibility(visibility: MemexStoreVisibility): StoreVisib
 }
 
 /**
- * Reads `scope` and `visibility` from the `store.yaml` of the memex-layout store at `storePath`. A `scope` that is empty
- * or not a string is absent, and a `visibility` that is absent or not one of memex's values reads as `private`, the
- * direction in which a disclosure check refuses. Throws a {@link KbLoaderError} when the file is not a YAML mapping;
- * other I/O errors propagate.
+ * Reads `scope` and `visibility` from the `store.yaml` of the memex-layout store at `storePath`. A `scope` that is
+ * empty or not a string is absent, and a `visibility` that is absent or not one of memex's values reads as `private`,
+ * the direction in which a disclosure check refuses. Throws a {@link KbLoaderError} when the file is not a YAML
+ * mapping; other I/O errors propagate.
  */
 export async function readStoreSettings(storePath: string): Promise<StoreSettings> {
   const path = join(storePath, STORE_MANIFEST_FILE);
