@@ -14,5 +14,8 @@ export type {
   ParsedNote,
 } from './types.ts';
 
+// Layout-independent records
+export type { KbObservation, KbStoredAssertion, KbStoredSource } from './store/domain.ts';
+
 // Vault-integrity index
 export { buildVaultIndex, type VaultIndex } from './vault-integrity/build-vault-index.ts';

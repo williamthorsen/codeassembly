@@ -7,6 +7,7 @@ import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
+import { detectStoreLayout } from '../../layout/detect-store-layout.ts';
 import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
 import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
@@ -119,6 +120,10 @@ export async function runScaffold(input: {
   }
   if (!(await directoryExists(resolveKbDir(store.path)))) {
     return buildRefusal(`no ${KB_DIR}/ directory at ${store.path}; run "kb create" to make a store there`);
+  }
+
+  if ((await detectStoreLayout(store.path)) === 'memex') {
+    return buildRefusal(`${store.path} is in the memex layout, which scaffold does not support yet`);
   }
 
   const git = input.git ?? realGit;

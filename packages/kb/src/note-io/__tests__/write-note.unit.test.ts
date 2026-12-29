@@ -4,6 +4,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { pathExists } from '../../filesystem/exists.ts';
+import { isKbLayoutError } from '../../layout/kb-layout-error.ts';
+import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { readNoteContent } from '../read-note.ts';
 import { renderNote, writeNote } from '../write-note.ts';
 
@@ -46,5 +49,22 @@ describe(writeNote, () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it('writes a note inside a store in the legacy layout', async () => {
+    const store = await makeStore({});
+    const path = join(store, 'note.md');
+
+    await writeNote(path, { recordType: 'event' }, '');
+
+    expect(await pathExists(path)).toBe(true);
+  });
+
+  it('refuses a note inside a store in the memex layout and does not write it', async () => {
+    const store = await makeMemexStore();
+    const path = join(store, 'records', 'note.md');
+
+    await expect(writeNote(path, { title: 'Refused' }, '')).rejects.toSatisfy(isKbLayoutError);
+    expect(await pathExists(path)).toBe(false);
   });
 });

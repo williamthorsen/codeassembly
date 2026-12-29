@@ -66,9 +66,14 @@
       "types": "./dist/esm/scaffold/index.d.ts",
       "import": "./dist/esm/scaffold/index.js"
     },
+    "./schemas/*": "./schemas/*",
     "./sources": {
       "types": "./dist/esm/sources/index.d.ts",
       "import": "./dist/esm/sources/index.js"
+    },
+    "./store": {
+      "types": "./dist/esm/store/index.d.ts",
+      "import": "./dist/esm/store/index.js"
     },
     "./tags": {
       "types": "./dist/esm/tags/index.d.ts",
@@ -93,7 +98,8 @@
     "bin",
     "dist",
     "CHANGELOG.md",
-    ".meta/changelog.json"
+    ".meta/changelog.json",
+    "schemas/v1"
   ],
   "scripts": {
     "build:post": "rdy compile",
@@ -101,6 +107,7 @@
     "prepublishOnly": "nmr build"
   },
   "dependencies": {
+    "@williamthorsen/memex": "0.1.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.packaging": "catalog:",
     "@williamthorsen/toolbelt.terminal": "catalog:",
@@ -119,7 +126,7 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24.16.0"
   },
   "publishConfig": {
     "access": "public"

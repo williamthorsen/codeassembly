@@ -3,9 +3,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { deriveSourceBasename, SOURCES_DIR } from '../../layout/index.ts';
+import { deriveSourceBasename, isKbLayoutError, SOURCES_DIR } from '../../layout/index.ts';
 import { readNoteContent } from '../../note-io/read-note.ts';
 import { computeSourceDigest, parseSource } from '../../records/source.ts';
+import { makeMemexStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { type SourceInput, writeSource } from '../write-source.ts';
 
@@ -19,6 +20,12 @@ const source: SourceInput = {
 };
 
 describe(writeSource, () => {
+  it('refuses a store in the memex layout', async () => {
+    const storePath = await makeMemexStore();
+
+    await expect(writeSource({ storePath, source })).rejects.toSatisfy(isKbLayoutError);
+  });
+
   it('writes a record whose document reads back byte for byte under its derived path', async () => {
     const storePath = await makeTempDir('kb-write-source-');
     const result = await writeSource({ storePath, source });

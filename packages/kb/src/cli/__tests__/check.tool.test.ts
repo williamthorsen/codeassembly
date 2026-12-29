@@ -8,7 +8,7 @@ import { check } from '../../check/check.ts';
 import type { KbGit } from '../../git/git.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { run } from '../run.ts';
@@ -30,6 +30,15 @@ const UNRESOLVED_LINK =
 describe(run, () => {
   afterEach(() => {
     vi.mocked(check).mockClear();
+  });
+
+  it('exits 2 and names the layout for a store in the memex layout', async () => {
+    const store = await makeMemexStore();
+
+    const result = await run({ argv: ['check'], cwd: store });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toMatch(/^kb check: .* memex layout/);
   });
 
   it('exits 0 with a clean-run line when the check does not report any findings', async () => {

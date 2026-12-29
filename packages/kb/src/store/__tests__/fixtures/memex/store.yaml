@@ -1,0 +1,18 @@
+spec-version: 1
+id: fixture-kb
+title: Fixture knowledge base
+scope: Records that the reader tests read in the memex layout.
+visibility: private
+record-types:
+  observation:
+    schema: schemas/observation.schema.json
+    directory: observations
+    slug: false
+  assertion:
+    schema: schemas/assertion.overlay.schema.json
+    directory: assertions
+  document:
+    kinds:
+      source:
+        schema: schemas/source.overlay.schema.json
+        directory: sources

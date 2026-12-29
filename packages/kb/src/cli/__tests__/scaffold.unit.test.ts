@@ -25,13 +25,23 @@ import {
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { makeFakeLefthook } from '../../test-utils/make-fake-lefthook.ts';
 import { makeLefthookCommonDir } from '../../test-utils/make-lefthook-common-dir.ts';
-import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
+import { DECLARED_CONFIG, makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { isRecord } from '../../type-guards.ts';
 import { run } from '../run.ts';
 
 describe('kb scaffold', () => {
+  it('refuses a store in the memex layout and writes nothing', async () => {
+    const store = await makeMemexStore();
+
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toMatch(/memex layout/);
+    expect(await pathExists(join(store, README_FILE))).toBe(false);
+  });
+
   it('writes every canonical file that a bare store lacks', async () => {
     const store = await makeStore({});
 

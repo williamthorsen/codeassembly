@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
-import { TAXONOMY_FILE } from '../../layout/index.ts';
-import { makeKbRoot } from '../../test-utils/kb-root.ts';
+import { isKbLayoutError, TAXONOMY_FILE } from '../../layout/index.ts';
+import { kbRootAt, makeKbRoot } from '../../test-utils/kb-root.ts';
+import { makeMemexStore } from '../../test-utils/make-store.ts';
 import type { KbRoot } from '../../types.ts';
 import { loadTaxonomy } from '../load-taxonomy.ts';
 import { writeTaxonomy } from '../write-taxonomy.ts';
@@ -18,6 +19,14 @@ domains:
 `;
 
 describe(writeTaxonomy, () => {
+  it('refuses a store in the memex layout', async () => {
+    const kbRoot = kbRootAt(await makeMemexStore());
+
+    await expect(
+      writeTaxonomy({ kbRoot, declarations: [{ path: 'engineering', provisional: false }] }),
+    ).rejects.toSatisfy(isKbLayoutError);
+  });
+
   it('creates the file and the requested block when none exists', async () => {
     const kbRoot = await makeKbRoot();
 

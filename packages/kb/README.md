@@ -10,7 +10,7 @@ It underpins the planned `@williamthorsen/kb-mcp` server and the knowledge-base 
 
 ## Exports
 
-The package exposes fourteen subpath entries plus a root barrel:
+The package exposes fifteen subpath entries plus a root barrel:
 
 | Entry               | Description                                                                    |
 | ------------------- | ------------------------------------------------------------------------------ |
@@ -25,6 +25,7 @@ The package exposes fourteen subpath entries plus a root barrel:
 | `./note-io`         | Type-blind note read/write as an ordered frontmatter field map                 |
 | `./records`         | The typed `assertion`/`event`/`source` record parsers and renderers            |
 | `./scaffold`        | The canonical set that a store contains, and the idempotent writer over it     |
+| `./store`           | `openKbStore`: Read a store's records in either layout as one domain model     |
 | `./sources`         | `writeSource` and `findSource`: Store and look up verbatim external documents  |
 | `./tags`            | `.kb/tag-aliases.yaml` loading, tag canonicalization, and the standard tags    |
 | `./taxonomy`        | `.kb/taxonomy.yaml` loading, comment-preserving declaration, and path mapping  |
@@ -123,6 +124,26 @@ const config = await loadKbRegistry({ projectDir: process.cwd() });
 - `addresses` (on a KB-note responder, available on `assertion`) is the optional inverse for the rare "what does this address?" query. It is **non-authoritative**: keeping it in sync would be an N-file write, so `kb-curate` deliberately does not enforce it.
 
 The relation is many-to-many (one response can address many problems, and one problem can accrue many responses) and recall reports it flat, without walking chains. This is distinct from `supersedes`/`superseded-by`, which _deprecates_ a record through an enforced 1:1 chain; an addressed problem is not deprecated. It remains a true observation whose recurrence is worth keeping.
+
+## Store layouts
+
+A store is in one of two layouts. A store in the legacy layout keeps its records under `content/`, which `./layout` describes. A store in the [memex](https://www.npmjs.com/package/@williamthorsen/memex) layout contains a `store.yaml` at its root and keeps its records under `records/`, in the format that memex specifies. `detectStoreLayout(storePath)`, exported from `./layout`, reports which one a store is in.
+
+`openKbStore`, from `./store`, reads either layout and returns the same records from both:
+
+```ts
+import { openKbStore } from '@williamthorsen/kb/store';
+
+const reader = await openKbStore({ root: storePath });
+const { records, problems } = await reader.listObservations(); // also listAssertions, listSources
+const source = await reader.findSource('email:<abc@mail.example.com>');
+```
+
+The records take memex's field names: An observation is what the legacy layout calls an event, and a source is a memex `document` of kind `source`. `src/store/domain.ts` defines the record types. Two kinds of field differ by layout: Only the memex layout gives an assertion or a source an `id`, and a reference such as `supersedes` is returned as written, a `[[title]]` link in the legacy layout and a `<slug>--<ulid>` stem in the memex layout. Records come back in ascending order of their store-relative paths, and `problems` lists each file that does not map onto a record, with its errors. The reader does not validate a store against its schemas; `memex check` does. Given `files`, a memex `FileSource`, the reader reads those files in place of the directory.
+
+A memex-layout store declares `kb`'s record types through the schemas that the package ships in `schemas/v1/`, such as `@williamthorsen/kb/schemas/v1/observation.schema.json`: one for an observation, and overlays for an assertion and a source.
+
+`kb` writes only the legacy layout. `writeNote`, `writeSource`, `writeTaxonomy`, `scaffold`, and `check` throw a `KbLayoutError` for a store in the memex layout, and `kb scaffold`, `kb check`, and `kb taxonomy init` exit 2 for one.
 
 ## Source records
 
@@ -508,4 +529,4 @@ The kit of the `codeassembly` package checks the agent wiring that a store share
 
 ## Error and exception model
 
-The checks **return** findings; they never throw. Loaders (`loadKbConfig`, `loadAliases`, `loadTaxonomy`) **throw** a typed `KbLoaderError` on structural defects or malformed YAML, with the offending file path named in the message. `KbLoaderError` (exported from `@williamthorsen/kb/config`) declares a `kind: 'KbLoaderError'` discriminant, paired with an `isKbLoaderError` type guard, so that a caller can distinguish a recoverable config or alias defect from any other throw. An underlying failure, such as a YAML parse error, is attached as the thrown error's `cause`. `loadKbRegistry` throws a plain `Error` on its own structural defects. I/O errors other than a missing optional file propagate.
+The checks **return** findings; they never throw. Loaders (`loadKbConfig`, `loadAliases`, `loadTaxonomy`) **throw** a typed `KbLoaderError` on structural defects or malformed YAML, with the offending file path named in the message. `KbLoaderError` (exported from `@williamthorsen/kb/config`) declares a `kind: 'KbLoaderError'` discriminant, paired with an `isKbLoaderError` type guard, so that a caller can distinguish a recoverable config or alias defect from any other throw. A writer throws a `KbLayoutError` (exported from `@williamthorsen/kb/layout`, with its `isKbLayoutError` guard) for a store in a layout that it does not write; see [Store layouts](#store-layouts). An underlying failure, such as a YAML parse error, is attached as the thrown error's `cause`. `loadKbRegistry` throws a plain `Error` on its own structural defects. I/O errors other than a missing optional file propagate.

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/source.overlay.schema.json",
+  "title": "Source",
+  "description": "An external document, such as an email, stored verbatim as the record's body, so that other records can cite its words.",
+  "type": "object",
+  "required": ["external-id", "date", "author", "recipients", "digest"],
+  "properties": {
+    "external-id": {
+      "title": "External id",
+      "description": "An identifier unique per document, namespaced by its kind, such as email:<message-id>.",
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "title": "Author",
+      "description": "Who wrote the document.",
+      "type": "string",
+      "minLength": 1
+    },
+    "recipients": {
+      "title": "Recipients",
+      "description": "The document's addressees, empty for a document without any.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "digest": {
+      "title": "Digest",
+      "description": "sha256: and the hex SHA-256 of the document's UTF-8 bytes, which fixes the document.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "x-memex-order": ["external-id", "author", "recipients", "digest"]
+}

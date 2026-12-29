@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { link, mkdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
 import { buildSourcePath, deriveSourceBasename } from '../layout/index.ts';
 import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
 import { computeSourceDigest, parseSource, renderSource } from '../records/source.ts';
@@ -39,11 +40,12 @@ export interface WriteSourceResult {
  * as it found it. The write is atomic and exclusive, so a concurrent reader never sees a partial record and two
  * concurrent writers of one identifier yield one `written` and one `exists`.
  *
- * Throws on input that would not parse back as a valid source record, and on any I/O error other than the target
- * existing.
+ * Throws on input that would not parse back as a valid source record, on a store in the memex layout, which this
+ * writer does not support, and on any I/O error other than the target existing.
  */
 export async function writeSource(input: { storePath: string; source: SourceInput }): Promise<WriteSourceResult> {
   const { storePath, source } = input;
+  await requireLegacyLayout(storePath, 'writeSource');
   const relativePath = buildSourcePath(source.externalId);
   const path = join(storePath, relativePath);
   const result = { path, relativePath, link: `[[${deriveSourceBasename(source.externalId)}]]` };

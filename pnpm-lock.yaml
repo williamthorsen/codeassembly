@@ -487,6 +487,9 @@ importers:
 
   packages/kb:
     dependencies:
+      '@williamthorsen/memex':
+        specifier: 0.1.0
+        version: 0.1.0
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.1
@@ -1552,6 +1555,11 @@ packages:
       readyup:
         optional: true
 
+  '@williamthorsen/memex@0.1.0':
+    resolution: {integrity: sha512-el2jKqQ/Aolik87B4xFbRtopdg+T8U+dBIOVxldOA8RM4psAaaCBDFz6oWcZMvtFCQReYwsR3+QJ8X9ZRdhsmg==}
+    engines: {node: '>=24.16.0'}
+    hasBin: true
+
   '@williamthorsen/nmr-core@0.16.6':
     resolution: {integrity: sha512-3c/MeSzHBVs9seatZ7Xf57e/618g1PD7pDCboH0dOGI6Ac0Koa1vl0CUwjpojqZLrfUepu2c7iM69fK71ZP31Q==}
     engines: {node: '>=24.16.0'}
@@ -1608,6 +1616,10 @@ packages:
 
   '@williamthorsen/toolbelt.cli@0.14.0':
     resolution: {integrity: sha512-RePgKEhLKQc4+cSQW+io/8EqP9NakBNjR5dNaXmDxsAtMY8Wu4hPGq14w6McbXJwvsCTaTgchwKttkAWiDyPnw==}
+    engines: {node: '>=24.0.0'}
+
+  '@williamthorsen/toolbelt.cli@0.14.2':
+    resolution: {integrity: sha512-7VRqMlF1i55uiVFpWCfxELRtgikBqOpUPuADD8uDSIUDLo3uz7ir+4b0jeyDb7U9614KsGpWQ2UeM50ckk5fvg==}
     engines: {node: '>=24.0.0'}
 
   '@williamthorsen/toolbelt.datetime@5.2.0':
@@ -1766,11 +1778,22 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  ajv-formats@3.0.1:
+    resolution: {integrity: sha512-8iUql50EUR+uUcdRQ3HDqa6EVyo3docL8g5WJ3FNcWmu62IbkGUue/pEyLBW8VGKKucTPgqeks4fIU1DA4yowQ==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
+
   ajv@6.15.1:
     resolution: {integrity: sha512-mKs4JNcB+u0Oc33E0AWfBgLCy4SCWKhJHBgpwxem9SwAR4x7AOPWdz/3qhAOQdyNMDMgyE6TttQD7uacwzYj3w==}
 
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
+
+  ajv@8.21.0:
+    resolution: {integrity: sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==}
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -2371,6 +2394,9 @@ packages:
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
+
+  fast-deep-equal@3.1.5:
+    resolution: {integrity: sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ==}
 
   fast-json-stable-stringify@2.1.0:
     resolution: {integrity: sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw==}
@@ -3426,6 +3452,10 @@ packages:
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
+    hasBin: true
+
+  ulid@3.0.2:
+    resolution: {integrity: sha512-yu26mwteFYzBAot7KVMqFGCVpsF6g8wXfJzQUHvu1no3+rRRSFcSV2nKeYvNPLD2J4b08jYBDhHUjeH0ygIl9w==}
     hasBin: true
 
   unbash@6.0.5:
@@ -4494,6 +4524,17 @@ snapshots:
       - ts-declaration-location
       - tsrs
 
+  '@williamthorsen/memex@0.1.0':
+    dependencies:
+      '@williamthorsen/readout': 0.2.0
+      '@williamthorsen/toolbelt.cli': 0.14.2
+      '@williamthorsen/toolbelt.errors': 0.12.1
+      '@williamthorsen/toolbelt.packaging': 0.10.2
+      ajv: 8.21.0
+      ajv-formats: 3.0.1
+      ulid: 3.0.2
+      yaml: 2.9.1
+
   '@williamthorsen/nmr-core@0.16.6':
     dependencies:
       '@williamthorsen/toolbelt.cli': 0.14.0
@@ -4569,6 +4610,11 @@ snapshots:
     dependencies:
       '@williamthorsen/toolbelt.errors': 0.11.4
       '@williamthorsen/toolbelt.strings': 11.0.0
+
+  '@williamthorsen/toolbelt.cli@0.14.2':
+    dependencies:
+      '@williamthorsen/toolbelt.errors': 0.12.1
+      '@williamthorsen/toolbelt.strings': 11.0.1
 
   '@williamthorsen/toolbelt.datetime@5.2.0':
     dependencies:
@@ -4724,6 +4770,10 @@ snapshots:
       '@ai-sdk/provider-utils': 5.0.94(zod@4.6.7)
       zod: 4.6.7
 
+  ajv-formats@3.0.1:
+    dependencies:
+      ajv: 8.21.0
+
   ajv@6.15.1:
     dependencies:
       fast-deep-equal: 3.1.3
@@ -4734,6 +4784,13 @@ snapshots:
   ajv@8.20.0:
     dependencies:
       fast-deep-equal: 3.1.3
+      fast-uri: 3.1.9
+      json-schema-traverse: 1.0.0
+      require-from-string: 2.0.2
+
+  ajv@8.21.0:
+    dependencies:
+      fast-deep-equal: 3.1.5
       fast-uri: 3.1.9
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
@@ -5502,6 +5559,8 @@ snapshots:
   expect-type@1.4.0: {}
 
   fast-deep-equal@3.1.3: {}
+
+  fast-deep-equal@3.1.5: {}
 
   fast-json-stable-stringify@2.1.0: {}
 
@@ -6587,6 +6646,8 @@ snapshots:
       - tsrs
 
   typescript@6.0.3: {}
+
+  ulid@3.0.2: {}
 
   unbash@6.0.5: {}
 

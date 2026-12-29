@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 
-import { CONFIG_FILE, resolveKbDir } from '../layout/index.ts';
+import { CONFIG_FILE, resolveKbDir, STORE_MANIFEST_FILE } from '../layout/index.ts';
 import { makeTempDir } from './make-temp-dir.ts';
 import { writeFiles } from './write-files.ts';
 
@@ -16,4 +16,9 @@ export async function makeStore(files: Record<string, string>): Promise<string> 
   await mkdir(resolveKbDir(root), { recursive: true });
   await writeFiles(root, { [CONFIG_FILE]: DECLARED_CONFIG, ...files });
   return root;
+}
+
+/** Creates a temp store as {@link makeStore} does, with a `store.yaml` that puts it in the memex layout. */
+export async function makeMemexStore(files: Record<string, string> = {}): Promise<string> {
+  return makeStore({ [STORE_MANIFEST_FILE]: 'spec-version: 1\n', ...files });
 }
