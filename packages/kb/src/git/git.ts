@@ -1,5 +1,7 @@
 /** The git adapter for kb: every git invocation that the package makes, with its parsing. */
 import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { describeError } from '@williamthorsen/toolbelt.errors';
 
@@ -39,6 +41,27 @@ export interface KbGit {
   listScope(input: { root: string }): ReadonlySet<string> | undefined;
 }
 
+/**
+ * The git writes that `kb convert` makes. Each runs in the repository containing `cwd`, takes paths relative to `cwd`,
+ * and limits itself to `cwd`, so a store below its repository's root is written alone.
+ */
+export interface KbGitWriter {
+  /**
+   * Commits the changes under `cwd` alone, skipping the repository's hooks, and returns the new commit's SHA. A change
+   * staged outside `cwd` stays staged and out of the commit.
+   */
+  commitDirectory(input: { cwd: string; message: string }): GitAnswer<string>;
+  /**
+   * Lists the paths under `cwd` that differ from `HEAD` or that git does not track and no ignore rule covers, relative
+   * to the repository's root. A rename is reported at its destination.
+   */
+  listUncommittedPaths(input: { cwd: string }): GitAnswer<string[]>;
+  /** Renames a tracked file with `git mv`, creating the destination's parent folders. */
+  movePath(input: { cwd: string; from: string; to: string }): GitAnswer<undefined>;
+  /** Stages every addition, change, and deletion under `cwd`. */
+  stageDirectory(input: { cwd: string }): GitAnswer<undefined>;
+}
+
 /** The adapter that runs git. */
 export const realGit: KbGit = {
   findCommonDir,
@@ -48,10 +71,28 @@ export const realGit: KbGit = {
   listScope,
 };
 
+/** The writer that runs git. */
+export const realGitWriter: KbGitWriter = {
+  commitDirectory,
+  listUncommittedPaths,
+  movePath,
+  stageDirectory,
+};
+
 // region | Helpers
 
 /** Output cap for one `git ls-files`, sized past the listing produced by a large store. */
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+
+/** Runs `git commit --no-verify -- .` from `cwd`, then reads the new `HEAD`. */
+function commitDirectory(input: { cwd: string; message: string }): GitAnswer<string> {
+  const commit = runGit({
+    cwd: input.cwd,
+    args: ['commit', '--quiet', '--no-verify', '--message', input.message, '--', '.'],
+  });
+  if (!commit.ok) return commit;
+  return mapAnswer(runGit({ cwd: input.cwd, args: ['rev-parse', 'HEAD'] }), (stdout) => stdout.trim());
+}
 
 /** Extracts git's stderr from a thrown `execFileSync` error, falling back to the error's own message. */
 function extractGitErrorMessage(error: unknown): string {
@@ -109,9 +150,44 @@ function listScope(input: { root: string }): ReadonlySet<string> | undefined {
   return scope;
 }
 
+/** Runs `git status --porcelain -z` limited to `cwd`, listing untracked files one by one. */
+function listUncommittedPaths(input: { cwd: string }): GitAnswer<string[]> {
+  const status = runGit({
+    cwd: input.cwd,
+    args: ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.'],
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  return mapAnswer(status, parseStatusPaths);
+}
+
 /** Applies `parse` to a successful answer's value, passing a failure through. */
 function mapAnswer<T>(answer: GitAnswer<string>, parse: (stdout: string) => T): GitAnswer<T> {
   return answer.ok ? { ok: true, value: parse(answer.value) } : answer;
+}
+
+/** Creates the destination's folder, then runs `git mv`. */
+function movePath(input: { cwd: string; from: string; to: string }): GitAnswer<undefined> {
+  try {
+    mkdirSync(dirname(join(input.cwd, input.to)), { recursive: true });
+  } catch (error) {
+    return { ok: false, message: describeError(error) };
+  }
+  return mapAnswer(runGit({ cwd: input.cwd, args: ['mv', '--', input.from, input.to] }), () => undefined);
+}
+
+/**
+ * Parses `git status --porcelain=v1 -z` into its paths. An entry is `XY <path>`, and a rename or copy is followed by
+ * its source path as an entry of its own, which is skipped.
+ */
+function parseStatusPaths(stdout: string): string[] {
+  const entries = splitNulDelimited(stdout);
+  const paths: string[] = [];
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index] ?? '';
+    paths.push(entry.slice(3));
+    if (entry.startsWith('R') || entry.startsWith('C')) index += 1;
+  }
+  return paths;
 }
 
 /**
@@ -134,6 +210,11 @@ function runGit(input: { cwd: string; args: readonly string[]; maxBuffer?: numbe
 /** Splits NUL-delimited git output into its non-empty entries. */
 function splitNulDelimited(stdout: string): string[] {
   return stdout.split('\0').filter((entry) => entry !== '');
+}
+
+/** Runs `git add --all -- .` from `cwd`. */
+function stageDirectory(input: { cwd: string }): GitAnswer<undefined> {
+  return mapAnswer(runGit({ cwd: input.cwd, args: ['add', '--all', '--', '.'] }), () => undefined);
 }
 
 // endregion | Helpers
