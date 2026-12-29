@@ -1,4 +1,12 @@
 export type { KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
+export {
+  type AssertionChanges,
+  createAssertion,
+  type NewAssertion,
+  type SupersededPair,
+  supersedeAssertion,
+  updateAssertion,
+} from './write-assertion.ts';
 export { type KbReadProblem, type KbReadResult, type KbStoreReader, openKbStore } from './open-kb-store.ts';
 export {
   createObservation,
