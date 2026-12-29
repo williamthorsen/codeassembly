@@ -1,4 +1,4 @@
-import { readFile, realpath, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { check } from '../../check/check.ts';
 import type { KbGit } from '../../git/git.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
@@ -24,6 +25,8 @@ vi.mock('../../check/check.ts', async () => {
 
 const VALID =
   '---\ntitle: A\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\n---\n\nBody.\n';
+const MEMEX_ASSERTION_PATH =
+  'records/assertions/tooling/prettier-reflows-markdown-tables--01M6A6FT00X189XMNG7FX7ZBA5.md';
 const UNRESOLVED_LINK =
   '---\ntitle: Bad\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\n---\n\nSee [[Nonexistent]].\n';
 
@@ -32,13 +35,54 @@ describe(run, () => {
     vi.mocked(check).mockClear();
   });
 
-  it('exits 2 and names the layout for a store in the memex layout', async () => {
+  it('exits 0 for a clean store in the memex layout, counting its records', async () => {
+    const store = await copyFixtureStore('memex');
+
+    const result = await run({ argv: ['check'], cwd: store });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toMatch(/^PASS no findings \(\d+ notes checked\)\n$/);
+  });
+
+  it('exits 2 for a store.yaml that memex cannot read', async () => {
     const store = await makeMemexStore();
+    await writeFile(join(store, 'store.yaml'), 'spec-version: [\n');
 
     const result = await run({ argv: ['check'], cwd: store });
 
     expect(result.exitCode).toBe(2);
-    expect(result.stderr).toMatch(/^kb check: .* memex layout/);
+    expect(result.stderr).toMatch(/^kb check: .*store\.yaml/);
+  });
+
+  it('narrows a memex store to the records that a path argument selects', async () => {
+    const store = await copyFixtureStore('memex');
+    await appendFile(join(store, MEMEX_ASSERTION_PATH), '\nSee [[missing--01M6A6FT00X189XMNG7FX7ZZZZ]].\n');
+
+    const whole = await run({ argv: ['check'], cwd: store });
+    const scoped = await run({ argv: ['check', 'records/observations'], cwd: store });
+
+    expect(whole.exitCode).toBe(1);
+    expect(scoped.exitCode).toBe(0);
+  });
+
+  it('narrows a memex store to the records changed since a ref', async () => {
+    const store = await copyFixtureStore('memex');
+    await appendFile(join(store, MEMEX_ASSERTION_PATH), '\nSee [[missing--01M6A6FT00X189XMNG7FX7ZZZZ]].\n');
+    const git = await makeChangedFilesGit(store, ['records/observations/01M8RGR080DGXHVM439037BC3H.md']);
+
+    const result = await run({ argv: ['check', '--vs=main', '--json'], cwd: store, git });
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ summary: { notes: 1, errors: 0 } });
+  });
+
+  it('names records/ when a memex store does not contain any records', async () => {
+    const store = await copyFixtureStore('memex');
+    await rm(join(store, 'records'), { recursive: true });
+
+    const result = await run({ argv: ['check'], cwd: store });
+
+    expect(result.stdout).toBe('records/ did not match any notes (0 checked)\n');
   });
 
   it('exits 0 with a clean-run line when the check does not report any findings', async () => {

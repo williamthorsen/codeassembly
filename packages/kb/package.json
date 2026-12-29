@@ -107,7 +107,7 @@
     "prepublishOnly": "nmr build"
   },
   "dependencies": {
-    "@williamthorsen/memex": "0.1.0",
+    "@williamthorsen/memex": "0.2.0",
     "@williamthorsen/toolbelt.errors": "catalog:",
     "@williamthorsen/toolbelt.packaging": "catalog:",
     "@williamthorsen/toolbelt.terminal": "catalog:",

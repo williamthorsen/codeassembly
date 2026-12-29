@@ -50,9 +50,8 @@ export interface WriteSourceResult {
  * write; a source without a title takes its external identifier as the title. Two concurrent writers of one identifier
  * can both write there, and a later `findSource` for the identifier throws.
  *
- * Throws on input that would not parse back as a valid source record, on a source that memex refuses, such as one
- * whose `date` is a timestamp or whose document contains a `[[...]]` link that does not name a record, and on any I/O
- * error other than the target existing.
+ * Throws on input that would not parse back as a valid source record, on a source that memex's validation refuses,
+ * and on any I/O error other than the target existing.
  */
 export async function writeSource(input: { storePath: string; source: SourceInput }): Promise<WriteSourceResult> {
   const { storePath, source } = input;

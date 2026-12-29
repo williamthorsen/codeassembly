@@ -4,7 +4,14 @@
 export { detectStoreLayout, requireLegacyLayout, type StoreLayout } from './detect-store-layout.ts';
 export { isKbLayoutError, KbLayoutError } from './kb-layout-error.ts';
 export {
+  type DeclarationDefect,
+  findDeclarationDefects,
+  KB_MEMEX_RECORD_TYPES,
+  KB_MEMEX_SIDECARS,
+} from './memex-declaration.ts';
+export {
   ALIASES_FILE,
+  ASSERTION_SCHEMA_COPY_FILE,
   ASSERTIONS_DIR,
   ASSERTIONS_SEGMENT,
   buildEventPath,
@@ -26,6 +33,7 @@ export {
   MEMEX_SOURCES_DIR,
   MEMEX_SOURCES_FOLDER,
   MEMEX_SOURCES_GITATTRIBUTES_FILE,
+  OBSERVATION_SCHEMA_COPY_FILE,
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
   README_FILE,
@@ -37,6 +45,7 @@ export {
   resolveSourcesDir,
   SCHEMA_COPY_FILES,
   SCHEMAS_DIR,
+  SOURCE_SCHEMA_COPY_FILE,
   SOURCES_DIR,
   SOURCES_GITATTRIBUTES_FILE,
   STORE_MANIFEST_FILE,

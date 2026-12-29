@@ -5,7 +5,7 @@ import { check, type CheckResult } from '../../check/check.ts';
 import type { EnumeratedNote } from '../../check/enumerate.ts';
 import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
-import { isKbLayoutError } from '../../layout/kb-layout-error.ts';
+import { RECORDS_DIR } from '../../layout/store-layout.ts';
 import type { Finding } from '../../types.ts';
 import { type CheckScope, formatHuman, formatJson, type StoreRef, summarize } from '../format.ts';
 import { takeInlineValue, takeValue } from '../parse-flag-value.ts';
@@ -27,6 +27,10 @@ link and path rules. Without path arguments, every note is checked.
 Cross-note rules always resolve against the whole store; a [[store:Target]]
 link resolves against the store named by its prefix in the kb.yaml registry.
 
+A store in the memex layout, whose root contains store.yaml, is validated
+through memex, and its records under records/ are the notes. kb's lints and
+store checks run alongside; a reference into another store does not resolve.
+
 Targeting (mutually exclusive):
   [paths...]    Check only the notes matching the given glob patterns, files,
                 or directories. Quote globs so that kb expands them itself. A
@@ -47,16 +51,15 @@ Exit codes:
   0  no error-severity findings in the checked notes (warnings allowed)
   1  one or more error-severity findings in the checked notes
   2  usage error, unresolvable store or --vs ref, a path matching no note, or
-     malformed config or aliases
+     malformed config, aliases, taxonomy, or store.yaml
 `;
 
 /**
  * Runs `kb check`: parses options, resolves the store, runs the shared `check`, and formats the report.
  *
  * The command writes nothing to the store, so it ignores the registry's `readonly` flag. `check` throws a
- * `KbLoaderError` for a structural defect in a store file that it loads and a `KbLayoutError` for a store in the memex
- * layout, and the command maps either error to exit 2;
- * any other error from `check` propagates to the caller as a real crash. `style` sets the human report's glyphs, and
+ * `KbLoaderError` for a structural defect in a store file that it loads, and the command maps it to exit 2; any other
+ * error from `check` propagates to the caller as a real crash. `style` sets the human report's glyphs, and
  * defaults to plain. `git` performs the run's repository queries, and defaults to running git.
  */
 export async function runCheck(input: {
@@ -97,7 +100,7 @@ export async function runCheck(input: {
       ...(input.home !== undefined && { home: input.home }),
     });
   } catch (error) {
-    if (isKbLoaderError(error) || isKbLayoutError(error)) {
+    if (isKbLoaderError(error)) {
       return { exitCode: 2, stdout: '', stderr: `kb check: ${error.message}\n` };
     }
     throw error;
@@ -115,7 +118,7 @@ export async function runCheck(input: {
     : formatHuman({
         summary,
         findings: selection.findings,
-        targets: result.config.targets,
+        targets: result.layout === 'memex' ? [`${RECORDS_DIR}/`] : result.config.targets,
         scope: selection.scope,
         style: input.style ?? 'plain',
       });

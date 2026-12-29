@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
-import { isKbLayoutError } from '../../layout/kb-layout-error.ts';
 import { writeSource } from '../../sources/write-source.ts';
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
-import { DECLARED_CONFIG, makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
+import { DECLARED_CONFIG, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { check } from '../check.ts';
@@ -19,10 +19,12 @@ const VALID =
   '---\ntitle: A\nrecordType: assertion\ncreated: 2026-05-01\nupdated: 2026-05-01\ntags: [x]\n---\n\nBody.\n';
 
 describe(check, () => {
-  it('refuses a store in the memex layout', async () => {
-    const kbRoot = await makeMemexStore();
+  it('checks a store in the memex layout through the memex branch', async () => {
+    const kbRoot = await copyFixtureStore('memex');
 
-    await expect(check({ kbRoot })).rejects.toSatisfy(isKbLayoutError);
+    const result = await check({ kbRoot });
+
+    expect(result.layout).toBe('memex');
   });
 
   it('returns both enumerated notes and findings for a content-scoped store', async () => {

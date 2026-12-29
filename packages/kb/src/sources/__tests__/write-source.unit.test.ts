@@ -123,13 +123,18 @@ describe('writeSource in the memex layout', () => {
     expect(read?.title).toBe(untitled.externalId);
   });
 
-  it.each([
-    ['a timestamp date', { date: '2026-12-01T10:00:00Z' }, '/date must match format "date"'],
-    ['a document with a link that names no record', { document: 'See [[not a link]].\n' }, 'does not name a record'],
-  ])('throws on a source that memex refuses: %s', async (_case, change, message) => {
+  it('writes a source whose document contains text in double brackets, byte for byte', async () => {
     const storePath = await copyFixtureStore('memex');
-    const refused = { ...memexSource, externalId: 'email:<refused@mail.example.com>', ...change };
+    const bracketed = {
+      ...memexSource,
+      externalId: 'email:<bracketed@mail.example.com>',
+      document: 'See [[not a link]].\r\n',
+    };
 
-    await expect(writeSource({ storePath, source: refused })).rejects.toThrow(message);
+    const result = await writeSource({ storePath, source: bracketed });
+
+    const read = await (await openKbStore({ root: storePath })).findSource(bracketed.externalId);
+    expect(read?.path).toBe(result.relativePath);
+    expect(read?.document).toBe(bracketed.document);
   });
 });

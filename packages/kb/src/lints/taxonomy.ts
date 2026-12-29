@@ -31,8 +31,11 @@ export function taxonomyFindings(input: {
   config: KbConfig;
   /** Absolute path of `.kb/taxonomy.yaml`, which every finding is reported against. */
   taxonomyPath: string;
+  /** The store-relative root of the assertions, `content/assertions` unless the store is in the memex layout. */
+  assertionsDir?: string;
 }): Finding[] {
   const { notes, taxonomy, config, taxonomyPath } = input;
+  const assertionsDir = input.assertionsDir ?? ASSERTIONS_DIR;
 
   const declared = taxonomy.keys().toArray().toSorted();
   if (declared.length === 0) {
@@ -49,7 +52,7 @@ export function taxonomyFindings(input: {
 
   const observed = new Set<string>();
   for (const note of notes) {
-    const domain = resolveDomain(note.relativePath);
+    const domain = resolveDomain(note.relativePath, assertionsDir);
     if (domain !== undefined) {
       observed.add(domain);
     }
@@ -70,7 +73,7 @@ export function taxonomyFindings(input: {
     // An excluded subtree is pruned during the walk, so the walk never enumerates its notes, and every domain inside
     // it would otherwise be reported as unused forever. The exemption is needed here only: Because the walk does not
     // observe any of its notes, an excluded subtree cannot produce an undeclared folder in the first place.
-    if (holdsNote(domain, observed) || matcher.isExcluded(`${ASSERTIONS_DIR}/${domain}`)) {
+    if (holdsNote(domain, observed) || matcher.isExcluded(`${assertionsDir}/${domain}`)) {
       continue;
     }
     findings.push(

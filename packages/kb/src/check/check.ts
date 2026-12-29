@@ -4,7 +4,7 @@ import type { KbConfig, StoreVisibility } from '../config/config-schema.ts';
 import { loadKbConfig } from '../config/load-config.ts';
 import { tryLoadKbRegistry } from '../discovery/load-registry.ts';
 import { type KbGit, realGit } from '../git/git.ts';
-import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
+import { detectStoreLayout, type StoreLayout } from '../layout/detect-store-layout.ts';
 import { CONFIG_FILE, resolveKbDir, TAXONOMY_FILE } from '../layout/index.ts';
 import { configFindings } from '../lints/config.ts';
 import { pathsFindings } from '../lints/paths.ts';
@@ -15,10 +15,13 @@ import { loadAliases } from '../tags/load-aliases.ts';
 import { loadTaxonomy } from '../taxonomy/load-taxonomy.ts';
 import type { Finding, KbRoot } from '../types.ts';
 import { checkVaultIntegrity, type ForeignStore } from '../vault-integrity/check-vault-integrity.ts';
+import { checkMemexStore } from './check-memex.ts';
 import { type EnumeratedNote, enumerateNotes } from './enumerate.ts';
 import { collectStorePrefixes, resolveForeignStores } from './resolve-foreign-stores.ts';
 
 export interface CheckResult {
+  /** The store's layout, which decides the rules that the run applied. */
+  layout: StoreLayout;
   /** The effective `KbConfig` that the run used: loaded from `.kb/config.yaml`, or `defaultKbConfig` when absent. */
   config: KbConfig;
   /**
@@ -46,14 +49,19 @@ export interface CheckResult {
  * detectors over the same enumeration without walking the tree twice, and can read the resolved `targets`/`exclude`
  * without re-loading `.kb/config.yaml`.
  *
- * A structural defect in any loaded file throws a `KbLoaderError` (the loaders' own contract), and a store in the memex
- * layout, which the check does not support yet, throws a `KbLayoutError`; the caller decides how to report either.
+ * A store in the memex layout is checked by {@link checkMemexStore} instead, which applies memex's validation and the
+ * layout-neutral lints in place of the link and source rules above.
+ *
+ * A structural defect in any loaded file throws a `KbLoaderError` (the loaders' own contract); the caller decides how
+ * to report it.
  * Any other error from enumeration or the checks propagates unchanged; it is never relabeled as a config defect.
  *
  * `git` performs the repository queries for this store and every qualified store, and defaults to running git.
  */
 export async function check(input: { kbRoot: string; cwd?: string; home?: string; git?: KbGit }): Promise<CheckResult> {
-  await requireLegacyLayout(input.kbRoot, 'kb check');
+  if ((await detectStoreLayout(input.kbRoot)) === 'memex') {
+    return { layout: 'memex', ...(await checkMemexStore({ kbRoot: input.kbRoot })) };
+  }
   const git = input.git ?? realGit;
   const kbRoot: KbRoot = { path: input.kbRoot, kbDir: resolveKbDir(input.kbRoot) };
 
@@ -88,7 +96,7 @@ export async function check(input: { kbRoot: string; cwd?: string; home?: string
     ]),
   ];
 
-  return { config, notes, findings };
+  return { layout: 'legacy', config, notes, findings };
 }
 
 // region | Helpers
