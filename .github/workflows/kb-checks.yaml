@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # `kb check --base` compares with a merge-base, which needs the history that joins the base to HEAD.
+          fetch-depth: 0
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -30,7 +33,28 @@ jobs:
         run: npx --yes prettier@3.10.1 --check .
 
       - name: Check notes
-        run: npx --yes @williamthorsen/kb@0.19.0 check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request) base="$PR_BASE_SHA" ;;
+            push) base="$PUSH_BEFORE_SHA" ;;
+            *) base='' ;;
+          esac
+          # A push that creates the branch has an all-zero `before`.
+          if [ "$base" = '0000000000000000000000000000000000000000' ]; then
+            base=''
+          fi
+          # Without --base, kb check warns that the comparison did not run; an unresolvable --base is a usage error.
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2> /dev/null; then
+            set -- --base "$base"
+          else
+            echo "::notice::kb check has no base commit to compare records with on this $EVENT_NAME run."
+            set --
+          fi
+          npx --yes @williamthorsen/kb@0.19.0 check "$@"
 
       - name: Check repository setup
         run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.19.0/.readyup/kits/default.js
