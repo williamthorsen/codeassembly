@@ -20,8 +20,10 @@ describe(applyConversion, () => {
 
     assert.ok(result.ok);
     expect(log(repo, '%s')).toEqual([REWRITE_COMMIT_MESSAGE, MOVE_COMMIT_MESSAGE, 'Add the legacy store']);
-    expect(runGitInFixture(repo, 'rev-parse', 'HEAD~1').trim()).toBe(result.commits.move);
-    const moveStatuses = runGitInFixture(repo, 'show', '--name-status', '--format=', result.commits.move)
+    const moveCommit = result.commits.move;
+    assert.ok(moveCommit !== undefined);
+    expect(runGitInFixture(repo, 'rev-parse', 'HEAD~1').trim()).toBe(moveCommit);
+    const moveStatuses = runGitInFixture(repo, 'show', '--name-status', '--format=', moveCommit)
       .trim()
       .split('\n')
       .map((line) => line.split('\t', 1)[0]);
@@ -42,6 +44,17 @@ describe(applyConversion, () => {
     await applyConversion({ storePath: store, conversion, writer: realGitWriter });
 
     expect(log(repo, '%s', '--follow', '--', moved.to).at(-1)).toBe('Add the legacy store');
+  });
+
+  it('makes the rewrite commit alone for a conversion without moves', async () => {
+    const { repo, store } = await makeLegacyStoreRepo();
+    const conversion: StoreConversion = { moves: [], writes: { 'store.yaml': 'spec-version: 1\n' }, deletions: [] };
+
+    const result = await applyConversion({ storePath: store, conversion, writer: realGitWriter });
+
+    assert.ok(result.ok);
+    expect(result.commits.move).toBeUndefined();
+    expect(log(repo, '%s')).toEqual([REWRITE_COMMIT_MESSAGE, 'Add the legacy store']);
   });
 
   it('reports the step that failed and the move commit made before it, without undoing it', async () => {

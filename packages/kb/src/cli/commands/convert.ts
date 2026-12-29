@@ -15,7 +15,7 @@ Convert a knowledge base from the legacy layout to the memex layout, in two
 commits in the store's repository: one that moves every file under content/ to
 records/ with "git mv", so that "git log --follow" follows each file across it,
 then one that rewrites the moved records and the store's own files, including
-a new store.yaml. Both commits skip the repository's git hooks, because the
+a new store.yaml. A store without any file to move gets the second alone. Both commits skip the repository's git hooks, because the
 store's formatter would otherwise rewrite the source records in the first one.
 
 The store's id is its kb.yaml registry key, and its title is that entry's
@@ -163,7 +163,7 @@ interface StoreReport {
   status: 'absent' | 'converted' | 'planned' | 'refused';
   refusals: ConversionRefusal[];
   conversion?: { moves: StoreConversion['moves']; writes: string[]; deletions: readonly string[] };
-  commits?: { move: string; rewrite: string };
+  commits?: { move?: string; rewrite: string };
 }
 
 /** Builds a store's report from its plan, listing the paths that a conversion writes rather than their text. */
@@ -199,7 +199,7 @@ function describeStatus(report: StoreReport): string {
   const counts = `${conversion.moves.length} moves, ${conversion.writes.length} writes, ${conversion.deletions.length} deletions`;
   return commits === undefined
     ? `would convert: ${counts}`
-    : `converted: ${counts}, in commits ${commits.move} and ${commits.rewrite}`;
+    : `converted: ${counts}, in ${commits.move === undefined ? `commit ${commits.rewrite}` : `commits ${commits.move} and ${commits.rewrite}`}`;
 }
 
 /** Describes where a conversion stopped, and how to return the store to its state before it. */
@@ -235,7 +235,7 @@ function summarize(reports: readonly StoreReport[], options: ConvertOptions & { 
   if (!options.dryRun) {
     if (options.stopped) return 'the conversion stopped partway; see the messages on stderr';
     return countStatus(reports, 'converted') > 0
-      ? 'converted the store; push the two commits once kb check passes'
+      ? 'converted the store; push its commits once kb check passes'
       : 'the store was not converted; resolve each refusal, then run "kb convert" again';
   }
   const parts = [`${countStatus(reports, 'planned')} would convert`, `${countStatus(reports, 'refused')} refused`];

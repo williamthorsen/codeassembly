@@ -94,7 +94,7 @@ Each store converts once, on one clone, with [`kb convert`](cli.md#kb-convert). 
 1. Upgrade `kb` on every machine that writes to the store, so that every writer writes the layout that its store has.
 2. Merge every machine's pending records into the store's default branch.
 3. Run `kb convert --dry-run --all` on one machine, and resolve each refusal that it reports.
-4. In one up-to-date clone of the store, run `kb convert`, run `kb check`, and push the two commits.
+4. In one up-to-date clone of the store, run `kb convert`, run `kb check`, and push the commits.
 5. Pull the commits in every other clone before writing to the store again.
 
 A link into the converted store from a store still in the legacy layout reports `wikilinks.store-unavailable`, a warning, because a link by title cannot resolve to a memex record; see [Linking into another store](store-config.md#linking-into-another-store).
