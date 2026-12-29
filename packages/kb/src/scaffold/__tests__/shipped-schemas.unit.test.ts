@@ -14,6 +14,6 @@ describe('SHIPPED_SCHEMAS', () => {
   });
 
   it('is the module that the generator renders', async () => {
-    expect(await readFile(SHIPPED_SCHEMAS_MODULE_PATH, 'utf8')).toBe(renderShippedSchemasModule());
+    expect(await readFile(SHIPPED_SCHEMAS_MODULE_PATH, 'utf8')).toBe(await renderShippedSchemasModule());
   });
 });
