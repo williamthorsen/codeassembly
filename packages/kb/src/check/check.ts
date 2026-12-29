@@ -15,7 +15,7 @@ import { loadAliases } from '../tags/load-aliases.ts';
 import { loadTaxonomy } from '../taxonomy/load-taxonomy.ts';
 import type { Finding, KbRoot } from '../types.ts';
 import { checkVaultIntegrity, type ForeignStore } from '../vault-integrity/check-vault-integrity.ts';
-import { checkMemexStore } from './check-memex.ts';
+import { checkMemexStore, type HistoryBase } from './check-memex.ts';
 import { type EnumeratedNote, enumerateNotes } from './enumerate.ts';
 import { collectStorePrefixes, resolveForeignStores } from './resolve-foreign-stores.ts';
 
@@ -52,15 +52,28 @@ export interface CheckResult {
  * A store in the memex layout is checked by {@link checkMemexStore} instead, which applies memex's validation and the
  * layout-neutral lints in place of the link and source rules above.
  *
+ * `history` names the base with which a memex store's observations and sources are compared, or why it could not be
+ * resolved; without it, the run does not compare them. The legacy layout ignores it.
+ *
  * A structural defect in any loaded file throws a `KbLoaderError` (the loaders' own contract); the caller decides how
  * to report it.
  * Any other error from enumeration or the checks propagates unchanged; it is never relabeled as a config defect.
  *
  * `git` performs the repository queries for this store and every qualified store, and defaults to running git.
  */
-export async function check(input: { kbRoot: string; cwd?: string; home?: string; git?: KbGit }): Promise<CheckResult> {
+export async function check(input: {
+  kbRoot: string;
+  cwd?: string;
+  home?: string;
+  git?: KbGit;
+  history?: HistoryBase;
+}): Promise<CheckResult> {
   if ((await detectStoreLayout(input.kbRoot)) === 'memex') {
-    return { layout: 'memex', ...(await checkMemexStore({ kbRoot: input.kbRoot })) };
+    const history = input.history;
+    return {
+      layout: 'memex',
+      ...(await checkMemexStore({ kbRoot: input.kbRoot, ...(history !== undefined && { history }) })),
+    };
   }
   const git = input.git ?? realGit;
   const kbRoot: KbRoot = { path: input.kbRoot, kbDir: resolveKbDir(input.kbRoot) };
