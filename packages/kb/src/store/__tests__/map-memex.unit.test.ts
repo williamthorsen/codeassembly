@@ -41,6 +41,24 @@ describe(mapMemexObservation, () => {
     });
   });
 
+  it('keeps a blank line that begins the body', () => {
+    const result = mapMemexObservation(
+      makeRecord(
+        'records/observations/01JH0000000000000000000001.md',
+        {
+          id: '01JH0000000000000000000001',
+          'record-type': 'observation',
+          title: 'The formatter reflowed a table',
+          'created-at': '2026-12-01T10:00:00Z',
+          cwd: '~/repos/example',
+        },
+        '\nBody.\n',
+      ),
+    );
+
+    expect(result.ok && result.record.body).toBe('\nBody.\n');
+  });
+
   it('names the memex fields in the errors of a malformed observation', () => {
     const result = mapMemexObservation(
       makeRecord('records/observations/01JH0000000000000000000001.md', {
@@ -151,6 +169,27 @@ describe(mapMemexSource, () => {
         document: 'Dear all.\n',
       },
     });
+  });
+
+  it('keeps a blank line that begins the document, which its digest covers', () => {
+    const result = mapMemexSource(
+      makeRecord(
+        'records/sources/re-formatting--01JH0000000000000000000003.md',
+        {
+          id: '01JH0000000000000000000003',
+          'record-type': 'document',
+          kind: 'source',
+          date: '2026-12-01',
+          'external-id': 'email:<abc@mail.example.com>',
+          author: 'Jane Doe',
+          recipients: [],
+          digest: DIGEST,
+        },
+        '\nDear all.\n',
+      ),
+    );
+
+    expect(result.ok && result.record.document).toBe('\nDear all.\n');
   });
 
   it('reports a document of another kind', () => {

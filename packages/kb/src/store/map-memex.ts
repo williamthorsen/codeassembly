@@ -13,7 +13,7 @@ import { projectAssertion, projectObservation, projectSource } from './map-legac
 export function mapMemexAssertion(record: MemexRecord): MapRecordResult<KbStoredAssertion> {
   const typeErrors = checkRecordType(record, 'assertion');
   const fields = { ...renameFields(record.fields, ASSERTION_NAMES, ['id']), recordType: 'assertion' };
-  const parsed = parseAssertion(fields, record.body);
+  const parsed = parseAssertion(fields, restoreSeparator(record.body));
   if (!parsed.ok || typeErrors.length > 0) {
     return {
       ok: false,
@@ -27,7 +27,7 @@ export function mapMemexAssertion(record: MemexRecord): MapRecordResult<KbStored
 export function mapMemexObservation(record: MemexRecord): MapRecordResult<KbObservation> {
   const typeErrors = checkRecordType(record, 'observation');
   const fields = { ...renameFields(record.fields, OBSERVATION_NAMES, []), recordType: 'event' };
-  const parsed = parseEvent(fields, record.body);
+  const parsed = parseEvent(fields, restoreSeparator(record.body));
   if (!parsed.ok || typeErrors.length > 0) {
     return {
       ok: false,
@@ -44,7 +44,7 @@ export function mapMemexObservation(record: MemexRecord): MapRecordResult<KbObse
 export function mapMemexSource(record: MemexRecord): MapRecordResult<KbStoredSource> {
   const typeErrors = checkRecordType(record, 'document', 'source');
   const fields = { ...renameFields(record.fields, NO_RENAMES, ['id', 'kind', 'created-at']), recordType: 'source' };
-  const parsed = parseSource(fields, record.body);
+  const parsed = parseSource(fields, restoreSeparator(record.body));
   if (!parsed.ok || typeErrors.length > 0) {
     return { ok: false, errors: [...typeErrors, ...(parsed.ok ? [] : parsed.errors)] };
   }
@@ -93,6 +93,14 @@ function renameFields(
     renamed[legacyNameOf.get(name) ?? name] = value;
   }
   return renamed;
+}
+
+/**
+ * Puts back the blank line that separates a body from its frontmatter, which memex's reader removes and `kb`'s parsers
+ * and projections remove again, so that a body beginning with a blank line keeps it, as in the legacy layout.
+ */
+function restoreSeparator(body: string): string {
+  return `\n${body}`;
 }
 
 /** Rewrites the legacy field name that opens or closes each parser error to its memex name. */
