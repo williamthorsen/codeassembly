@@ -34,7 +34,10 @@ describe('the compiled default kit', () => {
 
 // region | Helpers
 
-/** Runs a kit file against `store` and returns the name of each check that did not pass or skip. */
+/**
+ * Runs a kit file against `store` and returns the name of each check that did not pass or skip. Throws when the report
+ * does not list any check, so that a change to the report's shape fails the test rather than passing it.
+ */
 async function runKit(kitPath: string, store: string): Promise<string[]> {
   let stdout: string;
   try {
@@ -44,9 +47,11 @@ async function runKit(kitPath: string, store: string): Promise<string[]> {
     ({ stdout } = error);
   }
   const report: unknown = JSON.parse(stdout);
-  return collectChecks(report)
-    .filter((check) => check.status !== 'passed' && check.status !== 'skipped')
-    .map((check) => check.name);
+  const checks = collectChecks(report);
+  if (checks.length === 0) {
+    throw new Error('The rdy report does not list any check; its shape may have changed');
+  }
+  return checks.filter((check) => check.status !== 'passed' && check.status !== 'skipped').map((check) => check.name);
 }
 
 /** Collects every check that the rdy JSON report lists, across its kits and checklists. */
