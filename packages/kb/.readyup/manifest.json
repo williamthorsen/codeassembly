@@ -3,6 +3,10 @@
   "kits": [
     {
       "bundledDependencies": {
+        "@williamthorsen/toolbelt.errors": "0.12.1",
+        "@williamthorsen/toolbelt.filesystem": "0.12.2",
+        "@williamthorsen/toolbelt.objects": "5.0.1",
+        "@williamthorsen/toolbelt.packaging": "0.10.2",
         "yaml": "2.9.1"
       },
       "checklistChecks": [
@@ -13,13 +17,18 @@
             ".gitignore matches the kb seed",
             ".kb/config.yaml is present",
             ".kb/tag-aliases.yaml is present",
-            ".prettierrc.yaml matches the kb seed",
+            ".prettierrc.yaml matches the kb seed for the legacy layout",
+            ".prettierrc.yaml matches the kb seed for the memex layout",
             "lefthook.yml matches the kb seed",
             ".github/workflows/code-quality.yaml matches the kb seed",
             ".agents/preferences.yaml is present",
             ".claude/CLAUDE.md is present",
             "README.md is present",
-            "content/sources/.gitattributes matches the kb seed"
+            "content/sources/.gitattributes matches the kb seed for the legacy layout",
+            "records/sources/.gitattributes matches the kb seed for the memex layout",
+            "schemas/assertion.overlay.schema.json matches the kb seed for the memex layout",
+            "schemas/observation.schema.json matches the kb seed for the memex layout",
+            "schemas/source.overlay.schema.json matches the kb seed for the memex layout"
           ]
         }
       ],
@@ -30,7 +39,7 @@
       "esbuildVersion": "0.28.2",
       "inputs": [
         {
-          "hash": "afc54693",
+          "hash": "3ff2ae2a",
           "kind": "module",
           "path": "kits/default.ts"
         },
@@ -55,7 +64,7 @@
           "path": "../src/layout/detect-store-layout.ts"
         },
         {
-          "hash": "7be585d5",
+          "hash": "a84db453",
           "kind": "module",
           "path": "../src/layout/index.ts"
         },
@@ -65,17 +74,17 @@
           "path": "../src/layout/kb-layout-error.ts"
         },
         {
-          "hash": "c0a94691",
+          "hash": "805fd0ee",
           "kind": "module",
           "path": "../src/layout/store-layout.ts"
         },
         {
-          "hash": "eb15337b",
+          "hash": "42c8f5e5",
           "kind": "module",
           "path": "../src/scaffold/canonical-set.ts"
         },
         {
-          "hash": "acc7fc6a",
+          "hash": "c3e48dd1",
           "kind": "module",
           "path": "../src/scaffold/render-seeds.ts"
         },
@@ -89,8 +98,8 @@
       "path": "kits/default.js",
       "readyupVersion": "0.47.5",
       "source": "kits/default.ts",
-      "sourceHash": "afc54693",
-      "targetHash": "2802467c"
+      "sourceHash": "3ff2ae2a",
+      "targetHash": "0d9d1a01"
     }
   ]
 }

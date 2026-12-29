@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path';
 import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
-import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
-import { CANONICAL_DIRECTORIES, CANONICAL_FILES } from './canonical-set.ts';
+import { detectStoreLayout } from '../layout/detect-store-layout.ts';
+import { CANONICAL_DIRECTORIES, selectCanonicalFiles } from './canonical-set.ts';
 
 /**
  * What {@link scaffold} did about one canonical path: `created` when it was absent, `present` when it was left as
@@ -29,8 +29,12 @@ export interface ScaffoldEntry {
  * `name` is the store's name, which the `.agents/preferences.yaml` seed declares as the project slug. A `declaration`
  * is written into a `.kb/config.yaml` that this call creates, and its `scope` into a `README.md` that it creates.
  *
+ * The store's layout selects the canonical set: A store whose root contains `store.yaml` receives the memex layout's
+ * set, and any other directory the legacy layout's, so that `scaffold` never writes `content/` into a memex store.
+ * `scaffold` does not write `store.yaml` itself.
+ *
  * The function asserts nothing about the store's existence: A caller that requires one to exist, or requires one not
- * to, checks that itself. It throws a `KbLayoutError` on a store in the memex layout, whose canonical set differs.
+ * to, checks that itself.
  */
 export async function scaffold(input: {
   storePath: string;
@@ -39,17 +43,18 @@ export async function scaffold(input: {
   declaration?: KbDeclaredKeys;
 }): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
-  await requireLegacyLayout(storePath, 'scaffold');
+  const layout = await detectStoreLayout(storePath);
+  const directories = CANONICAL_DIRECTORIES[layout];
   const seedInput = { name: input.name, declaration: input.declaration ?? {} };
   const entries: ScaffoldEntry[] = [];
   // A canonical file may live in a canonical directory, so writing it creates the directory; existence is read first,
   // so that the directory is reported as the call found it.
   const directoriesFound = new Set<string>();
-  for (const directory of CANONICAL_DIRECTORIES) {
+  for (const directory of directories) {
     if (await pathExists(join(storePath, directory))) directoriesFound.add(directory);
   }
 
-  for (const file of CANONICAL_FILES) {
+  for (const file of selectCanonicalFiles(layout)) {
     const absolutePath = join(storePath, file.path);
     const exists = await pathExists(absolutePath);
     if (exists && !(force && file.ownership === 'managed')) {
@@ -62,7 +67,7 @@ export async function scaffold(input: {
     entries.push({ path: file.path, action: exists ? 'replaced' : 'created' });
   }
 
-  for (const directory of CANONICAL_DIRECTORIES) {
+  for (const directory of directories) {
     await mkdir(join(storePath, directory), { recursive: true });
     entries.push({ path: `${directory}/`, action: directoriesFound.has(directory) ? 'present' : 'created' });
   }

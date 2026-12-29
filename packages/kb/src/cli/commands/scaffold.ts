@@ -7,7 +7,6 @@ import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
-import { detectStoreLayout } from '../../layout/detect-store-layout.ts';
 import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
 import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
@@ -23,7 +22,7 @@ Write into an existing knowledge base any canonical file that it lacks, so that
 a store created before a given file existed can acquire it. An existing file is
 left untouched unless --force is given.
 
-Writes:
+Writes, in a store of either layout:
   .agents/preferences.yaml
                          the store's name as project.slug, for the agent skills
   .claude/CLAUDE.md      an import of the repository-root AGENTS.md
@@ -33,12 +32,26 @@ Writes:
   .gitignore             untracked paths (Obsidian, OS, and local-only files)
   .kb/config.yaml        check configuration (commented; defaults apply)
   .kb/tag-aliases.yaml   tag-alias map (empty)
-  .prettierrc.yaml       formatting configuration (commented)
+  .prettierrc.yaml       formatting configuration (commented), which leaves
+                         the source records unformatted
+  lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
+  README.md              the store's name as its title, and its declared scope
+
+In a store in the legacy layout, also:
   content/, content/events/, content/sources/
   content/sources/.gitattributes
                          keeps git from converting a source record's line endings
-  lefthook.yml           git-hook stub that loads the shared knowledge-base hooks
-  README.md              the store's name as its title, and its declared scope
+
+In a store in the memex layout, whose root contains store.yaml, also:
+  records/, records/observations/, records/sources/
+  records/sources/.gitattributes
+                         keeps git from converting a source record's line endings
+  schemas/assertion.overlay.schema.json, schemas/observation.schema.json,
+  schemas/source.overlay.schema.json
+                         copies of the kb schemas that store.yaml names
+
+The command does not write store.yaml, so it scaffolds a directory without one
+in the legacy layout.
 
 An unregistered store takes its repository's main worktree name as its name.
 
@@ -63,8 +76,9 @@ See "Checking a store's repository setup" in the kb README.
 
 Options:
   --force       Also replace each existing managed file with a fresh seed:
-                .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml, and
-                code-quality.yaml. A seeded file, such as .kb/config.yaml, is
+                .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml,
+                code-quality.yaml, the sources folder's .gitattributes, and
+                the schema copies. A seeded file, such as .kb/config.yaml, is
                 the store's once written and is never replaced.
   --kb <name>   Use the named store from the kb.yaml registry. Without it, the
                 nearest ancestor .kb/ directory is used.
@@ -120,10 +134,6 @@ export async function runScaffold(input: {
   }
   if (!(await directoryExists(resolveKbDir(store.path)))) {
     return buildRefusal(`no ${KB_DIR}/ directory at ${store.path}; run "kb create" to make a store there`);
-  }
-
-  if ((await detectStoreLayout(store.path)) === 'memex') {
-    return buildRefusal(`${store.path} is in the memex layout, which scaffold does not support yet`);
   }
 
   const git = input.git ?? realGit;

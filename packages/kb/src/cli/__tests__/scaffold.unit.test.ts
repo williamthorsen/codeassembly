@@ -32,14 +32,15 @@ import { isRecord } from '../../type-guards.ts';
 import { run } from '../run.ts';
 
 describe('kb scaffold', () => {
-  it('refuses a store in the memex layout and writes nothing', async () => {
+  it('writes the memex set into a store in the memex layout, without content/', async () => {
     const store = await makeMemexStore();
 
     const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
 
-    expect(result.exitCode).toBe(2);
-    expect(result.stderr).toMatch(/memex layout/);
-    expect(await pathExists(join(store, README_FILE))).toBe(false);
+    expect(result.exitCode).toBe(0);
+    expect(await pathExists(join(store, README_FILE))).toBe(true);
+    expect(await pathExists(join(store, 'records/sources/.gitattributes'))).toBe(true);
+    expect(await pathExists(join(store, CONTENT_DIR))).toBe(false);
   });
 
   it('writes every canonical file that a bare store lacks', async () => {
