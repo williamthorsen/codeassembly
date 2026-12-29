@@ -23,10 +23,11 @@ import { loadAliases } from '../tags/load-aliases.ts';
 import { loadTaxonomy } from '../taxonomy/load-taxonomy.ts';
 import type { Finding, KbRoot } from '../types.ts';
 import type { EnumeratedNote } from './enumerate.ts';
+import { isSourceRecord, memexStoreFindings } from './memex-store-checks.ts';
 
 /**
  * Checks a store in the memex layout: memex validates the store alone, `kb`'s layout-neutral lints run over its
- * records. A reference into another store
+ * records, and the store checks report what memex does not know about a `kb` store. A reference into another store
  * does not resolve, because only this store is opened. `scope` and `visibility` come from `store.yaml`, and `targets`
  * and `exclude` do not select anything. A `store.yaml` that memex cannot read throws a `KbLoaderError`.
  */
@@ -65,6 +66,7 @@ export async function checkMemexStore(input: {
     }),
     ...configFindings({ config, configPath: join(root, CONFIG_FILE) }),
     ...targetsIgnoredFindings(declaredKeys, join(root, CONFIG_FILE)),
+    ...(await memexStoreFindings({ root, stores })),
     ...notes.flatMap((note, index) => [
       ...tagAliasFindings(note, aliases),
       ...(isSourceRecord(records[index]) ? [] : pathsFindings(note)),
@@ -72,11 +74,6 @@ export async function checkMemexStore(input: {
   ];
 
   return { config, notes, findings };
-}
-
-/** Reports whether a record is a source: a `document` of kind `source`. */
-export function isSourceRecord(record: MemexRecord | undefined): boolean {
-  return record?.fields['record-type'] === 'document' && record.fields['kind'] === 'source';
 }
 
 // region | Helpers
