@@ -2,6 +2,7 @@ import { openStores } from '@williamthorsen/memex';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 
+import { KB_MEMEX_RECORD_TYPES } from '../../src/layout/memex-declaration.ts';
 import { createMemoryFileSource } from '../../src/test-utils/memory-file-source.ts';
 import { readShippedSchemaFiles } from '../../src/test-utils/shipped-schemas.ts';
 
@@ -99,7 +100,7 @@ function omit(fields: Readonly<Record<string, unknown>>, key: string): Record<st
   return Object.fromEntries(Object.entries(fields).filter(([name]) => name !== key));
 }
 
-/** Renders a `store.yaml` that declares the three types that the shipped schemas define. */
+/** Renders a `store.yaml` that declares `kb`'s record types. */
 function renderManifest(): string {
   return stringify({
     'spec-version': 1,
@@ -107,11 +108,7 @@ function renderManifest(): string {
     title: 'Schema test',
     scope: 'Records that the schema tests validate.',
     visibility: 'private',
-    'record-types': {
-      observation: { schema: 'schemas/observation.schema.json', directory: 'observations', 'has-slug': false },
-      assertion: { schema: 'schemas/assertion.overlay.schema.json', directory: 'assertions' },
-      document: { kinds: { source: { schema: 'schemas/source.overlay.schema.json', directory: 'sources' } } },
-    },
+    'record-types': KB_MEMEX_RECORD_TYPES,
   });
 }
 

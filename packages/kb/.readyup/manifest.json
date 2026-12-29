@@ -60,7 +60,7 @@
           "path": "../src/layout/detect-store-layout.ts"
         },
         {
-          "hash": "a84db453",
+          "hash": "79450eef",
           "kind": "module",
           "path": "../src/layout/index.ts"
         },
@@ -70,7 +70,12 @@
           "path": "../src/layout/kb-layout-error.ts"
         },
         {
-          "hash": "805fd0ee",
+          "hash": "1b16f38d",
+          "kind": "module",
+          "path": "../src/layout/memex-declaration.ts"
+        },
+        {
+          "hash": "1d948014",
           "kind": "module",
           "path": "../src/layout/store-layout.ts"
         },
@@ -100,7 +105,7 @@
       "readyupVersion": "0.48.0",
       "source": "kits/default.ts",
       "sourceHash": "3ff2ae2a",
-      "targetHash": "2e8e8502"
+      "targetHash": "4f42399c"
     }
   ]
 }

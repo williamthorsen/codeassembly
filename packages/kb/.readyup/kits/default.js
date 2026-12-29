@@ -7399,10 +7399,13 @@ var PREFERENCES_FILE = ".agents/preferences.yaml";
 var PRETTIER_CONFIG_FILE = ".prettierrc.yaml";
 var README_FILE = "README.md";
 var SCHEMAS_DIR = "schemas";
+var ASSERTION_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/assertion.overlay.schema.json`;
+var OBSERVATION_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/observation.schema.json`;
+var SOURCE_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/source.overlay.schema.json`;
 var SCHEMA_COPY_FILES = [
-  `${SCHEMAS_DIR}/assertion.overlay.schema.json`,
-  `${SCHEMAS_DIR}/observation.schema.json`,
-  `${SCHEMAS_DIR}/source.overlay.schema.json`
+  ASSERTION_SCHEMA_COPY_FILE,
+  OBSERVATION_SCHEMA_COPY_FILE,
+  SOURCE_SCHEMA_COPY_FILE
 ];
 var SOURCES_DIR = `${CONTENT_DIR}/sources`;
 var SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;

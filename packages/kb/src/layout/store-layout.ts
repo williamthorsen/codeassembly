@@ -79,11 +79,20 @@ export const README_FILE = 'README.md';
 /** The directory of a memex store's schema copies, which its `store.yaml` names for each `kb` record type. */
 export const SCHEMAS_DIR = 'schemas';
 
+/** A memex store's copy of the shipped assertion overlay. */
+export const ASSERTION_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/assertion.overlay.schema.json`;
+
+/** A memex store's copy of the shipped observation schema. */
+export const OBSERVATION_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/observation.schema.json`;
+
+/** A memex store's copy of the shipped source overlay. */
+export const SOURCE_SCHEMA_COPY_FILE = `${SCHEMAS_DIR}/source.overlay.schema.json`;
+
 /** The store's copies of the shipped schemas, each named as the package ships it under `schemas/v1/`. */
 export const SCHEMA_COPY_FILES: readonly string[] = [
-  `${SCHEMAS_DIR}/assertion.overlay.schema.json`,
-  `${SCHEMAS_DIR}/observation.schema.json`,
-  `${SCHEMAS_DIR}/source.overlay.schema.json`,
+  ASSERTION_SCHEMA_COPY_FILE,
+  OBSERVATION_SCHEMA_COPY_FILE,
+  SOURCE_SCHEMA_COPY_FILE,
 ];
 
 /** The directory containing source records, the verbatim external documents that notes cite. */

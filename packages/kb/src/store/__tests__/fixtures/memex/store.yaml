@@ -3,6 +3,8 @@ id: fixture-kb
 title: Fixture knowledge base
 scope: Records that the reader tests read in the memex layout.
 visibility: private
+sidecars:
+  - sources/.gitattributes
 record-types:
   observation:
     schema: schemas/observation.schema.json
@@ -16,3 +18,4 @@ record-types:
       source:
         schema: schemas/source.overlay.schema.json
         directory: sources
+        verbatim: true
