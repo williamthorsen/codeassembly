@@ -26,7 +26,7 @@ export function convertRecords(context: LinkContext): { texts: Map<string, strin
 
 // region | Helpers
 
-/** The extra fields that the conversion drops: memex derives the inverse of `supersedes`, and `addresses` is retired. */
+/** The fields that the conversion drops, each the inverse of a relation that memex derives from its other side. */
 const DROPPED_FIELDS = new Set(['addresses', 'superseded-by']);
 
 /** Matches a URL with a scheme. */

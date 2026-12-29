@@ -25,7 +25,7 @@ export interface ConversionRefusal {
 /** The conversion of a store, or every refusal that blocks it. */
 export type ConversionResult = { ok: true; conversion: StoreConversion } | { ok: false; refusals: ConversionRefusal[] };
 
-/** A legacy record that parsed, with its file's store-relative path, frontmatter, and the text after the frontmatter. */
+/** A legacy record that parsed: its store-relative path, its domain record, and the text after its frontmatter. */
 export type InventoriedRecord =
   | { recordType: 'assertion'; path: string; record: KbStoredAssertion; tail: string }
   | { recordType: 'observation'; path: string; record: KbObservation; tail: string }
