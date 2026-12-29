@@ -31,8 +31,9 @@ export function collectStorePrefixes(notes: readonly { body: string }[]): Set<st
 
 /**
  * Resolves each store name that a run's links qualify against the merged registry, reading only note paths and each
- * store's own `.kb/config.yaml`: A foreign store is enumerated under its own `targets`/`exclude` and its own
- * repository's ignore rules, as it would be under its own check run, and the function doesn't open any foreign note.
+ * store's own `.kb/config.yaml`, or `store.yaml` in the memex layout: A foreign store is enumerated under its own
+ * `targets`/`exclude` and its own repository's ignore rules, as it would be under its own check run, and the function
+ * doesn't open any foreign note.
  *
  * A store that cannot be read (absent from this machine, or with a config file that will not load) resolves
  * `unavailable` rather than throwing, so that one unrelated store cannot fail the run. So does a permitted store in
