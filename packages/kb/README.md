@@ -251,6 +251,8 @@ In the memex layout, `check` opens the store alone through memex and reports mem
 
 The store checks, all errors, report what memex does not know about a `kb` store; `src/check/memex-store-checks.ts` lists them. They report a leftover `content/` folder, which a writer that still uses the legacy layout creates; a `store.yaml` that lacks or changes an entry of `kb`'s declaration, which `KB_MEMEX_RECORD_TYPES` and `KB_MEMEX_SIDECARS` define in `./layout`; an observation outside `records/observations/` or a source outside `records/sources/`; a copy of a shipped schema that is missing or differs from the one that `kb` ships, which `kb scaffold --force` replaces; a source whose document no longer matches its digest; and two sources with one `external-id`, which concurrent writes can produce because memex cannot create a record exclusively.
 
+Given a base commit through `history: { commit }`, `check` also compares the store's observations and sources with the records of the same id in that commit, which it reads through memex's `readGitTree`. `history.provenance-changed` (error) reports an observation whose provenance field, as `src/check/history-findings.ts` lists them, differs from the base, and `history.source-changed` (error) reports a source whose frontmatter or document differs; the fields that `kb`'s writers change stay editable. A record new or deleted since the base, and a base without `store.yaml`, such as the commit before a store's conversion, are not compared. `history.not-compared` (warning, `scope: 'vault'`) reports a base that `check` could not read or open, or the reason passed as `history: { unavailable }`. Without `history`, `check` does not compare, and the legacy layout ignores it.
+
 A `store.yaml` that memex cannot read throws a `KbLoaderError`.
 
 ### The store configuration: `.kb/config.yaml`
@@ -429,6 +431,7 @@ kb check --json                # emit a JSON report
 kb check content/assertions    # check only the notes under a directory
 kb check 'content/**/*.md'     # check only the notes that a glob matches (quote it)
 kb check --vs=main             # check only the notes changed since a ref
+kb check --base=origin/main    # compare a memex store's records with a base
 ```
 
 `kb check` resolves the store from the nearest ancestor `.kb/` directory, or from a `--kb <name>` entry in the merged `kb.yaml` registry (see [Merge semantics](#merge-semantics)). The default output groups findings by file; `--json` emits `{ store, summary, findings }`. A clean run's status glyph prints as an emoji on a terminal and as a word elsewhere; `--output-style <auto|plain|rich>`, which every `kb` command accepts, or `KB_OUTPUT_STYLE` forces either. The command is read-only and never writes to the store.
@@ -440,13 +443,15 @@ kb check --vs=main             # check only the notes changed since a ref
 
 Because the exit code reflects only the selected notes, a per-batch or pre-commit gate can pass while the rest of the vault still has a migration backlog.
 
+**Base.** In the memex layout, the command compares the store's observations and sources with the records at a base, as [A store in the memex layout](#a-store-in-the-memex-layout) describes. `--base <ref>` sets the base to the merge-base of `<ref>` and HEAD; without it, the base is the merge-base of `@{upstream}` and HEAD, which the shared pre-push hook relies on. `--base` composes with every other option, and a store in the legacy layout accepts it without being compared.
+
 Exit codes:
 
-| Code | Meaning                                                                                                                                                           |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No error-severity findings in the checked notes (warnings are allowed). A run that doesn't select any notes also exits 0.                                         |
-| `1`  | One or more error-severity findings in the checked notes.                                                                                                         |
-| `2`  | A usage error, an unresolvable store or `--vs` ref, a path that doesn't match any note, or a malformed `config`, `tag-aliases`, `taxonomy`, or `store.yaml` file. |
+| Code | Meaning                                                                                                                                                                       |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No error-severity findings in the checked notes (warnings are allowed). A run that doesn't select any notes also exits 0.                                                     |
+| `1`  | One or more error-severity findings in the checked notes.                                                                                                                     |
+| `2`  | A usage error, an unresolvable store or `--vs` or `--base` ref, a path that doesn't match any note, or a malformed `config`, `tag-aliases`, `taxonomy`, or `store.yaml` file. |
 
 A finding with `scope: 'vault'` describes the store rather than any one note, so it is reported under every run, including a targeted one, a `--vs` one, and one that didn't match any notes at all.
 

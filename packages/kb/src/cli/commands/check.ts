@@ -2,6 +2,7 @@ import { describeError } from '@williamthorsen/toolbelt.errors';
 import type { OutputStyle } from '@williamthorsen/toolbelt.terminal/candidate';
 
 import { check, type CheckResult } from '../../check/check.ts';
+import type { HistoryBase } from '../../check/check-memex.ts';
 import type { EnumeratedNote } from '../../check/enumerate.ts';
 import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
@@ -31,6 +32,13 @@ A store in the memex layout, whose root contains store.yaml, is validated
 through memex, and its records under records/ are the notes. kb's lints and
 store checks run alongside; a reference into another store does not resolve.
 
+In the memex layout, each observation and source is also compared with the
+record of the same id at the base: an observation's provenance fields (id,
+record-type, created-at, session, cwd, repo, harness) and a source's whole
+record must not change. A record new or deleted since the base, and a base
+without store.yaml, are not reported. When the base does not resolve, the
+check warns that the comparison did not run.
+
 Targeting (mutually exclusive):
   [paths...]    Check only the notes matching the given glob patterns, files,
                 or directories. Quote globs so that kb expands them itself. A
@@ -42,6 +50,8 @@ Targeting (mutually exclusive):
                 uncommitted edits, excludes deletions.
 
 Options:
+  --base <ref>  Compare with the merge-base of <ref> and HEAD. Without it,
+                the base is the merge-base of the upstream and HEAD.
   --kb <name>   Check the named store from the kb.yaml registry. Without it,
                 the nearest ancestor .kb/ directory is used.
   --json        Emit a JSON report instead of human-readable output.
@@ -50,8 +60,8 @@ Options:
 Exit codes:
   0  no error-severity findings in the checked notes (warnings allowed)
   1  one or more error-severity findings in the checked notes
-  2  usage error, unresolvable store or --vs ref, a path matching no note, or
-     malformed config, aliases, taxonomy, or store.yaml
+  2  usage error, unresolvable store or --vs or --base ref, a path matching
+     no note, or malformed config, aliases, taxonomy, or store.yaml
 `;
 
 /**
@@ -91,12 +101,18 @@ export async function runCheck(input: {
   }
   const store = resolved.store;
 
+  const history = resolveHistoryBase({ storeRoot: store.path, ref: options.base, git });
+  if ('error' in history) {
+    return { exitCode: 2, stdout: '', stderr: `kb check: ${history.error}\n` };
+  }
+
   let result;
   try {
     result = await check({
       kbRoot: store.path,
       cwd: input.cwd,
       git,
+      history,
       ...(input.home !== undefined && { home: input.home }),
     });
   } catch (error) {
@@ -127,6 +143,8 @@ export async function runCheck(input: {
 }
 
 interface CheckOptions {
+  /** The `--base` ref to compare with, or `null` for the branch's upstream. */
+  base: string | null;
   /** Explicit store name from `--kb`, or `null` for ancestor-walk discovery. */
   kb: string | null;
   json: boolean;
@@ -138,11 +156,12 @@ interface CheckOptions {
 }
 
 /**
- * Parses `kb check` options. `--kb` and `--vs` each accept both the space (`--kb x`) and equals (`--kb=x`) forms;
- * non-flag arguments are collected as selection patterns. Unknown flags, a missing `--kb`/`--vs` value, or combining
+ * Parses `kb check` options. `--base`, `--kb`, and `--vs` each accept both the space (`--kb x`) and equals (`--kb=x`)
+ * forms; non-flag arguments are collected as selection patterns. Unknown flags, a missing flag value, or combining
  * patterns with `--vs` throw with a usage-style message.
  */
 export function parseCheckArgs(argv: readonly string[]): CheckOptions {
+  let base: string | null = null;
   let kb: string | null = null;
   let json = false;
   let help = false;
@@ -159,6 +178,15 @@ export function parseCheckArgs(argv: readonly string[]): CheckOptions {
     }
     if (arg === '--json') {
       json = true;
+      continue;
+    }
+    if (arg === '--base') {
+      base = takeValue(argv, index, '--base');
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--base=')) {
+      base = takeInlineValue(arg, '--base=');
       continue;
     }
     if (arg === '--kb') {
@@ -190,7 +218,7 @@ export function parseCheckArgs(argv: readonly string[]): CheckOptions {
     throw new Error('--vs cannot be combined with path arguments');
   }
 
-  return { kb, json, help, patterns, vs };
+  return { base, kb, json, help, patterns, vs };
 }
 
 // region | Helpers
@@ -198,6 +226,23 @@ export function parseCheckArgs(argv: readonly string[]): CheckOptions {
 /** Builds a usage-error `CommandOutput` (exit 2) from a thrown parse error. */
 function buildUsageError(error: unknown): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb check: ${describeError(error)}\n${CHECK_HELP}` };
+}
+
+/**
+ * Resolves the base with which the check compares the store: the merge-base of `ref`, or of `@{upstream}` when `ref`
+ * is `null`, with HEAD. An explicit ref that does not resolve is an error; an upstream that does not resolve becomes
+ * the reason that the check reports.
+ */
+function resolveHistoryBase(input: {
+  storeRoot: string;
+  ref: string | null;
+  git: KbGit;
+}): HistoryBase | { error: string } {
+  const ref = input.ref ?? UPSTREAM_REF;
+  const mergeBase = input.git.findMergeBase({ cwd: input.storeRoot, ref });
+  if (mergeBase.ok) return { commit: mergeBase.value };
+  if (input.ref !== null) return { error: `could not resolve ref "${ref}": ${mergeBase.message}` };
+  return { unavailable: `could not resolve ${UPSTREAM_REF}: ${mergeBase.message}` };
 }
 
 /** The selected notes and findings for the run, or a usage-error message (exit 2). */
@@ -245,5 +290,8 @@ async function resolveSelection(input: {
   const findings = result.findings.filter((finding) => finding.scope === 'vault' || selectedPaths.has(finding.path));
   return { ok: true, scope, notes: selection.selected, findings };
 }
+
+/** The ref of the branch's upstream, which is the base when `--base` is absent. */
+const UPSTREAM_REF = '@{upstream}';
 
 // endregion | Helpers

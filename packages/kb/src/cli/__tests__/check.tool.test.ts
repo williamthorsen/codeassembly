@@ -8,6 +8,7 @@ import { check } from '../../check/check.ts';
 import type { KbGit } from '../../git/git.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
 import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
+import { commitAll, initGitRepo, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
 import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
@@ -37,8 +38,9 @@ describe(run, () => {
 
   it('exits 0 for a clean store in the memex layout, counting its records', async () => {
     const store = await copyFixtureStore('memex');
+    commitStore(store);
 
-    const result = await run({ argv: ['check'], cwd: store });
+    const result = await run({ argv: ['check', '--base=HEAD'], cwd: store });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toMatch(/^PASS no findings \(\d+ notes checked\)\n$/);
@@ -79,8 +81,9 @@ describe(run, () => {
   it('names records/ when a memex store does not contain any records', async () => {
     const store = await copyFixtureStore('memex');
     await rm(join(store, 'records'), { recursive: true });
+    commitStore(store);
 
-    const result = await run({ argv: ['check'], cwd: store });
+    const result = await run({ argv: ['check', '--base=HEAD'], cwd: store });
 
     expect(result.stdout).toBe('records/ did not match any notes (0 checked)\n');
   });
@@ -529,7 +532,90 @@ describe('kb check vault-scoped findings', () => {
   });
 });
 
+describe('kb check --base', () => {
+  const OBSERVATION_PATH = 'records/observations/01M8RGR080DGXHVM439037BC3H.md';
+
+  it("compares with the branch's upstream when --base is absent", async () => {
+    const store = await copyFixtureStore('memex');
+    commitStore(store);
+    const remote = await makeTempDir('kb-cli-remote-');
+    runGitInFixture(remote, 'init', '--quiet', '--bare');
+    runGitInFixture(store, 'remote', 'add', 'origin', remote);
+    runGitInFixture(store, 'push', '--quiet', '--set-upstream', 'origin', 'HEAD');
+    await replaceInStoreFile(store, OBSERVATION_PATH, 'session: session-1', 'session: session-2');
+
+    const result = await run({ argv: ['check', '--json'], cwd: store });
+
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      findings: [expect.objectContaining({ rule: 'history.provenance-changed' })],
+    });
+  });
+
+  it('compares with the merge-base of --base, in either form', async () => {
+    const store = await copyFixtureStore('memex');
+    commitStore(store);
+    await replaceInStoreFile(store, OBSERVATION_PATH, 'cwd: ~/repos/example', 'cwd: ~/repos/other');
+
+    const spaced = await run({ argv: ['check', '--base', 'HEAD'], cwd: store });
+    const inline = await run({ argv: ['check', '--base=HEAD'], cwd: store });
+
+    expect([spaced.exitCode, inline.exitCode]).toStrictEqual([1, 1]);
+    expect(spaced.stdout).toContain('history.provenance-changed');
+  });
+
+  it('exits 2 for an unresolvable --base ref, or for --base without a ref', async () => {
+    const store = await copyFixtureStore('memex');
+    const git = makeFakeGit({ findMergeBase: { ok: false, message: 'fatal: Not a valid object name no-such-ref' } });
+
+    const unresolved = await run({ argv: ['check', '--base=no-such-ref'], cwd: store, git });
+    const missing = await run({ argv: ['check', '--base'], cwd: store });
+
+    expect(unresolved.exitCode).toBe(2);
+    expect(unresolved.stderr).toBe(
+      'kb check: could not resolve ref "no-such-ref": fatal: Not a valid object name no-such-ref\n',
+    );
+    expect(missing.exitCode).toBe(2);
+    expect(missing.stderr).toContain('--base');
+  });
+
+  it('warns that the comparison did not run without an upstream, in JSON and under --vs', async () => {
+    const store = await copyFixtureStore('memex');
+    commitStore(store);
+
+    const result = await run({ argv: ['check', '--vs=HEAD', '--json'], cwd: store });
+
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      summary: { notes: 0, errors: 0, warnings: 1 },
+      findings: [
+        expect.objectContaining({
+          rule: 'history.not-compared',
+          severity: 'warning',
+          message: expect.stringContaining('could not resolve @{upstream}'),
+        }),
+      ],
+    });
+  });
+
+  it('accepts --base on a store in the legacy layout without comparing it', async () => {
+    const store = await makeStore({ 'content/Clean.md': VALID });
+    commitStore(store);
+
+    const result = await run({ argv: ['check', '--base=HEAD'], cwd: store });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain('history.');
+  });
+});
+
 // region | Helpers
+
+/** Makes the store a git repository whose one commit contains every file of the store. */
+function commitStore(store: string): void {
+  initGitRepo(store);
+  commitAll(store, 'store');
+}
 
 /** Builds a git adapter for a `--vs` run in which git reports `files`, store-relative, as changed since the merge base. */
 async function makeChangedFilesGit(store: string, files: readonly string[]): Promise<KbGit> {
@@ -538,6 +624,16 @@ async function makeChangedFilesGit(store: string, files: readonly string[]): Pro
     findTopLevel: { ok: true, value: await realpath(store) },
     listChangedFiles: { ok: true, value: [...files] },
   });
+}
+
+/** Replaces `search` with `replacement` in a store file, failing when the file does not contain it. */
+async function replaceInStoreFile(store: string, path: string, search: string, replacement: string): Promise<void> {
+  const text = await readFile(join(store, path), 'utf8');
+  if (!text.includes(search)) throw new Error(`${path} does not contain ${search}`);
+  await writeFile(
+    join(store, path),
+    text.replace(search, () => replacement),
+  );
 }
 
 /** Creates an isolated home registering `name → storePath` in `~/.agents/kb.yaml`; returns the home dir. */

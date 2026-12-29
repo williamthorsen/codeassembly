@@ -6,7 +6,7 @@ import { createRecord, openStores } from '@williamthorsen/memex';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import { writeExclusive } from '../filesystem/write-exclusive.ts';
 import { detectStoreLayout } from '../layout/detect-store-layout.ts';
-import { buildEventPath, resolveEventsDir } from '../layout/index.ts';
+import { buildEventPath, KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS, resolveEventsDir } from '../layout/index.ts';
 import { readNote } from '../note-io/read-note.ts';
 import { renderNote } from '../note-io/write-note.ts';
 import { type EventImpact, parseEvent, renderEvent } from '../records/event.ts';
@@ -172,17 +172,14 @@ function applyObservationChanges(
   };
 }
 
-/** The `extra` keys that name an observation's provenance, under the names of either layout's files. */
+/**
+ * The `extra` keys that name an observation's provenance, under the names of either layout's files: the memex names,
+ * plus the legacy layout's `captured-at` and `recordType`.
+ */
 const PROVENANCE_FIELDS: ReadonlySet<string> = new Set([
+  ...KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS,
   'captured-at',
-  'created-at',
-  'cwd',
-  'harness',
-  'id',
-  'record-type',
   'recordType',
-  'repo',
-  'session',
 ]);
 
 /** The changeable fields that an observation cannot lose. */

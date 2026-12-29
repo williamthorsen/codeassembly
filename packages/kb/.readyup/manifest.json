@@ -60,7 +60,7 @@
           "path": "../src/layout/detect-store-layout.ts"
         },
         {
-          "hash": "79450eef",
+          "hash": "d1e30784",
           "kind": "module",
           "path": "../src/layout/index.ts"
         },
@@ -70,7 +70,7 @@
           "path": "../src/layout/kb-layout-error.ts"
         },
         {
-          "hash": "1b16f38d",
+          "hash": "8bdc5ee3",
           "kind": "module",
           "path": "../src/layout/memex-declaration.ts"
         },
