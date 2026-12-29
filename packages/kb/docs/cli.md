@@ -96,7 +96,7 @@ kb check --base=origin/main    # compare a memex store's records with a base
 
 Because the exit code reflects only the selected notes, a per-batch or pre-commit gate can pass while the rest of the vault still has a migration backlog.
 
-**Base.** In the memex layout, the command compares the store's observations and sources with the records at a base, as [A store in the memex layout](checking.md#a-store-in-the-memex-layout) describes. `--base <ref>` sets the base to the merge-base of `<ref>` and HEAD; without it, the base is the merge-base of `@{upstream}` and HEAD, which the shared pre-push hook relies on. `--base` composes with every other option, and a store in the legacy layout accepts it without being compared.
+**Base.** In the memex layout, the command compares the store's observations and sources with the records at a base, as [A store in the memex layout](checking.md#a-store-in-the-memex-layout) describes. `--base <ref>` sets the base to the merge-base of `<ref>` and HEAD; without it, the base is the merge-base of `@{upstream}` and HEAD. [Checks for a store's hooks and CI](store-maintenance.md#checks-for-a-stores-hooks-and-ci) states the base that each shared check uses. `--base` composes with every other option, and a store in the legacy layout accepts it without being compared.
 
 Exit codes:
 
