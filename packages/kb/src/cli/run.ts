@@ -3,6 +3,7 @@ import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 import type { KbGit } from '../git/git.ts';
 import type { KbLefthook } from '../lefthook/lefthook.ts';
 import { type CommandOutput, runCheck } from './commands/check.ts';
+import { runConvert } from './commands/convert.ts';
 import { runCreate } from './commands/create.ts';
 import { runScaffold } from './commands/scaffold.ts';
 import { runSetDefault } from './commands/set-default.ts';
@@ -14,6 +15,7 @@ export const HELP = `Usage: kb <command> [options]
 
 Commands:
   check        Validate a knowledge base, optionally scoped to selected notes.
+  convert      Convert a knowledge base from the legacy layout to the memex layout.
   create       Scaffold a new knowledge base and register it in the kb.yaml registry.
   scaffold     Write into an existing knowledge base any canonical file that it lacks.
   set-default  Set, clear, or choose the default knowledge base.
@@ -77,6 +79,15 @@ export async function run(input: {
       argv: rest,
       cwd: input.cwd,
       style: resolved.style,
+      ...git,
+      ...home,
+    });
+  }
+
+  if (command === 'convert') {
+    return runConvert({
+      argv: rest,
+      cwd: input.cwd,
       ...git,
       ...home,
     });
