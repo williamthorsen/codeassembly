@@ -163,7 +163,7 @@ const asserted = await createAssertion({ root: storePath, folder: 'tooling', ass
 
 Each writer returns `{ ok: true, record }` with the record as written, or `{ ok: false, reason, errors }` with `reason` one of `exists`, `invalid`, and `not-found`, and throws only on an I/O failure. A writer never sets a timestamp of its own: The caller passes `createdAt` and `updatedAt`. In the memex layout, a create appends one file without reading the rest of the store, and an update opens the store and rewrites only the fields whose values change. Each writer's doc comment states what it does in each layout.
 
-`writeSource` and `findSource`, from `./sources`, `writeTaxonomy`, `scaffold`, `kb scaffold`, and `kb taxonomy init` also work in both layouts. `writeNote` and `check` work in the legacy layout alone: `writeNote` throws a `KbLayoutError` for a store in the memex layout and names the record writers, and `kb check` exits 2 for one.
+`writeSource` and `findSource`, from `./sources`, `writeTaxonomy`, `scaffold`, `kb scaffold`, and `kb taxonomy init` also work in both layouts. `check` and `kb check` work in both layouts, as [A store in the memex layout](#a-store-in-the-memex-layout) states. `writeNote` works in the legacy layout alone: It throws a `KbLayoutError` for a store in the memex layout and names the record writers.
 
 ## Source records
 
@@ -227,7 +227,7 @@ const findings = checkVaultIntegrity(notes);
 
 ## Checking a store
 
-`check({ kbRoot })` runs a store's full check in one call: It loads `.kb/config.yaml`, `.kb/tag-aliases.yaml`, and `.kb/taxonomy.yaml`, enumerates the notes that the config selects (inside a git working tree, the enumeration drops [ignored notes](#ignored-notes)), and composes whole-vault integrity and taxonomy drift with the `tag-alias` and `paths` lints. It doesn't validate frontmatter, which record types own at write time, except that of [source records](#source-records), which are immutable. It returns **both** the enumerated notes and the findings, so that a consumer can layer its own detectors over the same enumeration without walking the store twice.
+`check({ kbRoot })` runs a store's full check in one call, in either layout, and returns the store's `layout` with its result. In the legacy layout, it loads `.kb/config.yaml`, `.kb/tag-aliases.yaml`, and `.kb/taxonomy.yaml`, enumerates the notes that the config selects (inside a git working tree, the enumeration drops [ignored notes](#ignored-notes)), and composes whole-vault integrity and taxonomy drift with the `tag-alias` and `paths` lints. It doesn't validate frontmatter, which record types own at write time, except that of [source records](#source-records), which are immutable. It returns **both** the enumerated notes and the findings, so that a consumer can layer its own detectors over the same enumeration without walking the store twice.
 
 ```ts
 import { check } from '@williamthorsen/kb/check';
@@ -239,9 +239,19 @@ The package doesn't export the lints from any subpath, so `check`, and the `kb c
 
 A structural defect in any loaded file throws a `KbLoaderError` (see below). Any other error from enumeration or the checks propagates unchanged.
 
-`enumerateNotes({ kbRoot, config })` performs the enumeration on its own, and `enumerateNotePaths({ kbRoot, config })` returns the same note set as store-root-relative paths without opening a single note. Both are exported from `@williamthorsen/kb/check`; the paths-only variant serves a caller that needs the note set's shape rather than its content.
+`enumerateNotes({ kbRoot, config })` performs the legacy layout's enumeration on its own, and `enumerateNotePaths({ kbRoot, config })` returns the same note set as store-root-relative paths without opening a single note. Both are exported from `@williamthorsen/kb/check`; the paths-only variant serves a caller that needs the note set's shape rather than its content.
 
 `check`, `enumerateNotes`, and `enumerateNotePaths` each take an optional `git`, a `KbGit` adapter that answers the enumeration's repository queries. It defaults to one that runs git. A consumer's tests can pass an object that implements `KbGit` and returns fixed answers, so that they don't need a real repository; `@williamthorsen/kb/check` exports the `KbGit` type and its `GitAnswer` result type.
+
+### A store in the memex layout
+
+In the memex layout, `check` opens the store alone through memex and reports memex's validation findings under the `memex.` prefix, such as `memex.schema` and `memex.unresolved-reference`. They take the place of the `wikilinks.*` rules and of the `sources.*` rules that parse source records and resolve citations of them. A memex finding has `scope: 'note'` only when its file is a record. Because no other store is opened, a reference into another store does not resolve; [Linking into another store](#linking-into-another-store) applies to the legacy layout. The notes are the store's records, at store-root-relative paths under `records/`.
+
+`tag-alias`, `paths.user-home`, which skips source records, `taxonomy.*`, over the folders under `records/assertions/`, and `config.*` run as in the legacy layout. `config.*` reads `scope` and `visibility` from `store.yaml`, where a `public` store counts as `shared`, and `kind` and `repo` from `.kb/config.yaml`. `targets` and `exclude` do not select anything, and `config.targets-ignored` (warning) reports either one when `.kb/config.yaml` declares it.
+
+The store checks, all errors, report what memex does not know about a `kb` store; `src/check/memex-store-checks.ts` lists them. They report a leftover `content/` folder, which a writer that still uses the legacy layout creates; a `store.yaml` that lacks or changes an entry of `kb`'s declaration, which `KB_MEMEX_RECORD_TYPES` and `KB_MEMEX_SIDECARS` define in `./layout`; an observation outside `records/observations/` or a source outside `records/sources/`; a copy of a shipped schema that is missing or differs from the one that `kb` ships, which `kb scaffold --force` replaces; a source whose document no longer matches its digest; and two sources with one `external-id`, which concurrent writes can produce because memex cannot create a record exclusively.
+
+A `store.yaml` that memex cannot read throws a `KbLoaderError`.
 
 ### The store configuration: `.kb/config.yaml`
 
@@ -410,7 +420,7 @@ With a name, it sets `default_kb` to that KB, exiting 2 if the name is not regis
 
 ### kb check
 
-`kb check` validates a store's notes and reports the findings. Without path arguments it checks every note; path arguments or `--vs` scope the run to a subset.
+`kb check` validates a store's notes, or the records of a store in the memex layout, and reports the findings. Without path arguments it checks every note; path arguments or `--vs` scope the run to a subset.
 
 ```bash
 kb check                       # check every note in the nearest ancestor .kb/ store
@@ -432,13 +442,13 @@ Because the exit code reflects only the selected notes, a per-batch or pre-commi
 
 Exit codes:
 
-| Code | Meaning                                                                                                                                             |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`  | No error-severity findings in the checked notes (warnings are allowed). A run that doesn't select any notes also exits 0.                           |
-| `1`  | One or more error-severity findings in the checked notes.                                                                                           |
-| `2`  | A usage error, an unresolvable store or `--vs` ref, a path that doesn't match any note, or a malformed `config`, `tag-aliases`, or `taxonomy` file. |
+| Code | Meaning                                                                                                                                                           |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No error-severity findings in the checked notes (warnings are allowed). A run that doesn't select any notes also exits 0.                                         |
+| `1`  | One or more error-severity findings in the checked notes.                                                                                                         |
+| `2`  | A usage error, an unresolvable store or `--vs` ref, a path that doesn't match any note, or a malformed `config`, `tag-aliases`, `taxonomy`, or `store.yaml` file. |
 
-A finding with `scope: 'vault'` describes the store rather than any one note, so it is reported under every run, including a targeted one, a `--vs` one, and one that didn't match any notes at all. The taxonomy rules are the ones that produce them.
+A finding with `scope: 'vault'` describes the store rather than any one note, so it is reported under every run, including a targeted one, a `--vs` one, and one that didn't match any notes at all.
 
 ### kb taxonomy
 

@@ -27,6 +27,10 @@ link and path rules. Without path arguments, every note is checked.
 Cross-note rules always resolve against the whole store; a [[store:Target]]
 link resolves against the store named by its prefix in the kb.yaml registry.
 
+A store in the memex layout, whose root contains store.yaml, is validated
+through memex, and its records under records/ are the notes. kb's lints and
+store checks run alongside; a reference into another store does not resolve.
+
 Targeting (mutually exclusive):
   [paths...]    Check only the notes matching the given glob patterns, files,
                 or directories. Quote globs so that kb expands them itself. A
@@ -47,7 +51,7 @@ Exit codes:
   0  no error-severity findings in the checked notes (warnings allowed)
   1  one or more error-severity findings in the checked notes
   2  usage error, unresolvable store or --vs ref, a path matching no note, or
-     malformed config or aliases
+     malformed config, aliases, taxonomy, or store.yaml
 `;
 
 /**
