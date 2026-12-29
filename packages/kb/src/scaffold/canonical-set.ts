@@ -1,8 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
-
-import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
-
 import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import type { StoreLayout } from '../layout/detect-store-layout.ts';
 import {
@@ -40,6 +35,7 @@ import {
   renderReadmeSeed,
   renderSourcesGitattributesSeed,
 } from './render-seeds.ts';
+import { SHIPPED_SCHEMAS } from './shipped-schemas.ts';
 
 // The canonical set: what a store contains regardless of when it was created. `kb create`, `kb scaffold`, and the kb
 // readyup kit all read it from here, so a file added to the list is written by both commands and checked by the kit.
@@ -119,12 +115,13 @@ export function selectCanonicalFiles(layout: StoreLayout): readonly CanonicalFil
 
 // region | Helpers
 
-/**
- * Reads the shipped schema that a memex store keeps a copy of at `path`, so that the copy matches the package's
- * schema byte for byte.
- */
+/** Returns the text of the shipped schema that a memex store keeps a copy of at `path`. */
 function readShippedSchema(path: string): string {
-  return readFileSync(join(findPackageRoot(import.meta.url), 'schemas', 'v1', basename(path)), 'utf8');
+  const schema = SHIPPED_SCHEMAS[path];
+  if (schema === undefined) {
+    throw new Error(`${path} is not the path of a shipped schema; run scripts/write-shipped-schemas.ts`);
+  }
+  return schema;
 }
 
 // endregion | Helpers

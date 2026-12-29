@@ -117,17 +117,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path4) {
-      const ctrl = callVisitor(key, node, visitor, path4);
+    function visit_(key, node, visitor, path) {
+      const ctrl = callVisitor(key, node, visitor, path);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visit_(key, ctrl, visitor, path4);
+        replaceNode(key, path, ctrl);
+        return visit_(key, ctrl, visitor, path);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path = Object.freeze(path.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path4);
+            const ci = visit_(i, node.items[i], visitor, path);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -138,13 +138,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = visit_("key", node.key, visitor, path4);
+          path = Object.freeze(path.concat(node));
+          const ck = visit_("key", node.key, visitor, path);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path4);
+          const cv = visit_("value", node.value, visitor, path);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -165,17 +165,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path4) {
-      const ctrl = await callVisitor(key, node, visitor, path4);
+    async function visitAsync_(key, node, visitor, path) {
+      const ctrl = await callVisitor(key, node, visitor, path);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path4, ctrl);
-        return visitAsync_(key, ctrl, visitor, path4);
+        replaceNode(key, path, ctrl);
+        return visitAsync_(key, ctrl, visitor, path);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path4 = Object.freeze(path4.concat(node));
+          path = Object.freeze(path.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path4);
+            const ci = await visitAsync_(i, node.items[i], visitor, path);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -186,13 +186,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path4 = Object.freeze(path4.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path4);
+          path = Object.freeze(path.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path4);
+          const cv = await visitAsync_("value", node.value, visitor, path);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -219,23 +219,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path4) {
+    function callVisitor(key, node, visitor, path) {
       if (typeof visitor === "function")
-        return visitor(key, node, path4);
+        return visitor(key, node, path);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path4);
+        return visitor.Map?.(key, node, path);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path4);
+        return visitor.Seq?.(key, node, path);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path4);
+        return visitor.Pair?.(key, node, path);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path4);
+        return visitor.Scalar?.(key, node, path);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path4);
+        return visitor.Alias?.(key, node, path);
       return void 0;
     }
-    function replaceNode(key, path4, node) {
-      const parent = path4[path4.length - 1];
+    function replaceNode(key, path, node) {
+      const parent = path[path.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -847,10 +847,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path4, value) {
+    function collectionFromPath(schema, path, value) {
       let v = value;
-      for (let i = path4.length - 1; i >= 0; --i) {
-        const k = path4[i];
+      for (let i = path.length - 1; i >= 0; --i) {
+        const k = path[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -869,7 +869,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path4) => path4 == null || typeof path4 === "object" && !!path4[Symbol.iterator]().next().done;
+    var isEmptyPath = (path) => path == null || typeof path === "object" && !!path[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -899,11 +899,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path4, value) {
-        if (isEmptyPath(path4))
+      addIn(path, value) {
+        if (isEmptyPath(path))
           this.add(value);
         else {
-          const [key, ...rest] = path4;
+          const [key, ...rest] = path;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -917,8 +917,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        const [key, ...rest] = path4;
+      deleteIn(path) {
+        const [key, ...rest] = path;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -932,8 +932,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        const [key, ...rest] = path4;
+      getIn(path, keepScalar) {
+        const [key, ...rest] = path;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -951,8 +951,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path4) {
-        const [key, ...rest] = path4;
+      hasIn(path) {
+        const [key, ...rest] = path;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -962,8 +962,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        const [key, ...rest] = path4;
+      setIn(path, value) {
+        const [key, ...rest] = path;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3478,9 +3478,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path4, value) {
+      addIn(path, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path4, value);
+          this.contents.addIn(path, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3555,14 +3555,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path4) {
-        if (Collection.isEmptyPath(path4)) {
+      deleteIn(path) {
+        if (Collection.isEmptyPath(path)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path4) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3577,10 +3577,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path4, keepScalar) {
-        if (Collection.isEmptyPath(path4))
+      getIn(path, keepScalar) {
+        if (Collection.isEmptyPath(path))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path4, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3591,10 +3591,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path4) {
-        if (Collection.isEmptyPath(path4))
+      hasIn(path) {
+        if (Collection.isEmptyPath(path))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path4) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3611,13 +3611,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path4, value) {
-        if (Collection.isEmptyPath(path4)) {
+      setIn(path, value) {
+        if (Collection.isEmptyPath(path)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path4), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path4, value);
+          this.contents.setIn(path, value);
         }
       }
       /**
@@ -5578,9 +5578,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path4) => {
+    visit.itemAtPath = (cst, path) => {
       let item = cst;
-      for (const [field, index] of path4) {
+      for (const [field, index] of path) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5589,23 +5589,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path4) => {
-      const parent = visit.itemAtPath(cst, path4.slice(0, -1));
-      const field = path4[path4.length - 1][0];
+    visit.parentCollection = (cst, path) => {
+      const parent = visit.itemAtPath(cst, path.slice(0, -1));
+      const field = path[path.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path4, item, visitor) {
-      let ctrl = visitor(item, path4);
+    function _visit(path, item, visitor) {
+      let ctrl = visitor(item, path);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path4.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5616,10 +5616,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path4);
+            ctrl = ctrl(item, path);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path4) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
     }
     exports.visit = visit;
   }
@@ -6921,14 +6921,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs2 = this.flowScalar(this.type);
+              const fs = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs2, sep: [] });
+                map.items.push({ start, key: fs, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs2);
+                this.stack.push(fs);
               } else {
-                Object.assign(it, { key: fs2, sep: [] });
+                Object.assign(it, { key: fs, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7056,13 +7056,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs2 = this.flowScalar(this.type);
+              const fs = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs2, sep: [] });
+                fc.items.push({ start: [], key: fs, sep: [] });
               else if (it.sep)
-                this.stack.push(fs2);
+                this.stack.push(fs);
               else
-                Object.assign(it, { key: fs2, sep: [] });
+                Object.assign(it, { key: fs, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7409,92 +7409,6 @@ var SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
 var STORE_MANIFEST_FILE = "store.yaml";
 var TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
-// src/scaffold/canonical-set.ts
-import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.packaging@0.10.2/node_modules/@williamthorsen/toolbelt.packaging/dist/esm/internal/resolveOwningManifest.js
-import path3 from "node:path";
-import { fileURLToPath } from "node:url";
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.packaging@0.10.2/node_modules/@williamthorsen/toolbelt.packaging/dist/esm/3-candidate/findNearestManifest.js
-import fs from "node:fs";
-import path2 from "node:path";
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.filesystem@0.12.2/node_modules/@williamthorsen/toolbelt.filesystem/dist/esm/4-release/listDirectoryChain.js
-import path from "node:path";
-function listDirectoryChain(startDir, options = {}) {
-  const { stopAtDir } = options;
-  const resolvedStartDir = path.resolve(startDir);
-  const resolvedStopAtDir = stopAtDir === void 0 ? void 0 : path.resolve(stopAtDir);
-  const chain = [resolvedStartDir];
-  let dir = resolvedStartDir;
-  let hasReachedStopAtDir = dir === resolvedStopAtDir;
-  while (!hasReachedStopAtDir) {
-    const parentDir = path.dirname(dir);
-    if (parentDir === dir)
-      break;
-    chain.push(parentDir);
-    dir = parentDir;
-    hasReachedStopAtDir = dir === resolvedStopAtDir;
-  }
-  if (resolvedStopAtDir !== void 0 && !hasReachedStopAtDir) {
-    throw new Error(`Stop directory must be the start directory or one of its ancestors: stopAtDir=${resolvedStopAtDir}, startDir=${resolvedStartDir}`);
-  }
-  return chain;
-}
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.objects@5.0.1/node_modules/@williamthorsen/toolbelt.objects/dist/esm/4-release/is-object.js
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.packaging@0.10.2/node_modules/@williamthorsen/toolbelt.packaging/dist/esm/3-candidate/findNearestManifest.js
-function findNearestManifest(startDir, predicate) {
-  for (const dir of listDirectoryChain(startDir)) {
-    const manifestPath = path2.join(dir, "package.json");
-    if (!fs.existsSync(manifestPath))
-      continue;
-    const manifest = readManifest(manifestPath);
-    if (predicate(manifest)) {
-      return { manifest, manifestPath, packageDir: dir };
-    }
-  }
-  return void 0;
-}
-function isPackageManifest(value) {
-  return isRecord(value);
-}
-function readManifest(manifestPath) {
-  let parsed;
-  try {
-    parsed = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  } catch (error) {
-    throw new Error(`Package manifest is not readable as JSON: ${manifestPath}`, { cause: error });
-  }
-  if (!isPackageManifest(parsed)) {
-    throw new Error(`Package manifest is not a JSON object: ${manifestPath}`);
-  }
-  return parsed;
-}
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.packaging@0.10.2/node_modules/@williamthorsen/toolbelt.packaging/dist/esm/internal/resolveOwningManifest.js
-function resolveOwningManifest(fromUrl) {
-  const owning = findNearestManifest(path3.dirname(fileURLToPath(fromUrl)), isNamedManifest);
-  if (owning === void 0) {
-    throw new Error(`No package.json declaring a name was found at or above: ${fromUrl}`);
-  }
-  return owning;
-}
-function isNamedManifest(manifest) {
-  return typeof manifest["name"] === "string";
-}
-
-// ../../node_modules/.pnpm/@williamthorsen+toolbelt.packaging@0.10.2/node_modules/@williamthorsen/toolbelt.packaging/dist/esm/4-release/findPackageRoot.js
-function findPackageRoot(fromUrl) {
-  return resolveOwningManifest(fromUrl).packageDir;
-}
-
 // src/scaffold/render-seeds.ts
 var import_yaml = __toESM(require_dist(), 1);
 
@@ -7702,6 +7616,119 @@ function orderDeclaration(declaration) {
   };
 }
 
+// src/scaffold/shipped-schemas.ts
+var SHIPPED_SCHEMAS = {
+  "schemas/assertion.overlay.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/assertion.overlay.schema.json",
+  "title": "Knowledge-base assertion",
+  "description": "The fields that kb adds to an assertion.",
+  "type": "object",
+  "required": ["tags", "updated-at"],
+  "properties": {
+    "updated-at": {
+      "title": "Updated at",
+      "description": "When the assertion's content last changed, as kb's tooling maintains it: a UTC timestamp, or a calendar date.",
+      "$ref": "https://raw.githubusercontent.com/williamthorsen/workshop/main/packages/memex/schemas/v1/common.schema.json#/$defs/timestamp"
+    },
+    "diataxis": {
+      "title": "Di\xE1taxis",
+      "description": "The documentation mode of the assertion.",
+      "type": "string",
+      "minLength": 1
+    },
+    "addressed-by": {
+      "title": "Addressed by",
+      "description": "What was done about the problem that the assertion states: a record reference, a commit, a pull request or issue, or a URL.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "x-memex-order": ["updated-at", "diataxis", "addressed-by"]
+}
+`,
+  "schemas/observation.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/observation.schema.json",
+  "title": "Observation",
+  "description": "An episodic note that an agent captures, such as a correction or a surprise, recalled to refine assertions.",
+  "type": "object",
+  "required": ["cwd"],
+  "properties": {
+    "session": {
+      "title": "Session",
+      "description": "The id of the agent session that captured the observation, when the harness exposes one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "cwd": {
+      "title": "Working directory",
+      "description": "The capturing session's working directory, written as ~/\u2026 under the home directory.",
+      "type": "string",
+      "minLength": 1
+    },
+    "addressed-by": {
+      "title": "Addressed by",
+      "description": "What was done about the observation: a record reference, a commit, a pull request or issue, or a URL.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "impact": {
+      "title": "Impact",
+      "description": "How much addressing the observation matters, in the author's revisable judgment.",
+      "enum": ["low", "medium", "high", "critical"]
+    }
+  },
+  "x-memex-order": ["session", "cwd", "impact", "addressed-by"]
+}
+`,
+  "schemas/source.overlay.schema.json": `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/source.overlay.schema.json",
+  "title": "Source",
+  "description": "An external document, such as an email, stored verbatim as the record's body, so that other records can cite its words.",
+  "type": "object",
+  "required": ["external-id", "date", "author", "recipients", "digest"],
+  "properties": {
+    "external-id": {
+      "title": "External id",
+      "description": "An identifier unique per document, namespaced by its kind, such as email:<message-id>.",
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "title": "Author",
+      "description": "Who wrote the document.",
+      "type": "string",
+      "minLength": 1
+    },
+    "recipients": {
+      "title": "Recipients",
+      "description": "The document's addressees, empty for a document without any.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "digest": {
+      "title": "Digest",
+      "description": "sha256: and the hex SHA-256 of the document's UTF-8 bytes, which fixes the document.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "x-memex-order": ["external-id", "author", "recipients", "digest"]
+}
+`
+};
+
 // src/scaffold/canonical-set.ts
 var CANONICAL_FILES = [
   { path: EDITORCONFIG_FILE, ownership: "managed", render: renderEditorconfigSeed },
@@ -7727,15 +7754,19 @@ var CANONICAL_FILES = [
     render: renderSourcesGitattributesSeed,
     layout: "memex"
   },
-  ...SCHEMA_COPY_FILES.map((path4) => ({
-    path: path4,
+  ...SCHEMA_COPY_FILES.map((path) => ({
+    path,
     ownership: "managed",
-    render: () => readShippedSchema(path4),
+    render: () => readShippedSchema(path),
     layout: "memex"
   }))
 ];
-function readShippedSchema(path4) {
-  return readFileSync(join(findPackageRoot(import.meta.url), "schemas", "v1", basename(path4)), "utf8");
+function readShippedSchema(path) {
+  const schema = SHIPPED_SCHEMAS[path];
+  if (schema === void 0) {
+    throw new Error(`${path} is not the path of a shipped schema; run scripts/write-shipped-schemas.ts`);
+  }
+  return schema;
 }
 
 // .readyup/lib/canonical-file-check.ts

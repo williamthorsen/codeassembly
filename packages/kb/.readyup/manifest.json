@@ -3,10 +3,6 @@
   "kits": [
     {
       "bundledDependencies": {
-        "@williamthorsen/toolbelt.errors": "0.12.1",
-        "@williamthorsen/toolbelt.filesystem": "0.12.2",
-        "@williamthorsen/toolbelt.objects": "5.0.1",
-        "@williamthorsen/toolbelt.packaging": "0.10.2",
         "yaml": "2.9.1"
       },
       "checklistChecks": [
@@ -79,7 +75,7 @@
           "path": "../src/layout/store-layout.ts"
         },
         {
-          "hash": "145da453",
+          "hash": "9c294d98",
           "kind": "module",
           "path": "../src/scaffold/canonical-set.ts"
         },
@@ -87,6 +83,11 @@
           "hash": "6109f8f4",
           "kind": "module",
           "path": "../src/scaffold/render-seeds.ts"
+        },
+        {
+          "hash": "affd6c9d",
+          "kind": "module",
+          "path": "../src/scaffold/shipped-schemas.ts"
         },
         {
           "hash": "2ca5e36b",
@@ -99,7 +100,7 @@
       "readyupVersion": "0.47.5",
       "source": "kits/default.ts",
       "sourceHash": "3ff2ae2a",
-      "targetHash": "0734fe3e"
+      "targetHash": "223992ef"
     }
   ]
 }
