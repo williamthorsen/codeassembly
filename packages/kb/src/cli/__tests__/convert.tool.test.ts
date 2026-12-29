@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MOVE_COMMIT_MESSAGE, REWRITE_COMMIT_MESSAGE } from '../../convert/apply-conversion.ts';
+import { type KbGitWriter, realGitWriter } from '../../git/git.ts';
 import { runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeLegacyStoreRepo } from '../../test-utils/make-legacy-store-repo.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { isRecord } from '../../type-guards.ts';
+import { runConvert } from '../commands/convert.ts';
 import { run } from '../run.ts';
 
 describe('kb convert', () => {
@@ -24,6 +26,34 @@ describe('kb convert', () => {
       REWRITE_COMMIT_MESSAGE,
       MOVE_COMMIT_MESSAGE,
     ]);
+  });
+
+  it('reports a conversion that stops after the move commit as failed, with the step and the commit', async () => {
+    const { repo, store } = await makeLegacyStoreRepo();
+    const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
+    let commits = 0;
+    const writer: KbGitWriter = {
+      ...realGitWriter,
+      commitDirectory: (input) => {
+        commits += 1;
+        return commits === 1 ? realGitWriter.commitDirectory(input) : { ok: false, message: 'hook failed' };
+      },
+    };
+
+    const result = await runConvert({ argv: ['--json'], cwd: store, home, writer });
+
+    const moveCommit = runGitInFixture(repo, 'rev-parse', 'HEAD').trim();
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      stores: [
+        {
+          name: 'notes',
+          status: 'failed',
+          failure: { step: 'commit the converted files', message: 'hook failed', moveCommit },
+        },
+      ],
+    });
+    expect(result.stderr).toContain(`the move commit ${moveCommit} was made`);
   });
 
   it('writes nothing under --dry-run, and lists each change under --verbose', async () => {

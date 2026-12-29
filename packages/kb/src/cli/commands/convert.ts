@@ -94,15 +94,19 @@ export async function runConvert(input: {
   const [only] = plans;
   if (!options.dryRun && only?.status === 'planned') {
     const applied = await applyConversion({ storePath: only.path, conversion: only.conversion, writer: git.writer });
-    if (applied.ok) reports[0] = { ...buildStoreReport(only), status: 'converted', commits: applied.commits };
-    else stderr = formatApplyFailure(applied);
+    if (applied.ok) {
+      reports[0] = { ...buildStoreReport(only), status: 'converted', commits: applied.commits };
+    } else {
+      const { step, message, moveCommit } = applied;
+      const failure = { step, message, ...(moveCommit !== undefined && { moveCommit }) };
+      reports[0] = { ...buildStoreReport(only), status: 'failed', failure };
+      stderr = formatApplyFailure(applied);
+    }
   }
 
-  const stdout = options.json
-    ? `${JSON.stringify({ stores: reports }, null, 2)}\n`
-    : formatText(reports, { ...options, stopped: stderr !== '' });
-  const refused = reports.some((report) => report.status === 'refused');
-  return { exitCode: refused || stderr !== '' ? 1 : 0, stdout, stderr };
+  const stdout = options.json ? `${JSON.stringify({ stores: reports }, null, 2)}\n` : formatText(reports, options);
+  const blocked = reports.some((report) => report.status === 'refused' || report.status === 'failed');
+  return { exitCode: blocked ? 1 : 0, stdout, stderr };
 }
 
 interface ConvertOptions {
@@ -157,14 +161,18 @@ const FLAGS: Readonly<Record<string, 'all' | 'dryRun' | 'help' | 'json' | 'verbo
   '-v': 'verbose',
 };
 
-/** One store's line of the result: the plan, and for a converted store the commits that the run made. */
+/**
+ * One store's line of the result: the plan, for a converted store the commits that the run made, and for a conversion
+ * that stopped partway the step at which it stopped and the move commit made before it, if any.
+ */
 interface StoreReport {
   name: string | null;
   path: string;
-  status: 'absent' | 'converted' | 'planned' | 'refused';
+  status: 'absent' | 'converted' | 'failed' | 'planned' | 'refused';
   refusals: ConversionRefusal[];
   conversion?: { moves: StoreConversion['moves']; writes: string[]; deletions: readonly string[] };
   commits?: { move?: string; rewrite: string };
+  failure?: { step: string; message: string; moveCommit?: string };
 }
 
 /** Builds a store's report from its plan, listing the paths that a conversion writes rather than their text. */
@@ -196,6 +204,7 @@ function describeStatus(report: StoreReport): string {
   const { conversion, commits } = report;
   if (report.status === 'absent') return 'absent from this machine';
   if (report.status === 'refused') return `refused (${report.refusals.length})`;
+  if (report.status === 'failed') return `stopped at "${report.failure?.step ?? 'an unknown step'}"`;
   if (conversion === undefined) return report.status;
   const counts = `${conversion.moves.length} moves, ${conversion.writes.length} writes, ${conversion.deletions.length} deletions`;
   return commits === undefined
@@ -213,11 +222,8 @@ function formatApplyFailure(result: Extract<ApplyResult, { ok: false }>): string
   );
 }
 
-/**
- * Renders the reports as text: one line per store, its refusals, with `verbose` each change, and a closing line.
- * `stopped` reports a conversion that stopped partway, which stderr describes.
- */
-function formatText(reports: readonly StoreReport[], options: ConvertOptions & { stopped: boolean }): string {
+/** Renders the reports as text: one line per store, its refusals, with `verbose` each change, and a closing line. */
+function formatText(reports: readonly StoreReport[], options: ConvertOptions): string {
   const lines: string[] = [];
   for (const report of reports) {
     lines.push(`${report.name ?? report.path} (${report.path}): ${describeStatus(report)}`);
@@ -232,9 +238,9 @@ function formatText(reports: readonly StoreReport[], options: ConvertOptions & {
 }
 
 /** Summarizes the run in the closing line, naming the next step. */
-function summarize(reports: readonly StoreReport[], options: ConvertOptions & { stopped: boolean }): string {
+function summarize(reports: readonly StoreReport[], options: ConvertOptions): string {
   if (!options.dryRun) {
-    if (options.stopped) return 'the conversion stopped partway; see the messages on stderr';
+    if (countStatus(reports, 'failed') > 0) return 'the conversion stopped partway; see the messages on stderr';
     return countStatus(reports, 'converted') > 0
       ? 'converted the store; push its commits once kb check passes'
       : 'the store was not converted; resolve each refusal, then run "kb convert" again';
