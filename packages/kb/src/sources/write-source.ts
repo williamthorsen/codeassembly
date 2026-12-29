@@ -48,7 +48,7 @@ export interface WriteSourceResult {
  * `written` and one `exists`. In the memex layout, the writer looks the identifier up first and then writes through
  * memex's `createRecord`, which names the file after the title and a new id and sets `created-at` to the time of the
  * write; a source without a title takes its external identifier as the title. Two concurrent writers of one identifier
- * can both write there, which `kb check` reports.
+ * can both write there, and a later `findSource` for the identifier throws.
  *
  * Throws on input that would not parse back as a valid source record, on a source that memex refuses, such as one
  * whose `date` is a timestamp or whose document contains a `[[...]]` link that does not name a record, and on any I/O
