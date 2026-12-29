@@ -40,7 +40,8 @@ Creates:
   README.md              the store's name as its title, and its declared scope
 
 The kb package's readyup kit reports a canonical file that is absent, or a managed file that differs from its seed,
-and names "kb scaffold" as the fix. See "Checking a store's repository setup" in the kb README.
+and names "kb scaffold" as the fix. See "Checking a store's repository setup" in the kb package's
+docs/store-maintenance.md.
 
 Options:
   --description <text>  Description for the registry entry; cannot be combined with --no-register.

@@ -72,7 +72,7 @@ failed is reported on stderr.
 
 The kb package's readyup kit reports a canonical file that is absent, or a
 managed file that differs from its seed, and names this command as the fix.
-See "Checking a store's repository setup" in the kb README.
+See "Checking a store's repository setup" in the kb package's docs/store-maintenance.md.
 
 Options:
   --force       Also replace each existing managed file with a fresh seed:
