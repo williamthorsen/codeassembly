@@ -71,6 +71,10 @@
       "types": "./dist/esm/sources/index.d.ts",
       "import": "./dist/esm/sources/index.js"
     },
+    "./store": {
+      "types": "./dist/esm/store/index.d.ts",
+      "import": "./dist/esm/store/index.js"
+    },
     "./tags": {
       "types": "./dist/esm/tags/index.d.ts",
       "import": "./dist/esm/tags/index.js"

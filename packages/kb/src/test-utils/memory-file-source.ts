@@ -16,7 +16,7 @@ export function createMemoryFileSource(root: string, files: Readonly<Record<stri
 function readMemoryFile(files: Readonly<Record<string, string>>, path: string): Promise<string> {
   const content = files[path];
   if (content === undefined) {
-    return Promise.reject(new Error(`ENOENT: no such file: ${path}`));
+    return Promise.reject(Object.assign(new Error(`ENOENT: no such file: ${path}`), { code: 'ENOENT' }));
   }
   return Promise.resolve(content);
 }
