@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
-import { link, mkdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { writeExclusive } from '../filesystem/write-exclusive.ts';
 import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
 import { buildSourcePath, deriveSourceBasename } from '../layout/index.ts';
 import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
@@ -70,35 +70,3 @@ export async function writeSource(input: { storePath: string; source: SourceInpu
   const created = await writeExclusive(path, `---\n${renderFrontmatterFields(fields)}\n---\n${body}`);
   return { status: created ? 'written' : 'exists', ...result };
 }
-
-// region | Helpers
-
-/**
- * Writes `content` to `path` through a sibling temp file that is hard-linked into place, returning `false` without
- * writing when `path` already exists. `link` fails with `EEXIST` rather than replace its target, which makes the
- * creation exclusive, and the content is complete before the link makes it visible.
- */
-async function writeExclusive(path: string, content: string): Promise<boolean> {
-  const tempPath = `${path}.${randomBytes(8).toString('hex')}.tmp`;
-  await writeFile(tempPath, content, 'utf8');
-  try {
-    await link(tempPath, path);
-    return true;
-  } catch (error) {
-    if (isErrorWithCode(error, 'EEXIST')) return false;
-    throw error;
-  } finally {
-    try {
-      await unlink(tempPath);
-    } catch {
-      // The caller needs the write's outcome; a failed cleanup must not mask it.
-    }
-  }
-}
-
-/** Reports whether a thrown value is a Node error with the given `code`. */
-function isErrorWithCode(error: unknown, code: string): boolean {
-  return error instanceof Error && 'code' in error && error.code === code;
-}
-
-// endregion | Helpers
