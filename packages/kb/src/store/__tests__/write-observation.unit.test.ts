@@ -15,6 +15,7 @@ import {
 const LAYOUTS = ['legacy', 'memex'] as const;
 const EXISTING_ID = '01M8RGR080DGXHVM439037BC3H';
 const NEW_ID = '01M8Z0000000000000000000AB';
+const ESCAPING_IDS = ['../notes/x', String.raw`a\b`, '..', '.', '', 'a\0b'];
 
 const NEW_OBSERVATION: NewObservation = {
   id: NEW_ID,
@@ -57,6 +58,17 @@ describe(createObservation, () => {
 
     expect(result).toMatchObject({ ok: false, reason: 'invalid' });
     expect(await (await openKbStore({ root })).getObservation(NEW_ID)).toBeUndefined();
+  });
+
+  it.each(LAYOUTS)('refuses an id that is not a single filename segment, without writing (%s)', async (layout) => {
+    const root = await copyFixtureStore(layout);
+
+    for (const id of ESCAPING_IDS) {
+      const result = await createObservation({ root, observation: { ...NEW_OBSERVATION, id } });
+
+      expect(result, id).toMatchObject({ ok: false, reason: 'invalid' });
+    }
+    await expect(readFile(join(root, 'content', 'notes', 'x.md'), 'utf8')).rejects.toThrow();
   });
 
   it('writes a cwd under the home directory in ~/ form', async () => {
@@ -139,6 +151,16 @@ describe(updateObservation, () => {
     const result = await updateObservation({ root, id: EXISTING_ID, changes });
 
     expect(result).toMatchObject({ ok: false, reason: 'invalid' });
+  });
+
+  it.each(LAYOUTS)('refuses an id that is not a single filename segment (%s)', async (layout) => {
+    const root = await copyFixtureStore(layout);
+
+    for (const id of ESCAPING_IDS) {
+      const result = await updateObservation({ root, id, changes: { title: 'x' } });
+
+      expect(result, id).toMatchObject({ ok: false, reason: 'invalid' });
+    }
   });
 
   it.each(LAYOUTS)('reports an id that the store does not contain as not-found (%s)', async (layout) => {

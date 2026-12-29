@@ -44,8 +44,9 @@ export interface ObservationChanges {
 /**
  * Writes a new observation in the layout that the store at `root` has: `content/events/<id>.md` in the legacy layout,
  * created exclusively, and a record through memex's `createRecord` in the memex layout, which does not parse the rest
- * of the store. An observation whose id the store already contains is refused as `exists`. `home` is the directory that
- * a `cwd` under it is written relative to, as `~/`, and defaults to the user's.
+ * of the store. An observation whose id the store already contains is refused as `exists`, and one whose id is not a
+ * single filename segment as `invalid`. `home` is the directory that a `cwd` under it is written relative to, as `~/`,
+ * and defaults to the user's.
  */
 export async function createObservation(input: {
   root: string;
@@ -53,6 +54,8 @@ export async function createObservation(input: {
   home?: string;
 }): Promise<KbWriteResult<KbObservation>> {
   const { root, observation } = input;
+  const idDefect = describeIdDefect(observation.id);
+  if (idDefect !== undefined) return refuse('invalid', [idDefect]);
   const options = input.home === undefined ? {} : { home: input.home };
   const relativePath = buildEventPath(observation.id);
   const record: KbObservation = { recordType: 'observation', path: relativePath, ...observation };
@@ -76,9 +79,9 @@ export async function createObservation(input: {
 
 /**
  * Changes the named fields of the observation whose id is `id`, in the layout that the store at `root` has, and never
- * renames its file. A change to a provenance field is refused as `invalid`, and an id that the store does not contain
- * as `not-found`; neither writes anything. The memex layout updates the record through memex, which opens the whole
- * store and rewrites only the fields whose values change.
+ * renames its file. A change to a provenance field or an id that is not a single filename segment is refused as
+ * `invalid`, and an id that the store does not contain as `not-found`; neither writes anything. The memex layout
+ * updates the record through memex, which opens the whole store and rewrites only the fields whose values change.
  */
 export async function updateObservation(input: {
   root: string;
@@ -87,6 +90,8 @@ export async function updateObservation(input: {
   home?: string;
 }): Promise<KbWriteResult<KbObservation>> {
   const { root, id, changes } = input;
+  const idDefect = describeIdDefect(id);
+  if (idDefect !== undefined) return refuse('invalid', [idDefect]);
   const options = input.home === undefined ? {} : { home: input.home };
   const protectedKeys = Object.keys(changes.extra ?? {}).filter((key) => PROVENANCE_FIELDS.has(key));
   if (protectedKeys.length > 0) {
@@ -135,6 +140,14 @@ export async function updateObservation(input: {
 }
 
 // region | Helpers
+
+/** Describes why `id` cannot name an observation's file, or returns `undefined` when it is one filename segment. */
+function describeIdDefect(id: string): string | undefined {
+  if (id === '' || id === '.' || id === '..' || /[/\\\0]/.test(id)) {
+    return `id: ${JSON.stringify(id)} is not a single filename segment`;
+  }
+  return undefined;
+}
 
 /** Applies `changes` to `observation`, or refuses a change that would remove a required field. */
 function applyObservationChanges(
