@@ -2,7 +2,7 @@
 
 What each `kb` subcommand does beyond what its `--help` prints. The [README](../README.md) introduces the package.
 
-The package provides a `kb` bin with five subcommands: `check`, `create`, `scaffold`, `set-default`, and `taxonomy`. `kb --version` (or `-V`) prints the package's version, and `kb --help` lists the commands and the global options.
+The package provides a `kb` bin with six subcommands: `check`, `convert`, `create`, `scaffold`, `set-default`, and `taxonomy`. `kb --version` (or `-V`) prints the package's version, and `kb --help` lists the commands and the global options.
 
 ## kb create
 
@@ -107,6 +107,36 @@ Exit codes:
 | `2`  | A usage error, an unresolvable store or `--vs` or `--base` ref, a path that doesn't match any note, or a malformed `config`, `tag-aliases`, `taxonomy`, or `store.yaml` file. |
 
 A finding with `scope: 'vault'` describes the store rather than any one note, so it is reported under every run, including a targeted one, a `--vs` one, and one that didn't match any notes at all.
+
+## kb convert
+
+`kb convert` converts a store from the legacy layout to the [memex layout](records.md), applying the conversion that `convertStore` in [`src/convert/`](../src/convert/) computes. It resolves the store as `kb scaffold` does: `--kb <name>`, or the nearest ancestor `.kb/`. [Converting a store to the memex layout](store-maintenance.md#converting-a-store-to-the-memex-layout) states when to run it.
+
+```bash
+kb convert --dry-run --all   # report what converting every registered store would do
+kb convert --kb notes        # convert the store registered as notes
+```
+
+The command converts the store in two commits in the store's repository, limited to the store's directory. The first renames every moved file with `git mv` and changes nothing else, so `git log --follow` follows each file across it. The second rewrites the moved records, writes `store.yaml` and the memex layout's canonical files, and removes `.kb/schema.yaml`. Both commits skip the repository's git hooks: The store's pre-commit hook runs Prettier, and in the first commit the legacy `.prettierrc.yaml`, which exempts only `content/sources/**`, would let it reformat the source records under `records/sources/`, whose documents must match their digests. The command also removes each folder that the moves empty, which git does not track; a folder that still contains an ignored file stays, and `kb check` then reports it.
+
+The store's `id` is the name of the `kb.yaml` registry entry whose path is the store, and its `title` is that entry's `description`. The command refuses, without writing anything, a store that:
+
+- already has `store.yaml`
+- is not in a git working tree, or has uncommitted or untracked files
+- has no registry entry, or an entry without a `description` or marked `readonly`
+- contains anything that the conversion refuses, such as a record that does not parse or a link to another store
+
+`--dry-run` (`-n`) reports the conversion and every refusal and writes nothing. `--all`, which requires `--dry-run`, reports every store in the registry, and names each one whose path is not a directory on this machine as absent; a conversion itself runs on one clone at a time. The text report gives each store's counts of moves, writes, and deletions; `--verbose` (`-v`) lists each one. `--json` prints `{ "stores": [...] }`: each entry has the store's `name`, `path`, `status` (`planned`, `converted`, `refused`, or `absent`), and `refusals` (`{ path, reason }`, with `.` for the store as a whole); a `planned` or `converted` entry adds `conversion`, with its `moves`, the paths that it `writes`, and its `deletions`; and a `converted` entry adds the `commits`, `move` and `rewrite`.
+
+A conversion that stops after the first commit leaves that commit in place and names it on stderr. Discarding the store's uncommitted changes and running `git reset --keep HEAD~1` returns the store to its state before the conversion.
+
+Exit codes:
+
+| Code | Meaning                                                                           |
+| ---- | --------------------------------------------------------------------------------- |
+| `0`  | The store converted, or the dry run found no refusal. An absent store is not one. |
+| `1`  | A store was refused, or the conversion stopped partway.                           |
+| `2`  | A usage error, an unresolvable store, or a `kb.yaml` that does not load.          |
 
 ## kb taxonomy
 

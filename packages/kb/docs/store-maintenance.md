@@ -1,6 +1,6 @@
 # Maintaining a store
 
-How a store is formatted, which checks its hooks and CI run, and how its repository setup is checked. The [README](../README.md) introduces the package.
+How a store is formatted, which checks its hooks and CI run, how it converts to the memex layout, and how its repository setup is checked. The [README](../README.md) introduces the package.
 
 ## Formatting a knowledge base
 
@@ -86,6 +86,18 @@ To move a store onto the shared definitions:
 1. Move any hook of the store's own into `lefthook-local.yml`, and any CI job into a workflow file of its own: `kb scaffold --force` replaces `lefthook.yml` and `code-quality.yaml` outright.
 2. Run `kb scaffold --force` in the store, and commit the result.
 3. Run `lefthook install` in each clone of the store. lefthook must be installed on the machine. A later `kb scaffold` in a clone that has the hooks installed refreshes them itself.
+
+## Converting a store to the memex layout
+
+Each store converts once, on one clone, with [`kb convert`](cli.md#kb-convert). A second conversion would mint a second set of record ids, so the order matters:
+
+1. Upgrade `kb` on every machine that writes to the store, so that every writer writes the layout that its store has.
+2. Merge every machine's pending records into the store's default branch.
+3. Run `kb convert --dry-run --all` on one machine, and resolve each refusal that it reports.
+4. In one up-to-date clone of the store, run `kb convert`, run `kb check`, and push the two commits.
+5. Pull the commits in every other clone before writing to the store again.
+
+A link into the converted store from a store still in the legacy layout reports `wikilinks.store-unavailable`, a warning, because a link by title cannot resolve to a memex record; see [Linking into another store](store-config.md#linking-into-another-store).
 
 ## Checking a store's repository setup
 
