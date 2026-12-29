@@ -62,4 +62,4 @@ The package exposes fifteen subpath entries plus a root barrel:
 - [Records](docs/records.md): The two store layouts, the record readers and writers, source records, and note parsing.
 - [Checking a store](docs/checking.md): What `check` and `kb check` report, the vault-integrity primitives, and the error model.
 - [The `kb` command](docs/cli.md): What each subcommand does beyond its `--help`.
-- [Maintaining a store](docs/store-maintenance.md): Formatting a store, the shared hooks and CI, and the readyup kit that checks a store's setup.
+- [Maintaining a store](docs/store-maintenance.md): Formatting a store, the shared hooks and CI, converting a store to the memex layout, and the readyup kit that checks a store's setup.

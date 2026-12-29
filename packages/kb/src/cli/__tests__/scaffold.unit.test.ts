@@ -154,6 +154,17 @@ describe('kb scaffold', () => {
     expect(await readFile(join(store, README_FILE), 'utf8')).toContain('Notes for a test store.');
   });
 
+  it("writes a memex store's scope from store.yaml into the README", async () => {
+    const store = await makeMemexStore({
+      'store.yaml': 'spec-version: 1\nscope: Notes from store.yaml.\n',
+      '.kb/config.yaml': '',
+    });
+
+    await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store, git: makeFakeGit() });
+
+    expect(await readFile(join(store, README_FILE), 'utf8')).toContain('Notes from store.yaml.');
+  });
+
   it('writes nothing on a second run', async () => {
     const store = await makeStore({});
 

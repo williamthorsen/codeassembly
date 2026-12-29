@@ -4,8 +4,9 @@ import { describeError } from '@williamthorsen/toolbelt.errors';
 
 import { isAtLeastAsShareable, type StoreVisibility } from '../config/config-schema.ts';
 import { loadKbConfig } from '../config/load-config.ts';
+import { readStoreSettings } from '../config/read-store-settings.ts';
 import type { KbGit } from '../git/git.ts';
-import { resolveKbDir } from '../layout/index.ts';
+import { detectStoreLayout, resolveKbDir } from '../layout/index.ts';
 import type { KbRegistry } from '../types.ts';
 import { buildVaultIndex } from '../vault-integrity/build-vault-index.ts';
 import type { ForeignStore } from '../vault-integrity/check-vault-integrity.ts';
@@ -30,11 +31,13 @@ export function collectStorePrefixes(notes: readonly { body: string }[]): Set<st
 
 /**
  * Resolves each store name that a run's links qualify against the merged registry, reading only note paths and each
- * store's own `.kb/config.yaml`: A foreign store is enumerated under its own `targets`/`exclude` and its own
- * repository's ignore rules, as it would be under its own check run, and the function doesn't open any foreign note.
+ * store's own `.kb/config.yaml`, or `store.yaml` in the memex layout: A foreign store is enumerated under its own
+ * `targets`/`exclude` and its own repository's ignore rules, as it would be under its own check run, and the function
+ * doesn't open any foreign note.
  *
  * A store that cannot be read (absent from this machine, or with a config file that will not load) resolves
- * `unavailable` rather than throwing, so that one unrelated store cannot fail the run.
+ * `unavailable` rather than throwing, so that one unrelated store cannot fail the run. So does a permitted store in
+ * the memex layout, whose visibility comes from its `store.yaml`: A link by title cannot resolve to a memex record.
  */
 export async function resolveForeignStores(input: {
   git: KbGit;
@@ -50,6 +53,23 @@ export async function resolveForeignStores(input: {
 }
 
 // region | Helpers
+
+/** Applies the disclosure check to a memex-layout store and reports a permitted one as unavailable. */
+async function resolveMemexStore(storePath: string, sourceVisibility: StoreVisibility): Promise<ForeignStore> {
+  let visibility: StoreVisibility;
+  try {
+    ({ visibility } = await readStoreSettings(storePath));
+  } catch (error) {
+    return { status: 'unavailable', reason: describeError(error) };
+  }
+  if (!isAtLeastAsShareable({ source: sourceVisibility, target: visibility })) {
+    return { status: 'disallowed', visibility };
+  }
+  return {
+    status: 'unavailable',
+    reason: `${storePath} is in the memex layout, which a link by title cannot resolve into`,
+  };
+}
 
 /** Resolves one store name, reporting why it didn't yield an index rather than throwing. */
 async function resolveOne(
@@ -67,6 +87,8 @@ async function resolveOne(
   } catch (error) {
     return { status: 'unavailable', reason: `${entry.path} could not be read: ${describeError(error)}` };
   }
+
+  if ((await detectStoreLayout(entry.path)) === 'memex') return resolveMemexStore(entry.path, sourceVisibility);
 
   let config;
   try {

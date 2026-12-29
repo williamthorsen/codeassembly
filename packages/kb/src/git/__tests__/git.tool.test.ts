@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { realpath, writeFile } from 'node:fs/promises';
+import { realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { commitAll, initGitRepo, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { makeTree } from '../../test-utils/make-tree.ts';
-import { realGit } from '../git.ts';
+import { realGit, realGitWriter } from '../git.ts';
 
 const COMBINING_ACUTE_ACCENT = '\u{301}';
 
@@ -189,6 +189,85 @@ describe('realGit', () => {
       const root = await makeTempDir('kb-no-repo-');
 
       expect(realGit.listScope({ root })).toBeUndefined();
+    });
+  });
+});
+
+describe('realGitWriter', () => {
+  describe('listUncommittedPaths', () => {
+    it('lists changed, staged, and untracked paths under cwd alone, relative to the repository root', async () => {
+      const repo = await makeTree({ 'store/Kept.md': 'x\n', 'store/Changed.md': 'x\n', 'Outside.md': 'x\n' });
+      initGitRepo(repo);
+      commitAll(repo, 'base');
+      await writeFile(join(repo, 'store', 'Changed.md'), 'y\n', 'utf8');
+      await writeFile(join(repo, 'store', 'New.md'), 'x\n', 'utf8');
+      await writeFile(join(repo, 'Outside.md'), 'y\n', 'utf8');
+      runGitInFixture(repo, 'mv', 'store/Kept.md', 'store/Moved.md');
+
+      const answer = realGitWriter.listUncommittedPaths({ cwd: join(repo, 'store') });
+
+      assert.ok(answer.ok);
+      expect(answer.value.toSorted()).toEqual(['store/Changed.md', 'store/Moved.md', 'store/New.md']);
+    });
+
+    it('lists nothing for a clean tree, and leaves out an ignored file', async () => {
+      const root = await makeTree({ 'Keep.md': 'x\n', '.gitignore': '.DS_Store\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await writeFile(join(root, '.DS_Store'), 'x', 'utf8');
+
+      expect(realGitWriter.listUncommittedPaths({ cwd: root })).toStrictEqual({ ok: true, value: [] });
+    });
+  });
+
+  describe('movePath and commitDirectory', () => {
+    it('commits a rename into a new folder under cwd, leaving a change staged outside it uncommitted', async () => {
+      const repo = await makeTree({ 'store/content/Note.md': 'x\n', 'Outside.md': 'x\n' });
+      initGitRepo(repo);
+      commitAll(repo, 'base');
+      await writeFile(join(repo, 'Outside.md'), 'y\n', 'utf8');
+      runGitInFixture(repo, 'add', 'Outside.md');
+      const store = join(repo, 'store');
+
+      expect(realGitWriter.movePath({ cwd: store, from: 'content/Note.md', to: 'records/deep/Note.md' }).ok).toBe(true);
+      const commit = realGitWriter.commitDirectory({ cwd: store, message: 'move' });
+
+      assert.ok(commit.ok);
+      expect(commit.value).toBe(runGitInFixture(repo, 'rev-parse', 'HEAD').trim());
+      expect(runGitInFixture(repo, 'show', '--name-status', '--format=', 'HEAD').trim()).toMatch(
+        /^R\d+\tstore\/content\/Note\.md\tstore\/records\/deep\/Note\.md$/,
+      );
+      expect(runGitInFixture(repo, 'diff', '--cached', '--name-only').trim()).toBe('Outside.md');
+    });
+
+    it('fails with git message when a move names an untracked file', async () => {
+      const root = await makeTree({ 'Keep.md': 'x\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await writeFile(join(root, 'Loose.md'), 'x\n', 'utf8');
+
+      const answer = realGitWriter.movePath({ cwd: root, from: 'Loose.md', to: 'records/Loose.md' });
+
+      assert.ok(!answer.ok);
+      expect(answer.message).toContain('Loose.md');
+    });
+  });
+
+  describe('stageDirectory', () => {
+    it('stages additions, changes, and deletions under cwd', async () => {
+      const root = await makeTree({ 'Gone.md': 'x\n', 'Changed.md': 'z\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await rm(join(root, 'Gone.md'));
+      await writeFile(join(root, 'Changed.md'), 'y\n', 'utf8');
+      await writeFile(join(root, 'Added.md'), 'a different note\n', 'utf8');
+
+      expect(realGitWriter.stageDirectory({ cwd: root }).ok).toBe(true);
+      expect(runGitInFixture(root, 'diff', '--cached', '--name-status').trim().split('\n').toSorted()).toEqual([
+        'A\tAdded.md',
+        'D\tGone.md',
+        'M\tChanged.md',
+      ]);
     });
   });
 });
