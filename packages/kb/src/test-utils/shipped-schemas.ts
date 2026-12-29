@@ -3,7 +3,9 @@ import { join } from 'node:path';
 
 import { findPackageRoot } from '@williamthorsen/toolbelt.packaging';
 
-/** Reads the package's shipped schemas, keyed by the store-relative path `schemas/<file>` that a store copies them to. */
+/**
+ * Reads the package's shipped schemas, keyed by the store-relative path `schemas/<file>` that a store copies them to.
+ */
 export async function readShippedSchemaFiles(): Promise<Record<string, string>> {
   const directory = join(findPackageRoot(import.meta.url), 'schemas', 'v1');
   const names = (await readdir(directory)).filter((name) => name.endsWith('.schema.json'));
