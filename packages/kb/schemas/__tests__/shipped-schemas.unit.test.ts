@@ -108,7 +108,7 @@ function renderManifest(): string {
     scope: 'Records that the schema tests validate.',
     visibility: 'private',
     'record-types': {
-      observation: { schema: 'schemas/observation.schema.json', directory: 'observations', slug: false },
+      observation: { schema: 'schemas/observation.schema.json', directory: 'observations', 'has-slug': false },
       assertion: { schema: 'schemas/assertion.overlay.schema.json', directory: 'assertions' },
       document: { kinds: { source: { schema: 'schemas/source.overlay.schema.json', directory: 'sources' } } },
     },

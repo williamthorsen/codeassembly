@@ -7,7 +7,7 @@ record-types:
   observation:
     schema: schemas/observation.schema.json
     directory: observations
-    slug: false
+    has-slug: false
   assertion:
     schema: schemas/assertion.overlay.schema.json
     directory: assertions

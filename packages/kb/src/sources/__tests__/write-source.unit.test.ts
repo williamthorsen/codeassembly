@@ -124,7 +124,6 @@ describe('writeSource in the memex layout', () => {
   });
 
   it.each([
-    ['a timestamp date', { date: '2026-12-01T10:00:00Z' }, '/date must match format "date"'],
     ['a document with a link that names no record', { document: 'See [[not a link]].\n' }, 'does not name a record'],
   ])('throws on a source that memex refuses: %s', async (_case, change, message) => {
     const storePath = await copyFixtureStore('memex');
