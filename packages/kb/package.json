@@ -66,6 +66,7 @@
       "types": "./dist/esm/scaffold/index.d.ts",
       "import": "./dist/esm/scaffold/index.js"
     },
+    "./schemas/*": "./schemas/*",
     "./sources": {
       "types": "./dist/esm/sources/index.d.ts",
       "import": "./dist/esm/sources/index.js"
@@ -93,7 +94,8 @@
     "bin",
     "dist",
     "CHANGELOG.md",
-    ".meta/changelog.json"
+    ".meta/changelog.json",
+    "schemas/v1"
   ],
   "scripts": {
     "build:post": "rdy compile",

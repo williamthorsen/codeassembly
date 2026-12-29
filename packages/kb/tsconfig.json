@@ -4,6 +4,7 @@
   // prettier-ignore
   "include": [
     ".readyup/**/*.ts",
+    "schemas/",
     "scripts/",
     "src/",
     "*.ts",

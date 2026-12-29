@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/williamthorsen/codeassembly/main/packages/kb/schemas/v1/assertion.overlay.schema.json",
+  "title": "Knowledge-base assertion",
+  "description": "The fields that kb adds to an assertion.",
+  "type": "object",
+  "required": ["tags", "updated-at"],
+  "properties": {
+    "updated-at": {
+      "title": "Updated at",
+      "description": "When the assertion's content last changed, as kb's tooling maintains it: a UTC timestamp, or a calendar date.",
+      "$ref": "https://raw.githubusercontent.com/williamthorsen/workshop/main/packages/memex/schemas/v1/common.schema.json#/$defs/timestamp"
+    },
+    "diataxis": {
+      "title": "Diátaxis",
+      "description": "The documentation mode of the assertion.",
+      "type": "string",
+      "minLength": 1
+    },
+    "addressed-by": {
+      "title": "Addressed by",
+      "description": "What was done about the problem that the assertion states: a record reference, a commit, a pull request or issue, or a URL.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "x-memex-order": ["updated-at", "diataxis", "addressed-by"]
+}
