@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { openKbStore } from '../open-kb-store.ts';
-import { copyFixtureStore } from '../test-utils/copy-fixture-store.ts';
 import {
   createObservation,
   type NewObservation,

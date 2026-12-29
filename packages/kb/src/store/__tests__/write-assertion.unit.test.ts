@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import type { KbStoredAssertion } from '../domain.ts';
 import { openKbStore } from '../open-kb-store.ts';
-import { copyFixtureStore } from '../test-utils/copy-fixture-store.ts';
 import { createAssertion, type NewAssertion, supersedeAssertion, updateAssertion } from '../write-assertion.ts';
 
 const LAYOUTS = ['legacy', 'memex'] as const;

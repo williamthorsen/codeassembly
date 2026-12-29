@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderAssertion } from '../../records/assertion.ts';
 import { renderEvent } from '../../records/event.ts';
 import { renderSource } from '../../records/source.ts';
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
 import {
   buildLegacyAssertion,
   buildLegacyEvent,
@@ -11,7 +12,6 @@ import {
   mapLegacyEvent,
   mapLegacySource,
 } from '../map-legacy.ts';
-import { openFixtureStore } from '../test-utils/open-fixture-store.ts';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 

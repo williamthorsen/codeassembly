@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { makeStore } from '../../test-utils/make-store.ts';
 import { createMemoryFileSource } from '../../test-utils/memory-file-source.ts';
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
 import { readDirectoryFiles } from '../../test-utils/read-directory-files.ts';
 import { type KbStoreReader, openKbStore } from '../open-kb-store.ts';
-import { openFixtureStore } from '../test-utils/open-fixture-store.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures');
 const OBSERVATION_ID = '01M8RGR080DGXHVM439037BC3H';

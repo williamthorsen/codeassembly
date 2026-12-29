@@ -1,6 +1,7 @@
 import type { MemexRecord } from '@williamthorsen/memex';
 import { describe, expect, it } from 'vitest';
 
+import { openFixtureStore } from '../../test-utils/open-fixture-store.ts';
 import {
   buildMemexAssertion,
   buildMemexObservation,
@@ -9,7 +10,6 @@ import {
   mapMemexObservation,
   mapMemexSource,
 } from '../map-memex.ts';
-import { openFixtureStore } from '../test-utils/open-fixture-store.ts';
 
 const DIGEST = `sha256:${'a'.repeat(64)}`;
 

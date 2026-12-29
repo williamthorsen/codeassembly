@@ -3,10 +3,11 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { deriveSourceBasename, isKbLayoutError, SOURCES_DIR } from '../../layout/index.ts';
+import { deriveSourceBasename, SOURCES_DIR } from '../../layout/index.ts';
 import { readNoteContent } from '../../note-io/read-note.ts';
 import { computeSourceDigest, parseSource } from '../../records/source.ts';
-import { makeMemexStore } from '../../test-utils/make-store.ts';
+import { openKbStore } from '../../store/open-kb-store.ts';
+import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { type SourceInput, writeSource } from '../write-source.ts';
 
@@ -20,12 +21,6 @@ const source: SourceInput = {
 };
 
 describe(writeSource, () => {
-  it('refuses a store in the memex layout', async () => {
-    const storePath = await makeMemexStore();
-
-    await expect(writeSource({ storePath, source })).rejects.toSatisfy(isKbLayoutError);
-  });
-
   it('writes a record whose document reads back byte for byte under its derived path', async () => {
     const storePath = await makeTempDir('kb-write-source-');
     const result = await writeSource({ storePath, source });
@@ -79,5 +74,62 @@ describe(writeSource, () => {
     await expect(writeSource({ storePath, source: { ...source, date: '1 Dec 2026' } })).rejects.toThrow(
       /invalid source record.*date/,
     );
+  });
+});
+
+describe('writeSource in the memex layout', () => {
+  const memexSource: SourceInput = { ...source, date: '2026-12-01', document: '\nDear all,\r\n\r\nThe terms.\r\n' };
+
+  it('writes a record that the store reader reads back with the same document and provenance', async () => {
+    const storePath = await copyFixtureStore('memex');
+    const input: SourceInput = { ...memexSource, externalId: 'email:<new@mail.example.com>', extra: { thread: 't-1' } };
+
+    const result = await writeSource({ storePath, source: input });
+
+    expect(result.status).toBe('written');
+    expect(result.relativePath).toMatch(/^records\/sources\/terms--[0-9A-HJKMNP-TV-Z]{26}\.md$/);
+    expect(result.link).toBe(`[[${result.relativePath.slice('records/sources/'.length, -'.md'.length)}]]`);
+    expect(await (await openKbStore({ root: storePath })).findSource(input.externalId)).toMatchObject({
+      path: result.relativePath,
+      externalId: input.externalId,
+      title: 'Terms',
+      digest: computeSourceDigest(input.document),
+      extra: { thread: 't-1' },
+      document: input.document,
+    });
+  });
+
+  it('reports a document that the store already contains as exists and writes nothing', async () => {
+    const storePath = await copyFixtureStore('memex');
+    const before = await readdir(join(storePath, 'records/sources'));
+
+    const result = await writeSource({ storePath, source });
+
+    expect(result).toMatchObject({
+      status: 'exists',
+      relativePath: `records/sources/${before.find((n) => n.endsWith('.md'))}`,
+    });
+    expect(await readdir(join(storePath, 'records/sources'))).toStrictEqual(before);
+  });
+
+  it('takes the external identifier as the title of a source without one', async () => {
+    const storePath = await copyFixtureStore('memex');
+    const { title: _title, ...untitled } = { ...memexSource, externalId: 'email:<untitled@mail.example.com>' };
+
+    const result = await writeSource({ storePath, source: untitled });
+
+    const read = await (await openKbStore({ root: storePath })).findSource(untitled.externalId);
+    expect(read?.path).toBe(result.relativePath);
+    expect(read?.title).toBe(untitled.externalId);
+  });
+
+  it.each([
+    ['a timestamp date', { date: '2026-12-01T10:00:00Z' }, '/date must match format "date"'],
+    ['a document with a link that names no record', { document: 'See [[not a link]].\n' }, 'does not name a record'],
+  ])('throws on a source that memex refuses: %s', async (_case, change, message) => {
+    const storePath = await copyFixtureStore('memex');
+    const refused = { ...memexSource, externalId: 'email:<refused@mail.example.com>', ...change };
+
+    await expect(writeSource({ storePath, source: refused })).rejects.toThrow(message);
   });
 });
