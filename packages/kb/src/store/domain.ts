@@ -10,7 +10,7 @@ export interface KbObservation {
   path: string;
   createdAt: string;
   title: string;
-  /** Harness-dependent provenance: absent when the harness that captured the observation does not expose a session id. */
+  /** Absent when the harness that captured the observation does not expose a session id. */
   session?: string;
   cwd: string;
   tags: string[];

@@ -132,7 +132,7 @@ async function openFixtures(): Promise<[KbStoreReader, KbStoreReader]> {
   return [await openFixture('legacy'), await openFixture('memex')];
 }
 
-/** Returns the fields of `record` that the layouts share: all but its path, its references, and an id that only memex assigns. */
+/** Returns the fields of `record` that the layouts share: all but its path, references, and a memex-only id. */
 function withoutLayoutFields(record: { recordType: string }): Record<string, unknown> {
   const keepsId = record.recordType === 'observation';
   return Object.fromEntries(

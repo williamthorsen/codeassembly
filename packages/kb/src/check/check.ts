@@ -47,8 +47,8 @@ export interface CheckResult {
  * without re-loading `.kb/config.yaml`.
  *
  * A structural defect in any loaded file throws a `KbLoaderError` (the loaders' own contract), and a store in the memex
- * layout, which the check does not support yet, throws a `KbLayoutError`; the caller decides how to report either. Any other error from enumeration or the checks propagates unchanged; it is never relabeled as a
- * config defect.
+ * layout, which the check does not support yet, throws a `KbLayoutError`; the caller decides how to report either.
+ * Any other error from enumeration or the checks propagates unchanged; it is never relabeled as a config defect.
  *
  * `git` performs the repository queries for this store and every qualified store, and defaults to running git.
  */
