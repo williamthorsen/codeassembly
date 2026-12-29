@@ -45,12 +45,27 @@
           "path": "../src/config/default-config.ts"
         },
         {
-          "hash": "b9a5597a",
+          "hash": "30105c62",
+          "kind": "module",
+          "path": "../src/filesystem/exists.ts"
+        },
+        {
+          "hash": "90a7b31b",
+          "kind": "module",
+          "path": "../src/layout/detect-store-layout.ts"
+        },
+        {
+          "hash": "7be585d5",
           "kind": "module",
           "path": "../src/layout/index.ts"
         },
         {
-          "hash": "051d8984",
+          "hash": "c6fee72d",
+          "kind": "module",
+          "path": "../src/layout/kb-layout-error.ts"
+        },
+        {
+          "hash": "c0a94691",
           "kind": "module",
           "path": "../src/layout/store-layout.ts"
         },
@@ -63,6 +78,11 @@
           "hash": "acc7fc6a",
           "kind": "module",
           "path": "../src/scaffold/render-seeds.ts"
+        },
+        {
+          "hash": "2ca5e36b",
+          "kind": "module",
+          "path": "../src/type-guards.ts"
         }
       ],
       "name": "default",

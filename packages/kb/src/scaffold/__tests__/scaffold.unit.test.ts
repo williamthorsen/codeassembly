@@ -13,6 +13,7 @@ import {
   EDITORCONFIG_FILE,
   EVENTS_DIR,
   GITIGNORE_FILE,
+  isKbLayoutError,
   LEFTHOOK_FILE,
   PREFERENCES_FILE,
   PRETTIER_CONFIG_FILE,
@@ -21,6 +22,7 @@ import {
   SOURCES_DIR,
   SOURCES_GITATTRIBUTES_FILE,
 } from '../../layout/index.ts';
+import { makeMemexStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { CANONICAL_FILES } from '../canonical-set.ts';
 import { renderConfigSeed } from '../render-seeds.ts';
@@ -29,6 +31,12 @@ import { scaffold } from '../scaffold.ts';
 const STORE_NAME = 'notes';
 
 describe(scaffold, () => {
+  it('refuses a store in the memex layout', async () => {
+    const storePath = await makeMemexStore();
+
+    await expect(scaffold({ storePath, name: STORE_NAME })).rejects.toSatisfy(isKbLayoutError);
+  });
+
   it('writes every canonical path into an empty directory', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
 

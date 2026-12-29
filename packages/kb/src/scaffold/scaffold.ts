@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
+import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
 import { CANONICAL_DIRECTORIES, CANONICAL_FILES } from './canonical-set.ts';
 
 /**
@@ -28,8 +29,8 @@ export interface ScaffoldEntry {
  * `name` is the store's name, which the `.agents/preferences.yaml` seed declares as the project slug. A `declaration`
  * is written into a `.kb/config.yaml` that this call creates, and its `scope` into a `README.md` that it creates.
  *
- * The function asserts nothing about the store: A caller that requires one to exist, or requires one not to, checks
- * that itself.
+ * The function asserts nothing about the store's existence: A caller that requires one to exist, or requires one not
+ * to, checks that itself. It throws a `KbLayoutError` on a store in the memex layout, whose canonical set differs.
  */
 export async function scaffold(input: {
   storePath: string;
@@ -38,6 +39,7 @@ export async function scaffold(input: {
   declaration?: KbDeclaredKeys;
 }): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
+  await requireLegacyLayout(storePath, 'scaffold');
   const seedInput = { name: input.name, declaration: input.declaration ?? {} };
   const entries: ScaffoldEntry[] = [];
   // A canonical file may live in a canonical directory, so writing it creates the directory; existence is read first,

@@ -4,6 +4,7 @@ import { enumerateNotes } from '../../check/enumerate.ts';
 import { isKbLoaderError } from '../../config/kb-loader-error.ts';
 import { loadKbConfig } from '../../config/load-config.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
+import { detectStoreLayout } from '../../layout/detect-store-layout.ts';
 import { resolveKbDir, TAXONOMY_FILE } from '../../layout/index.ts';
 import { deriveDomains } from '../../taxonomy/domain-paths.ts';
 import { loadTaxonomy } from '../../taxonomy/load-taxonomy.ts';
@@ -41,8 +42,9 @@ Exit codes:
  *
  * The command derives the domains from the same enumeration that `kb check` reads, so a later `kb check` does not
  * report any taxonomy drift for a store that this command back-filled. A store that the registry marks `readonly` is
- * refused. The loaders throw a `KbLoaderError` for a malformed `.kb/config.yaml` or `.kb/taxonomy.yaml`, and the
- * command maps that error to exit 2; any other error propagates to the caller as a real crash.
+ * refused, and so is a store in the memex layout. The loaders throw a `KbLoaderError` for a malformed `.kb/config.yaml`
+ * or `.kb/taxonomy.yaml`, and the command maps that error to exit 2; any other error propagates to the caller as a real
+ * crash.
  */
 export async function runTaxonomy(input: {
   argv: readonly string[];
@@ -75,6 +77,10 @@ export async function runTaxonomy(input: {
   if (resolved.readonly) {
     const name = resolved.store.name ?? resolved.store.path;
     const message = `knowledge base "${name}" is marked readonly in kb.yaml; taxonomy init is refused`;
+    return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${message}\n` };
+  }
+  if ((await detectStoreLayout(resolved.store.path)) === 'memex') {
+    const message = `${resolved.store.path} is in the memex layout, which taxonomy init does not support yet`;
     return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${message}\n` };
   }
   const kbRoot: KbRoot = { path: resolved.store.path, kbDir: resolveKbDir(resolved.store.path) };

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { check } from '../../check/check.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
 import { run } from '../run.ts';
@@ -20,6 +20,15 @@ const POPULATED = {
 };
 
 describe('kb taxonomy init', () => {
+  it('exits 2 and names the layout for a store in the memex layout', async () => {
+    const store = await makeMemexStore();
+
+    const result = await run({ argv: ['taxonomy', 'init'], cwd: store });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toMatch(/^kb taxonomy: .* memex layout/);
+  });
+
   it('declares every folder containing notes and each of its ancestors', async () => {
     const store = await makeStore(POPULATED);
 

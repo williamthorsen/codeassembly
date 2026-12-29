@@ -6,6 +6,7 @@ import { type Document, isMap, isPair, isScalar, type Pair, parseDocument } from
 
 import { KbLoaderError } from '../config/kb-loader-error.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
+import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
 import { TAXONOMY_FILE } from '../layout/index.ts';
 import { isEnoent, isRecord } from '../type-guards.ts';
 import type { KbRoot } from '../types.ts';
@@ -37,12 +38,14 @@ export interface TaxonomyDeclaration {
  *
  * Throws a {@link KbLoaderError} on a malformed key, or on an existing file that cannot be safely appended to: one
  * that fails to parse, one whose top level is not a mapping, and one whose `domains` or `provisional` block contains
- * something other than a mapping. Other I/O errors propagate.
+ * something other than a mapping. Throws a `KbLayoutError` on a store in the memex layout, which this writer does not
+ * support. Other I/O errors propagate.
  */
 export async function writeTaxonomy(input: {
   kbRoot: KbRoot;
   declarations: readonly TaxonomyDeclaration[];
 }): Promise<{ added: string[] }> {
+  await requireLegacyLayout(input.kbRoot.path, 'writeTaxonomy');
   const path = join(input.kbRoot.path, TAXONOMY_FILE);
 
   // Validate every key before opening the file, so that a bad batch is rejected before any of it is written.

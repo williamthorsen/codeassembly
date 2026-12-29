@@ -1,6 +1,8 @@
 // The single owner of the store's on-disk layout. Every site that creates, resolves, or inspects a path inside a store
 // derives it from here, so the layout has one definition rather than a convention re-declared at each call site.
 
+export { detectStoreLayout, requireLegacyLayout, type StoreLayout } from './detect-store-layout.ts';
+export { isKbLayoutError, KbLayoutError } from './kb-layout-error.ts';
 export {
   ALIASES_FILE,
   ASSERTIONS_DIR,
@@ -27,5 +29,6 @@ export {
   resolveSourcesDir,
   SOURCES_DIR,
   SOURCES_GITATTRIBUTES_FILE,
+  STORE_MANIFEST_FILE,
   TAXONOMY_FILE,
 } from './store-layout.ts';

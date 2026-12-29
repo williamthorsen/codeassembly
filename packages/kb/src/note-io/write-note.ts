@@ -1,4 +1,8 @@
+import { dirname } from 'node:path';
+
+import { findKbRoot } from '../discovery/find-kb-root.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
+import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
 import { renderFrontmatterFields } from './yaml-fields.ts';
 
 const FENCE = '---';
@@ -16,7 +20,14 @@ export function renderNote(fields: Record<string, unknown>, body: string): strin
   return normalizedBody === '' ? head : `${head}\n${normalizedBody}`;
 }
 
-/** Atomically writes a note to `path`. See {@link writeAtomic} for the guarantee and its failure behavior. */
+/**
+ * Atomically writes a note to `path`. See {@link writeAtomic} for the guarantee and its failure behavior. Throws a
+ * `KbLayoutError` when `path` is inside a store in the memex layout, which this writer does not support.
+ */
 export async function writeNote(path: string, fields: Record<string, unknown>, body: string): Promise<void> {
+  const root = await findKbRoot({ startDir: dirname(path) });
+  if (root !== null) {
+    await requireLegacyLayout(root.path, 'writeNote');
+  }
   await writeAtomic(path, renderNote(fields, body));
 }

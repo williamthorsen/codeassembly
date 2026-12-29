@@ -64,6 +64,12 @@ export const SOURCES_DIR = `${CONTENT_DIR}/sources`;
  */
 export const SOURCES_GITATTRIBUTES_FILE = `${SOURCES_DIR}/.gitattributes`;
 
+/**
+ * The memex manifest. A store root that contains it is in the memex layout; `.kb/` still marks the root and keeps
+ * `kb`'s own configuration, because the manifest rejects keys that the memex format does not define.
+ */
+export const STORE_MANIFEST_FILE = 'store.yaml';
+
 /** The declared assertion taxonomy. */
 export const TAXONOMY_FILE = `${KB_DIR}/taxonomy.yaml`;
 
