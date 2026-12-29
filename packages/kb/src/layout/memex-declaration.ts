@@ -29,6 +29,20 @@ export const KB_MEMEX_RECORD_TYPES: Readonly<Record<string, RecordTypeSettings>>
  */
 export const KB_MEMEX_SIDECARS: readonly string[] = [`${MEMEX_SOURCES_FOLDER}/.gitattributes`];
 
+/**
+ * The fields of an observation, under their memex names, that record where and when it was captured. `kb`'s writers
+ * refuse a change to them, and `kb check` reports one made since a base commit.
+ */
+export const KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS = [
+  'id',
+  'record-type',
+  'created-at',
+  'session',
+  'cwd',
+  'repo',
+  'harness',
+] as const;
+
 /** An entry of `kb`'s declaration that a manifest lacks or declares differently. */
 export interface DeclarationDefect {
   /** The entry, as a path into `store.yaml`, such as `record-types.document.kinds.source`. */

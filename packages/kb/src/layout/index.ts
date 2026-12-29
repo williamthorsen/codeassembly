@@ -6,6 +6,7 @@ export { isKbLayoutError, KbLayoutError } from './kb-layout-error.ts';
 export {
   type DeclarationDefect,
   findDeclarationDefects,
+  KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS,
   KB_MEMEX_RECORD_TYPES,
   KB_MEMEX_SIDECARS,
 } from './memex-declaration.ts';

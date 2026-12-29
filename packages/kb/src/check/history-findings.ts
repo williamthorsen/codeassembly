@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { MemexRecord, StoreSet } from '@williamthorsen/memex';
 
+import { KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS } from '../layout/index.ts';
 import type { Finding } from '../types.ts';
 import { isSourceRecord } from './memex-store-checks.ts';
 
@@ -30,12 +31,6 @@ export function findHistoryFindings(input: { root: string; current: StoreSet; ba
 
 // region | Helpers
 
-/**
- * The fields that record where and when an observation was captured. They match the memex names in the writers' own
- * protected set in `src/store/write-observation.ts`.
- */
-const PROVENANCE_FIELDS = ['id', 'record-type', 'created-at', 'session', 'cwd', 'repo', 'harness'] as const;
-
 /** Builds an error-severity finding on a record. */
 function buildFinding(root: string, record: MemexRecord, rule: string, message: string): Finding {
   return { path: join(root, record.path), scope: 'note', rule, severity: 'error', message };
@@ -43,7 +38,7 @@ function buildFinding(root: string, record: MemexRecord, rule: string, message: 
 
 /** Reports an observation whose provenance fields differ from the base, naming them in the list's order. */
 function provenanceFindings(root: string, baseRecord: MemexRecord, record: MemexRecord): Finding[] {
-  const changed = PROVENANCE_FIELDS.filter(
+  const changed = KB_MEMEX_OBSERVATION_PROVENANCE_FIELDS.filter(
     (field) => !isDeepStrictEqual(baseRecord.fields[field], record.fields[field]),
   );
   if (changed.length === 0) return [];
