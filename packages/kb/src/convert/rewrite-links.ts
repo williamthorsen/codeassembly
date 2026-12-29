@@ -13,6 +13,8 @@ export interface LinkContext {
   /** The Markdown files under `content/`, by basename, as `kb check` resolves a wikilink. */
   index: VaultIndex;
   assignment: PathAssignment;
+  /** The text of each record's headings, by the anchor that a Markdown renderer gives it, by legacy record path. */
+  headings: ReadonlyMap<string, ReadonlyMap<string, string>>;
 }
 
 /** Builds the context against which the links of a store's bodies resolve. */
@@ -22,15 +24,17 @@ export function buildLinkContext(inventory: StoreInventory, assignment: PathAssi
     files: new Set(inventory.files),
     index: buildVaultIndex(notes.map((path) => ({ path }))),
     assignment,
+    headings: new Map(inventory.records.map((record) => [record.path, indexHeadings(record.tail)])),
   };
 }
 
 /**
  * Rewrites the links in the body of the record at the legacy path `from`. A wikilink or a relative Markdown link to a
  * record becomes `[[<stem>|<label>]]`, or `[[<stem>#<heading>|<label>]]` for a heading link, keeping the link's own
- * label or else taking the target's title; a link to another file becomes a relative Markdown link from the record's
- * new folder. An embed of a file that is not a record stays as written. A link that names another store, or that
- * resolves to more than one file or to none, is refused.
+ * label or else taking the target's title. A Markdown link's anchor becomes the text of the target's heading that has
+ * that anchor. A link to another file becomes a relative Markdown link from the record's new folder. An embed of a
+ * file that is not a record stays as written. A link that names another store, that resolves to more than one file or
+ * to none, or whose anchor does not match any heading of its record, is refused.
  */
 export function rewriteRecordBody(
   body: string,
@@ -59,7 +63,7 @@ export function rewriteRecordBody(
     } else if (!isEmbed) {
       const relative = buildRelativeLink(fromFolder, context.assignment.newPaths.get(resolved.path) ?? resolved.path);
       const anchor = parsed.heading === undefined ? '' : `#${deriveAnchor(parsed.heading)}`;
-      const text = `[${parsed.label ?? parsed.destination}](${relative}${anchor})`;
+      const text = `[${parsed.label ?? formatDefaultLabel(parsed)}](${relative}${anchor})`;
       replacements.push({ start: link.offset, match: link.match, text });
     }
   }
@@ -73,7 +77,13 @@ export function rewriteRecordBody(
     }
     const target = context.assignment.records.get(resolved.path);
     if (target !== undefined) {
-      const text = formatRecordLink(target, { label: link.text || undefined, heading: link.fragment }, false);
+      const heading = resolveFragment(link, resolved.path, context);
+      if (heading === null) {
+        const reason = `the link ${link.match} names an anchor that does not match any heading of its record`;
+        refusals.push({ path: from, reason });
+        continue;
+      }
+      const text = formatRecordLink(target, { label: link.text || undefined, heading }, false);
       replacements.push({ start: link.offset, match: link.match, text });
       continue;
     }
@@ -89,7 +99,8 @@ export function rewriteRecordBody(
 
 /**
  * Rewrites the links to records in the body of the sidecar at the legacy path `from`, as {@link rewriteRecordBody}
- * does. Every other link stays as written, because memex does not read a sidecar's links.
+ * does, keeping as written an anchor that does not match any heading. Every other link stays as written, because
+ * memex does not read a sidecar's links.
  */
 export function rewriteSidecarBody(body: string, from: string, context: LinkContext): string {
   const replacements: Replacement[] = [];
@@ -103,9 +114,11 @@ export function rewriteSidecarBody(body: string, from: string, context: LinkCont
   }
   for (const link of scanMarkdownLinks(body)) {
     const resolved = resolveMarkdownLink(link, from, context);
-    const target = resolved.kind === 'file' ? context.assignment.records.get(resolved.path) : undefined;
+    if (resolved.kind !== 'file') continue;
+    const target = context.assignment.records.get(resolved.path);
     if (target === undefined) continue;
-    const text = formatRecordLink(target, { label: link.text || undefined, heading: link.fragment }, false);
+    const heading = resolveFragment(link, resolved.path, context) ?? link.fragment;
+    const text = formatRecordLink(target, { label: link.text || undefined, heading }, false);
     replacements.push({ start: link.offset, match: link.match, text });
   }
   return applyReplacements(body, replacements);
@@ -143,6 +156,9 @@ interface Replacement {
   text: string;
 }
 
+/** Matches an ATX heading line and captures its text, without the closing sequence of `#`. */
+const ATX_HEADING = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/gm;
+
 /**
  * Matches an inline Markdown link that is not an image: its text, and a destination in angle brackets or without
  * whitespace, optionally followed by a quoted title.
@@ -176,6 +192,12 @@ function deriveAnchor(heading: string): string {
     .replaceAll(/\s/g, '-');
 }
 
+/** Returns the label of a wikilink without one: its target, followed by ` > <heading>` for a heading link. */
+function formatDefaultLabel(link: ParsedWikilink): string {
+  if (link.heading === undefined) return link.destination;
+  return `${link.destination.slice(0, link.destination.indexOf('#')).trim()} > ${link.heading}`;
+}
+
 /**
  * Formats a link to a record. The label is the link's own, or else the target's title, followed by ` > <heading>` for
  * a heading link.
@@ -186,6 +208,16 @@ function formatRecordLink(target: AssignedRecord, link: Omit<ParsedWikilink, 'de
   return `${isEmbed ? '!' : ''}[[${target.stem}${heading}|${label}]]`;
 }
 
+/** Maps the anchor of each heading of a body outside fenced code to the heading's text, keeping the first one. */
+function indexHeadings(body: string): Map<string, string> {
+  const headings = new Map<string, string>();
+  for (const [, text = ''] of maskFencedCode(body).matchAll(ATX_HEADING)) {
+    const anchor = deriveAnchor(text);
+    if (!headings.has(anchor)) headings.set(anchor, text);
+  }
+  return headings;
+}
+
 /** Splits a wikilink's inner text into its destination, heading, and label. */
 function parseWikilink(inner: string): ParsedWikilink {
   const separator = inner.indexOf('|');
@@ -194,6 +226,15 @@ function parseWikilink(inner: string): ParsedWikilink {
   const hash = destination.indexOf('#');
   const heading = hash === -1 ? undefined : destination.slice(hash + 1).trim();
   return { destination, heading: heading === '' ? undefined : heading, label };
+}
+
+/**
+ * Returns the text of the heading of the record at the legacy path `path` whose anchor is the link's fragment,
+ * `undefined` for a link without a fragment, or `null` when the fragment does not match any of its headings.
+ */
+function resolveFragment(link: MarkdownLink, path: string, context: LinkContext): string | null | undefined {
+  if (link.fragment === undefined) return undefined;
+  return context.headings.get(path)?.get(link.fragment.toLowerCase()) ?? null;
 }
 
 /**

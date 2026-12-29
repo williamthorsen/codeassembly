@@ -34,7 +34,9 @@ describe(rewriteRecordBody, () => {
     ['![[Other]]', `![[${OTHER}|Other]]`],
     ['[the other](sub/Other.md)', `[[${OTHER}|the other]]`],
     ['[the other](<./sub/Other.md>)', `[[${OTHER}|the other]]`],
-    ['[usage](sub/Other.md#usage)', `[[${OTHER}#usage|usage]]`],
+    ['[usage](sub/Other.md#usage)', `[[${OTHER}#Usage|usage]]`],
+    ['[steps](sub/Other.md#next-steps)', `[[${OTHER}#Next steps|steps]]`],
+    ['[](sub/Other.md#next-steps)', `[[${OTHER}#Next steps|Other > Next steps]]`],
     ['[itself](Target%20note.md)', `[[${TARGET}|itself]]`],
     ['[](sub/Other.md)', `[[${OTHER}|Other]]`],
   ])('rewrites the link %s to a record', (link, expected) => {
@@ -44,7 +46,7 @@ describe(rewriteRecordBody, () => {
   it.each([
     ['[[Idea]]', '[Idea](../_triage/Idea.md)'],
     ['[[Idea|an idea]]', '[an idea](../_triage/Idea.md)'],
-    ['[[Idea#Next steps]]', '[Idea#Next steps](../_triage/Idea.md#next-steps)'],
+    ['[[Idea#Next steps]]', '[Idea > Next steps](../_triage/Idea.md#next-steps)'],
   ])('rewrites the wikilink %s to a file that is not a record as a relative Markdown link', (link, expected) => {
     expect(rewrite(`See ${link}.`)).toStrictEqual({ body: `See ${expected}.`, refusals: [] });
   });
@@ -68,14 +70,20 @@ describe(rewriteRecordBody, () => {
     expect(result).toStrictEqual({ body: '[Idea](../_triage/Idea.md) and [idea](../_triage/Idea.md)', refusals: [] });
   });
 
-  it('refuses every link that names another store or resolves to more than one file or to none', () => {
-    const { refusals } = rewrite('[[Missing]], [[Dup]], [[fde:Note]], [x](nope.md), and [[Other]]');
+  it('refuses each link to another store, to an unknown anchor, or to more than one file or none', () => {
+    const { refusals } = rewrite(
+      '[[Missing]], [[Dup]], [[fde:Note]], [x](nope.md), [y](sub/Other.md#later), and [[Other]]',
+    );
 
     expect(refusals).toStrictEqual([
       { path: FROM, reason: 'the link [[Missing]] does not resolve to a file' },
       { path: FROM, reason: 'the link [[Dup]] resolves to 2 files' },
       { path: FROM, reason: 'the link [[fde:Note]] names the store fde' },
       { path: FROM, reason: 'the link [x](nope.md) does not resolve to a file of the store' },
+      {
+        path: FROM,
+        reason: 'the link [y](sub/Other.md#later) names an anchor that does not match any heading of its record',
+      },
     ]);
   });
 });
@@ -84,12 +92,14 @@ describe(rewriteSidecarBody, () => {
   it('rewrites only the links to records', () => {
     const body = [
       '[[Target note]] and [t](../assertions/Target%20note.md)',
+      '[s](../assertions/sub/Other.md#next-steps) and [l](../assertions/sub/Other.md#later)',
       '[[Missing]], [[Dup]], [[fde:Note]], ![[image.png]], and [i](Idea.md)',
     ].join('\n');
 
     expect(rewriteSidecarBody(body, 'content/_triage/Idea.md', context)).toBe(
       [
         `[[${TARGET}|Target note]] and [[${TARGET}|t]]`,
+        `[[${OTHER}#Next steps|s]] and [[${OTHER}#later|l]]`,
         '[[Missing]], [[Dup]], [[fde:Note]], ![[image.png]], and [i](Idea.md)',
       ].join('\n'),
     );
@@ -119,7 +129,7 @@ async function buildContext(): Promise<LinkContext> {
       '.kb/config.yaml': 'scope: Records for the link tests.\n',
       'content/assertions/Dup.md': assertion('Dup'),
       'content/assertions/sub/Dup.md': assertion('Dup'),
-      'content/assertions/sub/Other.md': assertion('Other'),
+      'content/assertions/sub/Other.md': `${assertion('Other')}## Usage\n\nRun it.\n\n## Next steps\n\nShip it.\n`,
       [FROM]: assertion('Target note'),
       [OBSERVATION]: EVENT,
       'content/_triage/Idea.md': 'An idea.\n',
