@@ -25,7 +25,7 @@ The package exposes fifteen subpath entries plus a root barrel:
 | `./note-io`         | Type-blind note read/write as an ordered frontmatter field map                 |
 | `./records`         | The typed `assertion`/`event`/`source` record parsers and renderers            |
 | `./scaffold`        | The canonical set that a store contains, and the idempotent writer over it     |
-| `./store`           | `openKbStore`: Read a store's records in either layout as one domain model     |
+| `./store`           | `openKbStore` and the record writers: Read and write records in either layout  |
 | `./sources`         | `writeSource` and `findSource`: Store and look up verbatim external documents  |
 | `./tags`            | `.kb/tag-aliases.yaml` loading, tag canonicalization, and the standard tags    |
 | `./taxonomy`        | `.kb/taxonomy.yaml` loading, comment-preserving declaration, and path mapping  |
@@ -143,7 +143,27 @@ The records take memex's field names: An observation is what the legacy layout c
 
 A memex-layout store declares `kb`'s record types through the schemas that the package ships in `schemas/v1/`, such as `@williamthorsen/kb/schemas/v1/observation.schema.json`: one for an observation, and overlays for an assertion and a source.
 
-`kb` writes only the legacy layout. `writeNote`, `writeSource`, `writeTaxonomy`, `scaffold`, and `check` throw a `KbLayoutError` for a store in the memex layout, and `kb scaffold`, `kb check`, and `kb taxonomy init` exit 2 for one.
+The record writers of `./store` write the layout that a store is in, and `openKbStore` reads back the record that they write:
+
+```ts
+import { createAssertion, createObservation, updateObservation } from '@williamthorsen/kb/store';
+
+const created = await createObservation({ root: storePath, observation }); // { id, createdAt, title, cwd, ... }
+const updated = await updateObservation({ root: storePath, id, changes: { addressedBy: ['abc1234'] } });
+const asserted = await createAssertion({ root: storePath, folder: 'tooling', assertion });
+```
+
+| Writer               | Writes                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `createObservation`  | A new observation, under its id                                                               |
+| `updateObservation`  | The named fields of an observation; a change to a provenance field, such as `cwd`, is refused |
+| `createAssertion`    | A new assertion in a folder under the assertions root                                         |
+| `updateAssertion`    | The named fields of an assertion, without renaming its file                                   |
+| `supersedeAssertion` | A new assertion that replaces an existing one, with the pointers that link the two            |
+
+Each writer returns `{ ok: true, record }` with the record as written, or `{ ok: false, reason, errors }` with `reason` one of `exists`, `invalid`, and `not-found`, and throws only on an I/O failure. A writer never sets a timestamp of its own: The caller passes `createdAt` and `updatedAt`. In the memex layout, a create appends one file without reading the rest of the store, and an update opens the store and rewrites only the fields whose values change. Each writer's doc comment states what it does in each layout.
+
+`writeSource` and `findSource`, from `./sources`, `writeTaxonomy`, `scaffold`, `kb scaffold`, and `kb taxonomy init` also work in both layouts. `writeNote` and `check` work in the legacy layout alone: `writeNote` throws a `KbLayoutError` for a store in the memex layout and names the record writers, and `kb check` exits 2 for one.
 
 ## Source records
 
@@ -160,7 +180,7 @@ if (found.status === 'absent') {
 }
 ```
 
-`writeSource` stores the record at `content/sources/source-{hash}.md`, where the hash derives from the external identifier, so `findSource` reads one file rather than scanning the store. It returns `exists` rather than throwing when a record for the identifier is already there. The body after the frontmatter's blank separator line is the document, byte for byte, line endings included; the scaffolded `content/sources/.gitattributes` keeps git from converting them. The frontmatter states where the document came from:
+In the legacy layout, `writeSource` stores the record at `content/sources/source-{hash}.md`, where the hash derives from the external identifier, so `findSource` reads one file rather than scanning the store. In the memex layout, it writes a `document` of kind `source` to `records/sources/`, named after its title and a new id, and `findSource` reads the files of that folder alone; the doc comment of `writeSource` states what memex refuses there. Either way, it returns `exists` rather than throwing when a record for the identifier is already there. The body after the frontmatter's blank separator line is the document, byte for byte, line endings included; the scaffolded `content/sources/.gitattributes` keeps git from converting them. The frontmatter states where the document came from:
 
 | Field         | Required | Contents                                                                                                           |
 | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -172,7 +192,7 @@ if (found.status === 'absent') {
 | `title`       | No       | The document's own title, such as an email's subject                                                               |
 | `digest`      | Yes      | `sha256:` and the hex SHA-256 of the document, which `writeSource` computes                                        |
 
-A note cites a source record by putting the link that `writeSource` and `findSource` return, such as `[[source-3f2a…]]`, in its `sources` list, beside any URLs. A citation names a source record in the same store. The managed `.prettierrc.yaml` keeps Prettier from reformatting `content/sources/`; see [The two config files](#the-two-config-files).
+A note cites a source record by putting the link that `writeSource` and `findSource` return, such as `[[source-3f2a…]]`, or `[[<slug>--<ulid>]]` in the memex layout, in its `sources` list, beside any URLs. A citation names a source record in the same store. The managed `.prettierrc.yaml` keeps Prettier from reformatting the folder of source records; see [The two config files](#the-two-config-files).
 
 ## Frontmatter parsing and writing
 
@@ -368,7 +388,9 @@ kb scaffold --force          # also replace every managed file with a fresh seed
 
 The canonical set is the one that `kb create` writes, defined once and shared by both commands so that neither can drift from the other. When a store lacks `.kb/config.yaml`, `kb scaffold` writes it without `scope` or `kind`, so `kb check` warns until they are added. The `.agents/preferences.yaml` seed names the store after its registry entry, or, for a store that isn't registered, after its repository's main worktree, so that a run from a linked worktree doesn't take the worktree's directory name. `.kb/taxonomy.yaml` is not part of it: `kb taxonomy init` derives that file's content from the notes that a store already contains rather than writing a fixed template.
 
-Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set.ts`](src/scaffold/canonical-set.ts) declares. kb owns a managed file whole: `.editorconfig`, `.gitignore`, `.prettierrc.yaml`, `lefthook.yml`, `.github/workflows/code-quality.yaml`, and `content/sources/.gitattributes`. A seeded file is the store's once written. An existing file is left untouched unless `--force` is given, which replaces each managed file with a fresh seed and discards any edits to it; a seeded file, such as `.kb/config.yaml` or `.kb/tag-aliases.yaml`, is never replaced. A store therefore keeps ignore rules of its own in `.git/info/exclude` or in a subdirectory's `.gitignore`, hooks of its own in `lefthook-local.yml`, and CI of its own in a workflow file of its own. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
+The store's layout selects the set: A store whose root contains `store.yaml` receives `records/`, `records/observations/`, `records/sources/`, its `.gitattributes`, and copies of the kb schemas in `schemas/` in place of `content/` and its folders. `kb scaffold` does not write `store.yaml`, so it scaffolds a directory without one in the legacy layout. `kb scaffold --help` lists each layout's set.
+
+Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set.ts`](src/scaffold/canonical-set.ts) declares. kb owns a managed file whole, such as `.editorconfig`, `.prettierrc.yaml`, and a memex store's schema copies. A seeded file is the store's once written. An existing file is left untouched unless `--force` is given, which replaces each managed file with a fresh seed and discards any edits to it; a seeded file, such as `.kb/config.yaml` or `.kb/tag-aliases.yaml`, is never replaced. A store therefore keeps ignore rules of its own in `.git/info/exclude` or in a subdirectory's `.gitignore`, hooks of its own in `lefthook-local.yml`, and CI of its own in a workflow file of its own. A directory doesn't have content to replace, so `--force` applies to files alone. The command reports each canonical path as `created`, `present`, or `replaced`.
 
 In a clone where lefthook's hooks are installed, `kb scaffold` then runs `lefthook install`, which refreshes lefthook's copy of the [shared hooks](#checks-for-a-stores-hooks-and-ci), so that a pin raised there takes effect in the store at once. The command reports whether the refresh ran; a refresh that does not run leaves the exit code at 0. `kb scaffold --help` gives the wording of the report.
 
@@ -428,7 +450,7 @@ kb taxonomy init --kb coding # back-fill the named store from the kb.yaml regist
 kb taxonomy init --merge     # add only the domains that an existing taxonomy omits
 ```
 
-Every derived domain is written under `provisional:` without a description: The command cannot invent descriptions, and provisional already means "declared, not yet reviewed". Because the command derives the domains from the same enumeration that `kb check` reads, a later `kb check` doesn't report any taxonomy drift for a back-filled store.
+Every derived domain is written under `provisional:` without a description: The command cannot invent descriptions, and provisional already means "declared, not yet reviewed". Because the command derives the domains from the same enumeration that `kb check` reads, a later `kb check` doesn't report any taxonomy drift for a back-filled store. In a store in the memex layout, it derives them from the folders of the store's assertions under `records/assertions/`.
 
 Without `--merge`, a store that already declares a taxonomy is left untouched and the command exits 2.
 
@@ -477,7 +499,7 @@ overrides:
       requirePragma: true
 ```
 
-Neither is stylistic, and the scaffolded file states this reasoning in its own header so that the reasoning stays with the store. The override makes Prettier skip every [source record](#source-records), which contains a document verbatim with a digest of its bytes: Formatted, the document would no longer match its digest. `embeddedLanguageFormatting: off` leaves a note's YAML frontmatter unformatted. If Prettier formatted the frontmatter, it would break a long `tags` or `addressed-by` list across several lines, which `renderNote` would put back onto one the next time anything writes the note. Without this option the formatter and the note writer rewrite each other's output without end, and every note with a list past the print width is rewritten on each pass.
+A store in the memex layout overrides `records/sources/**` in place of `content/sources/**`. Neither is stylistic, and the scaffolded file states this reasoning in its own header so that the reasoning stays with the store. The override makes Prettier skip every [source record](#source-records), which contains a document verbatim with a digest of its bytes: Formatted, the document would no longer match its digest. `embeddedLanguageFormatting: off` leaves a note's YAML frontmatter unformatted. If Prettier formatted the frontmatter, it would break a long `tags` or `addressed-by` list across several lines, which `renderNote` would put back onto one the next time anything writes the note. Without this option the formatter and the note writer rewrite each other's output without end, and every note with a list past the print width is rewritten on each pass.
 
 A store that must keep a file that Prettier cannot format, such as a lockfile or a fixture whose defect is the point, names it in a `.prettierignore`. That file is the one exemption and is not scaffolded, since a fresh store has nothing to put in it.
 

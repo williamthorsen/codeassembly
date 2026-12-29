@@ -44,4 +44,12 @@ describe(requireLegacyLayout, () => {
     await expect(refusal).rejects.toMatchObject({ layout: 'memex', storePath: store });
     await expect(refusal).rejects.toThrow(/writeNote/);
   });
+
+  it('appends a remedy to the message', async () => {
+    const store = await makeStore({ [STORE_MANIFEST_FILE]: 'spec-version: 1\n' });
+
+    await expect(requireLegacyLayout(store, 'writeNote', 'use another writer')).rejects.toThrow(
+      /writeNote does not support yet; use another writer$/,
+    );
+  });
 });

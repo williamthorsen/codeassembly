@@ -21,14 +21,13 @@ export async function detectStoreLayout(storePath: string, files?: FileSource): 
   return hasManifest ? 'memex' : 'legacy';
 }
 
-/** Throws a {@link KbLayoutError} naming the operation when the store at `storePath` is not in the legacy layout. */
-export async function requireLegacyLayout(storePath: string, operation: string): Promise<void> {
+/**
+ * Throws a {@link KbLayoutError} naming the operation when the store at `storePath` is not in the legacy layout. A
+ * `remedy` is appended to the message, to name what to use in its place.
+ */
+export async function requireLegacyLayout(storePath: string, operation: string, remedy?: string): Promise<void> {
   const layout = await detectStoreLayout(storePath);
-  if (layout !== 'legacy') {
-    throw new KbLayoutError({
-      storePath,
-      layout,
-      message: `${storePath} is in the ${layout} layout, which ${operation} does not support yet`,
-    });
-  }
+  if (layout === 'legacy') return;
+  const refusal = `${storePath} is in the ${layout} layout, which ${operation} does not support yet`;
+  throw new KbLayoutError({ storePath, layout, message: remedy === undefined ? refusal : `${refusal}; ${remedy}` });
 }
