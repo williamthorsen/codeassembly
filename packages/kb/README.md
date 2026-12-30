@@ -40,7 +40,7 @@ The package exposes fifteen subpath entries plus a root barrel:
 | ------------------- | ------------------------------------------------------------------------------ |
 | `.`                 | The most-used types plus `buildVaultIndex`                                     |
 | `./check`           | `check`: Config-driven enumeration composed with vault integrity and the lints |
-| `./config`          | `.kb/config.yaml` loading and the typed `KbLoaderError` that the loaders throw |
+| `./config`          | Store settings in either layout, `.kb/config.yaml`, and `KbLoaderError`        |
 | `./create`          | `create`: Scaffold a new store and register it in `kb.yaml`                    |
 | `./discovery`       | KB root discovery and `kb.yaml` registry loading, merging, and writing         |
 | `./filesystem`      | Filesystem-existence helpers with an explicit absence policy                   |

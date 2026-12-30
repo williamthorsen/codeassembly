@@ -33,6 +33,8 @@ A `kind` outside the two values, an empty `scope`, or a `repo` that isn't `owner
 
 `scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store), and a `shared` store must [declare a taxonomy](#the-declared-structure-kbtaxonomyyaml).
 
+A store in the memex layout declares `scope` and `visibility` in its `store.yaml` instead; see [Store layouts](records.md#store-layouts). `loadStoreSettings(storePath)`, exported from `@williamthorsen/kb/config`, returns a store's `visibility` and `scope` in either layout: from `store.yaml` in a memex store, where a `public` store counts as `shared`, whatever this file declares, and from this file, with its defaults, in a legacy store.
+
 Matching uses dotfile-insensitive globbing, so dot-directories (`.kb`, `.git`, `.agents`) are skipped without naming them. The default targets the `content/`-scoped layout; a store with a different layout overrides `targets` to match. `loadKbConfig({ kbRoot })` returns the effective config and is exported from `@williamthorsen/kb/config`.
 
 ### Ignored notes

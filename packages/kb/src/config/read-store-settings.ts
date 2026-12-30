@@ -10,7 +10,7 @@ import { isRecord } from '../type-guards.ts';
 import type { StoreVisibility } from './config-schema.ts';
 import { KbLoaderError } from './kb-loader-error.ts';
 
-/** The settings of a memex-layout store that `kb` reads from its `store.yaml`. */
+/** A store's `scope` and `visibility`, as `kb` reads them in either layout. */
 export interface StoreSettings {
   scope?: string;
   visibility: StoreVisibility;
