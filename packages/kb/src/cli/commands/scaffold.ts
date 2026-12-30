@@ -4,11 +4,10 @@ import { describeError } from '@williamthorsen/toolbelt.errors';
 
 import type { KbDeclaredKeys } from '../../config/config-schema.ts';
 import { isKbLoaderError } from '../../config/kb-loader-error.ts';
-import { loadKbConfig } from '../../config/load-config.ts';
-import { readStoreSettings } from '../../config/read-store-settings.ts';
+import { loadStoreSettings } from '../../config/load-store-settings.ts';
 import { directoryExists } from '../../filesystem/exists.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
-import { detectStoreLayout, KB_DIR, resolveKbDir } from '../../layout/index.ts';
+import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
 import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
@@ -215,10 +214,7 @@ function buildRefusal(message: string): CommandOutput {
  */
 async function readDeclaredScope(storePath: string): Promise<KbDeclaredKeys> {
   try {
-    const { scope } =
-      (await detectStoreLayout(storePath)) === 'memex'
-        ? await readStoreSettings(storePath)
-        : await loadKbConfig({ kbRoot: { path: storePath, kbDir: resolveKbDir(storePath) } });
+    const { scope } = await loadStoreSettings(storePath);
     return scope === undefined ? {} : { scope };
   } catch (error) {
     if (isKbLoaderError(error)) return {};
