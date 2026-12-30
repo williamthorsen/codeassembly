@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.21.1 — 2026-12-30
+
+### Notes
+
+- Forced version bump.
+
 ## 0.21.0 — 2026-12-30
 
 ### 🎉 Features
