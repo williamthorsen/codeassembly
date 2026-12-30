@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.21.0 — 2026-12-30
+
+### 🎉 Features
+
+- Adds `loadStoreSettings(storePath)` to `@williamthorsen/kb/config`, which returns a store's `visibility` and `scope` from `store.yaml` in a memex-layout store, counting a `public` store as `shared`, and from `.kb/config.yaml` with its defaults in a legacy store. (#2479)
+
 ## 0.20.0 — 2026-12-29
 
 ### 🎉 Features

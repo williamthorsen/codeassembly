@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.21.0",
+    "date": "2026-12-30",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds `loadStoreSettings(storePath)` to `@williamthorsen/kb/config`, which returns a store's `visibility` and `scope` from `store.yaml` in a memex-layout store, counting a `public` store as `shared`, and from `.kb/config.yaml` with its defaults in a legacy store. (#2479)",
+            "hash": "9f54b772c028fb9d93d233a9bf0deab246bfaf4e",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.20.0",
     "date": "2026-12-29",
     "sections": [
