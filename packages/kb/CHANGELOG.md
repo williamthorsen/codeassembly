@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.22.0 — 2026-12-31
+
+### 🎉 Features
+
+- Adds a typed `sources` field to `KbStoredAssertion`, whose entries are `KbAssertionSource` values (`{ record }` or `{ url, kind, ref }`). The store readers parse that field in both the legacy and the memex layout, and the assertion writers render it in the store's layout and refuse as `invalid` an entry that the layout cannot hold. (#2481)
+
 ## 0.21.1 — 2026-12-30
 
 ### Notes

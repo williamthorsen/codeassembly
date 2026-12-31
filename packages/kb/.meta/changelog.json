@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-12-31",
+    "sections": [
+      {
+        "title": "🎉 Features",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Adds a typed `sources` field to `KbStoredAssertion`, whose entries are `KbAssertionSource` values (`{ record }` or `{ url, kind, ref }`). The store readers parse that field in both the legacy and the memex layout, and the assertion writers render it in the store's layout and refuse as `invalid` an entry that the layout cannot hold. (#2481)",
+            "migration": "Read and write an assertion's `sources` through the typed `sources` field rather than `extra.sources`, which the writers now refuse as `invalid`; in the legacy layout, a writer also refuses an external entry other than a bare `url` of the form `<scheme>://…`, such as a `mailto:` URL.",
+            "hash": "925aef005b5c43a66eed4c7999785c34c5e253f5",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.21.1",
     "date": "2026-12-30",
     "sections": [{ "title": "Notes", "audience": "dev", "items": [{ "description": "Forced version bump." }] }]
