@@ -1,14 +1,21 @@
 import { type KbAssertion, parseAssertion } from '../records/assertion.ts';
 import { type KbEvent, parseEvent } from '../records/event.ts';
 import { type KbSource, parseSource } from '../records/source.ts';
-import type { KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
+import type { KbAssertionSource, KbObservation, KbStoredAssertion, KbStoredSource, MapRecordResult } from './domain.ts';
+import { parseSourcesField, renderLegacySources } from './map-sources.ts';
 
 /**
  * Rebuilds the legacy assertion that {@link projectAssertion} projects onto `assertion`: `superseded-by` moves back
- * from `extra` to its typed field, and the body regains its separating blank line.
+ * from `extra` to its typed field, `sources` is rendered into `extra` by `renderSources`, and the body regains its
+ * separating blank line.
  */
-export function buildLegacyAssertion(assertion: KbStoredAssertion): KbAssertion {
-  const { 'superseded-by': supersededBy, ...extra } = assertion.extra;
+export function buildLegacyAssertion(
+  assertion: KbStoredAssertion,
+  renderSources: (sources: readonly KbAssertionSource[]) => unknown[] = renderLegacySources,
+): KbAssertion {
+  const { 'superseded-by': supersededBy, ...rest } = assertion.extra;
+  const others = typeof supersededBy === 'string' ? rest : assertion.extra;
+  const extra = { ...(assertion.sources !== undefined && { sources: renderSources(assertion.sources) }), ...others };
   return {
     recordType: 'assertion',
     title: assertion.title,
@@ -19,7 +26,7 @@ export function buildLegacyAssertion(assertion: KbStoredAssertion): KbAssertion 
     ...(assertion.verifiedAt !== undefined && { lastVerified: assertion.verifiedAt }),
     ...(assertion.supersedes !== undefined && { supersedes: assertion.supersedes }),
     ...(typeof supersededBy === 'string' && { supersededBy }),
-    extra: typeof supersededBy === 'string' ? extra : assertion.extra,
+    extra,
     body: restoreSeparator(assertion.body),
   };
 }
@@ -63,7 +70,9 @@ export function mapLegacyAssertion(
   path: string,
 ): MapRecordResult<KbStoredAssertion> {
   const parsed = parseAssertion(fields, body);
-  return parsed.ok ? { ok: true, record: projectAssertion(parsed.record, { path }) } : parsed;
+  if (!parsed.ok) return parsed;
+  const sources = parseSourcesField(parsed.record.extra, 'legacy');
+  return sources.ok ? { ok: true, record: projectAssertion(parsed.record, { path, ...sources }) } : sources;
 }
 
 /** Maps a legacy event file's frontmatter and body onto a {@link KbObservation}. */
@@ -88,9 +97,13 @@ export function mapLegacySource(
 
 /**
  * Projects a parsed assertion onto the domain model. `superseded-by` goes to `extra`, because memex derives the
- * inverse of `supersedes` rather than storing it.
+ * inverse of `supersedes` rather than storing it. `sources` comes parsed in `location` and leaves `extra`.
  */
-export function projectAssertion(assertion: KbAssertion, location: { path: string; id?: string }): KbStoredAssertion {
+export function projectAssertion(
+  assertion: KbAssertion,
+  location: { path: string; id?: string; sources?: KbAssertionSource[] },
+): KbStoredAssertion {
+  const { sources: _sources, ...extra } = assertion.extra;
   return {
     recordType: 'assertion',
     ...(location.id !== undefined && { id: location.id }),
@@ -102,8 +115,9 @@ export function projectAssertion(assertion: KbAssertion, location: { path: strin
     tags: assertion.tags,
     addressedBy: assertion.addressedBy,
     ...(assertion.supersedes !== undefined && { supersedes: assertion.supersedes }),
+    ...(location.sources !== undefined && { sources: location.sources }),
     extra: {
-      ...assertion.extra,
+      ...extra,
       ...(assertion.supersededBy !== undefined && { 'superseded-by': assertion.supersededBy }),
     },
     body: stripSeparator(assertion.body),

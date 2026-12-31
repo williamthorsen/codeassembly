@@ -1,6 +1,8 @@
 import { renderNote } from '../note-io/write-note.ts';
 import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
+import type { KbAssertionSource } from '../store/domain.ts';
 import { buildMemexAssertion, buildMemexObservation, buildMemexSource } from '../store/map-memex.ts';
+import { classifyLegacySource, renderMemexSource } from '../store/map-sources.ts';
 import { lookupKey } from '../vault-integrity/wikilink-parse.ts';
 import type { AssignedRecord } from './assign-paths.ts';
 import { type LinkContext, rewriteRecordBody } from './rewrite-links.ts';
@@ -29,13 +31,33 @@ export function convertRecords(context: LinkContext): { texts: Map<string, strin
 /** The fields that the conversion drops, each the inverse of a relation that memex derives from its other side. */
 const DROPPED_FIELDS = new Set(['addresses', 'superseded-by']);
 
-/** Matches a URL with a scheme. */
-const URL_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
-
 /** Matches a value that is a whole wikilink, capturing its inner text. */
 const WIKILINK_VALUE = /^\[\[([^\]\n]+)\]\]$/;
 
-/** Converts a record's `sources` list, or refuses an entry that is neither a URL nor a link to one record. */
+/**
+ * Converts legacy `sources` entries to their memex form, each record reference to its target's stem, or refuses an
+ * entry that does not resolve to one record.
+ */
+function convertSourceEntries(
+  sources: readonly KbAssertionSource[],
+  path: string,
+  context: LinkContext,
+  refusals: ConversionRefusal[],
+): KbAssertionSource[] {
+  const converted: KbAssertionSource[] = [];
+  for (const source of sources) {
+    if (!('record' in source)) {
+      converted.push(source);
+      continue;
+    }
+    const target = resolveRecord(source.record, context);
+    if (target === undefined) refusals.push(refuseSourcesEntry(path, source.record));
+    else converted.push({ record: target.stem });
+  }
+  return converted;
+}
+
+/** Converts a legacy `sources` list held in a record's extra fields, or refuses a value that is not a list. */
 function convertSources(
   value: unknown,
   path: string,
@@ -46,20 +68,13 @@ function convertSources(
     refusals.push({ path, reason: 'sources is not a list' });
     return undefined;
   }
-  const converted: unknown[] = [];
+  const sources: KbAssertionSource[] = [];
   for (const entry of value) {
-    if (typeof entry === 'string' && URL_PATTERN.test(entry)) {
-      converted.push({ url: entry });
-      continue;
-    }
-    const target = typeof entry === 'string' ? resolveRecord(entry, context) : undefined;
-    if (target === undefined) {
-      refusals.push({ path, reason: `the sources entry ${JSON.stringify(entry)} is not a URL or a link to a record` });
-      continue;
-    }
-    converted.push(target.stem);
+    const source = classifyLegacySource(entry);
+    if (source === undefined) refusals.push(refuseSourcesEntry(path, entry));
+    else sources.push(source);
   }
-  return converted;
+  return convertSourceEntries(sources, path, context, refusals).map(renderMemexSource);
 }
 
 /** Returns a record's extra fields without the dropped ones, and with `sources` converted when it has one. */
@@ -157,10 +172,18 @@ function renderRecord(
     ...assertion,
     id,
     ...(supersedes !== undefined && { supersedes: supersedes.stem }),
+    ...(assertion.sources !== undefined && {
+      sources: convertSourceEntries(assertion.sources, path, context, refusals),
+    }),
     extra,
     body: linked.body,
   });
   return renderNote(fields, body);
+}
+
+/** Builds the refusal of a `sources` entry that is neither a URL nor a link to one record. */
+function refuseSourcesEntry(path: string, entry: unknown): ConversionRefusal {
+  return { path, reason: `the sources entry ${JSON.stringify(entry)} is not a URL or a link to a record` };
 }
 
 /**

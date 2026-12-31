@@ -137,6 +137,24 @@ describe(mapMemexAssertion, () => {
       errors: ['missing required field: created-at', 'missing required field: updated-at'],
     });
   });
+  it('reports a sources entry that is not a reference or an external source', () => {
+    const result = mapMemexAssertion(
+      makeRecord('records/assertions/a--01M6A6FT00X189XMNG7FX7ZBA5.md', {
+        id: '01M6A6FT00X189XMNG7FX7ZBA5',
+        'record-type': 'assertion',
+        title: 'A',
+        'created-at': '2026-11-01',
+        'updated-at': '2026-12-01',
+        tags: [],
+        sources: ['https://example.com/a'],
+      }),
+    );
+
+    expect(result).toStrictEqual({
+      ok: false,
+      errors: ['sources: the entry "https://example.com/a" is not a record reference (<slug>--<ulid>)'],
+    });
+  });
 });
 
 describe(mapMemexSource, () => {

@@ -12,6 +12,7 @@ import {
   projectObservation,
   projectSource,
 } from './map-legacy.ts';
+import { parseSourcesField, renderMemexSources } from './map-sources.ts';
 
 // Each mapping renames a memex record's fields to the legacy names that `kb`'s record parsers validate, parses them,
 // and names the memex field in each error, so that one set of validators serves both layouts. Each `buildMemex*`
@@ -25,7 +26,7 @@ export interface MemexRecordContent {
 
 /** Builds the memex frontmatter and body of a domain assertion, the inverse of {@link mapMemexAssertion}. */
 export function buildMemexAssertion(assertion: KbStoredAssertion): MemexRecordContent {
-  const rendered = renderAssertion(buildLegacyAssertion(assertion));
+  const rendered = renderAssertion(buildLegacyAssertion(assertion, renderMemexSources));
   return {
     fields: { ...leadingFields(assertion.id, 'assertion'), ...renameToMemex(rendered.fields, ASSERTION_NAMES) },
     body: assertion.body,
@@ -67,7 +68,9 @@ export function mapMemexAssertion(record: MemexRecord): MapRecordResult<KbStored
       errors: [...typeErrors, ...(parsed.ok ? [] : translateErrors(parsed.errors, ASSERTION_NAMES))],
     };
   }
-  return { ok: true, record: projectAssertion(parsed.record, { path: record.path, id: record.id }) };
+  const sources = parseSourcesField(parsed.record.extra, 'memex');
+  if (!sources.ok) return sources;
+  return { ok: true, record: projectAssertion(parsed.record, { path: record.path, id: record.id, ...sources }) };
 }
 
 /** Maps a memex `observation` record onto a {@link KbObservation}. */
