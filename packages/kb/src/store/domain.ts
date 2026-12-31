@@ -34,8 +34,24 @@ export interface KbStoredAssertion {
   addressedBy: string[];
   /** The reference as written: a title link in the legacy layout, and a `<slug>--<ulid>` stem in the memex layout. */
   supersedes?: string;
+  /** The evidence for the assertion. Absent when the record does not have a `sources` field. */
+  sources?: KbAssertionSource[];
   extra: Record<string, unknown>;
   body: string;
+}
+
+/**
+ * One entry of an assertion's `sources`: a reference to a record, or material outside the store. A `record` is the
+ * reference as written, the legacy entry (such as a `[[title]]` link) in the legacy layout and a `<slug>--<ulid>` stem
+ * in the memex layout.
+ */
+export type KbAssertionSource = KbExternalSource | { record: string };
+
+/** Material outside every store, named by at least one of its fields, as memex's `source` object is. */
+export interface KbExternalSource {
+  kind?: string;
+  ref?: string;
+  url?: string;
 }
 
 /** A source: an external document stored verbatim, a `document` of kind `source` in the memex layout. */
