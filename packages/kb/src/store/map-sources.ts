@@ -48,14 +48,16 @@ export function parseSourcesField(
 }
 
 /**
- * Renders entries as a legacy `sources` list. An external source holding only a `url` becomes the URL; any other
- * external source is kept as an object, which the legacy layout cannot hold, so that parsing it back reports it.
+ * Renders entries as a legacy `sources` list. An external source holding only a `url` that the legacy layout reads
+ * back as a URL becomes the URL; any other external source is kept as an object, which the legacy layout cannot
+ * hold, so that parsing it back reports it.
  */
 export function renderLegacySources(sources: readonly KbAssertionSource[]): unknown[] {
   return sources.map((source) => {
     if ('record' in source) return source.record;
     const external = renderExternal(source);
-    return Object.keys(external).length === 1 && source.url !== undefined ? source.url : external;
+    const isBareUrl = Object.keys(external).length === 1 && source.url !== undefined && URL_PATTERN.test(source.url);
+    return isBareUrl ? source.url : external;
   });
 }
 

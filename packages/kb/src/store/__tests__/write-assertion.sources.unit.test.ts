@@ -65,6 +65,15 @@ describe(createAssertion, () => {
     expect(result).toMatchObject({ ok: false, reason: 'invalid' });
   });
 
+  it('refuses a URL that the legacy layout would read back as a record reference', async () => {
+    const root = await copyFixtureStore('legacy');
+    const sources: KbAssertionSource[] = [{ url: 'mailto:a@b.example' }];
+
+    const result = await createAssertion({ root, folder: 'tooling', assertion: { ...NEW_ASSERTION, sources } });
+
+    expect(result).toMatchObject({ ok: false, reason: 'invalid' });
+  });
+
   it('refuses a memex record reference that is not a stem, naming sources', async () => {
     const root = await copyFixtureStore('memex');
     const sources: KbAssertionSource[] = [{ record: RECORD_REFERENCES.legacy }];

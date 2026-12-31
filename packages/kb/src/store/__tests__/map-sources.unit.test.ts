@@ -64,6 +64,13 @@ describe(renderLegacySources, () => {
     expect(rendered).toStrictEqual([{ kind: 'email-thread', url: 'https://example.com/a' }]);
     expect(parseLegacySources(rendered).ok).toBe(false);
   });
+
+  it('keeps a URL that the legacy parser would read as a record reference as an object, which it rejects', () => {
+    const rendered = renderLegacySources([{ url: 'mailto:a@b.example' }]);
+
+    expect(rendered).toStrictEqual([{ url: 'mailto:a@b.example' }]);
+    expect(parseLegacySources(rendered).ok).toBe(false);
+  });
 });
 
 describe(parseMemexSources, () => {
