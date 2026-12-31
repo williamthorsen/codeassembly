@@ -95,6 +95,22 @@ describe(mapLegacyAssertion, () => {
       },
     });
   });
+  it('reports a sources value that is not a list of strings', () => {
+    const result = mapLegacyAssertion(
+      {
+        recordType: 'assertion',
+        title: 'A',
+        created: '2026-11-01',
+        updated: '2026-12-01',
+        tags: [],
+        sources: 'https://example.com/a',
+      },
+      '\nBody.\n',
+      'content/assertions/A.md',
+    );
+
+    expect(result).toStrictEqual({ ok: false, errors: ['sources: expected a list'] });
+  });
 });
 
 describe(mapLegacySource, () => {

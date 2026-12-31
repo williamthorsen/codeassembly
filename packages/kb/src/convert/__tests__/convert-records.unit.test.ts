@@ -165,6 +165,25 @@ describe(convertRecords, () => {
     ]);
   });
 
+  it("converts an event's sources and refuses a value that is not a list", async () => {
+    const { texts, refusals } = await convertMemoryStore({
+      [`content/events/${OBSERVATION_ID}.md`]: event(['sources: ["https://example.com/a", "[[source-abc]]"]']),
+      'content/events/01M8V89GP0MGJ8TB1X8118K39T.md': event(
+        ['sources: https://example.com/a'],
+        '01M8V89GP0MGJ8TB1X8118K39T',
+      ),
+      'content/sources/source-abc.md': `${sourceHead('Re: x')}\nDear all,\n`,
+    });
+
+    expect(refusals).toStrictEqual([
+      { path: 'content/events/01M8V89GP0MGJ8TB1X8118K39T.md', reason: 'sources is not a list' },
+    ]);
+    expect(readFields(texts, `records/observations/${OBSERVATION_ID}.md`)['sources']).toStrictEqual([
+      { url: 'https://example.com/a' },
+      're-x--01KDVDNA000000000000000001',
+    ]);
+  });
+
   it('rewrites a body link and refuses one that it cannot resolve', async () => {
     const { texts, refusals } = await convertMemoryStore({
       'content/assertions/A.md': `${assertion('A')}\nSee [[B]].\n`,
@@ -199,6 +218,23 @@ function assertion(title: string, lines: readonly string[] = []): string {
 }
 
 /** Converts the records of a store held in memory, with a sequential minter. */
+/** Builds a legacy event note with the given extra frontmatter lines. */
+function event(lines: readonly string[], id = OBSERVATION_ID): string {
+  return [
+    '---',
+    'recordType: event',
+    `id: ${id}`,
+    'captured-at: 2026-12-01T10:00:00Z',
+    'cwd: /Users/someone/repos/example',
+    'summary: The formatter reflowed a table',
+    ...lines,
+    '---',
+    '',
+    'Body.',
+    '',
+  ].join('\n');
+}
+
 async function convertMemoryStore(files: Record<string, string>): Promise<ReturnType<typeof convertRecords>> {
   const store = { '.kb/config.yaml': 'scope: Records for the conversion tests.\n', ...files };
   const { inventory } = await inventoryStore(createMemoryFileSource('/store', store));

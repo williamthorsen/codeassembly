@@ -1,3 +1,4 @@
+import type { StoreLayout } from '../layout/detect-store-layout.ts';
 import { isRecord } from '../type-guards.ts';
 import type { KbAssertionSource, KbExternalSource } from './domain.ts';
 
@@ -31,6 +32,19 @@ export function parseLegacySources(value: unknown): SourcesParseResult {
 /** Parses a memex `sources` list, checking each reference against memex's reference pattern. */
 export function parseMemexSources(value: unknown): SourcesParseResult {
   return parseList(value, parseMemexSource);
+}
+
+/**
+ * Parses the `sources` field of a record's other fields in the given layout. A record without the field has no
+ * `sources`; one with the field returns its entries, an empty list included.
+ */
+export function parseSourcesField(
+  extra: Readonly<Record<string, unknown>>,
+  layout: StoreLayout,
+): { ok: true; sources?: KbAssertionSource[] } | { ok: false; errors: string[] } {
+  if (!Object.hasOwn(extra, 'sources')) return { ok: true };
+  const parsed = layout === 'memex' ? parseMemexSources(extra['sources']) : parseLegacySources(extra['sources']);
+  return parsed.ok ? { ok: true, sources: parsed.sources } : parsed;
 }
 
 /**

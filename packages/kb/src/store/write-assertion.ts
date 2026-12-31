@@ -10,9 +10,9 @@ import { ASSERTIONS_DIR, ASSERTIONS_SEGMENT, MEMEX_ASSERTIONS_DIR, MEMEX_ASSERTI
 import { isValidDate } from '../note-io/field-validators.ts';
 import { readNote } from '../note-io/read-note.ts';
 import { renderNote } from '../note-io/write-note.ts';
-import { parseAssertion, renderAssertion } from '../records/assertion.ts';
+import { renderAssertion } from '../records/assertion.ts';
 import { isEnoent } from '../type-guards.ts';
-import type { KbStoredAssertion } from './domain.ts';
+import type { KbAssertionSource, KbStoredAssertion } from './domain.ts';
 import { buildLegacyAssertion, mapLegacyAssertion } from './map-legacy.ts';
 import { buildMemexAssertion, mapMemexAssertion } from './map-memex.ts';
 import { findRequiredRemovals, mergeExtra } from './record-changes.ts';
@@ -30,8 +30,8 @@ import {
 export type NewAssertion = Omit<KbStoredAssertion, 'recordType' | 'path' | 'id'>;
 
 /**
- * The changes that {@link updateAssertion} makes. Each named field is set; `verifiedAt` or `supersedes` set to
- * `undefined` is removed. `extra` merges into the record's other fields, and a key set to `undefined` there is removed.
+ * The changes that {@link updateAssertion} makes. Each named field is set; `verifiedAt`, `supersedes`, or `sources` set
+ * to `undefined` is removed. `extra` merges into the record's other fields, and a key set to `undefined` there is removed.
  * The writer does not set any timestamp itself: `updatedAt` changes only when the caller names it.
  */
 export interface AssertionChanges {
@@ -42,6 +42,7 @@ export interface AssertionChanges {
   updatedAt?: string;
   verifiedAt?: string | undefined;
   supersedes?: string | undefined;
+  sources?: KbAssertionSource[] | undefined;
   extra?: Record<string, unknown>;
 }
 
@@ -65,8 +66,8 @@ export async function createAssertion(input: {
   assertion: NewAssertion;
 }): Promise<KbWriteResult<KbStoredAssertion>> {
   const { root, assertion } = input;
-  const folderDefect = describeFolderDefect(input.folder);
-  if (folderDefect !== undefined) return refuse('invalid', [folderDefect]);
+  const inputDefects = [describeFolderDefect(input.folder), describeExtraDefect(assertion.extra)].filter(isDefined);
+  if (inputDefects.length > 0) return refuse('invalid', inputDefects);
   const folderSegments = input.folder === null ? [] : [input.folder];
 
   if ((await detectStoreLayout(root)) === 'memex') {
@@ -86,7 +87,7 @@ export async function createAssertion(input: {
   if (titleDefect !== undefined) return refuse('invalid', [titleDefect]);
   const relativePath = [ASSERTIONS_DIR, ...folderSegments, `${assertion.title.trim()}.md`].join('/');
   const { fields, body } = renderAssertion(buildLegacyAssertion({ recordType: 'assertion', path: '', ...assertion }));
-  const guard = parseAssertion(fields, body);
+  const guard = mapLegacyAssertion(fields, body, relativePath);
   if (!guard.ok) return refuse('invalid', guard.errors);
   const path = join(root, relativePath);
   await mkdir(dirname(path), { recursive: true });
@@ -110,8 +111,8 @@ export async function supersedeAssertion(input: {
   assertion: NewAssertion;
 }): Promise<KbWriteResult<SupersededPair>> {
   const { root, path, assertion } = input;
-  const folderDefect = describeFolderDefect(input.folder);
-  if (folderDefect !== undefined) return refuse('invalid', [folderDefect]);
+  const inputDefects = [describeFolderDefect(input.folder), describeExtraDefect(assertion.extra)].filter(isDefined);
+  if (inputDefects.length > 0) return refuse('invalid', inputDefects);
   const layout = await detectStoreLayout(root);
   const opened = await openForUpdate(root, layout);
   const old = await opened.load(path);
@@ -154,6 +155,8 @@ export async function updateAssertion(input: {
   path: string;
   changes: AssertionChanges;
 }): Promise<KbWriteResult<KbStoredAssertion>> {
+  const extraDefect = describeExtraDefect(input.changes.extra ?? {});
+  if (extraDefect !== undefined) return refuse('invalid', [extraDefect]);
   const opened = await openForUpdate(input.root, await detectStoreLayout(input.root));
   const target = await opened.load(input.path);
   if (!target.ok) return target;
@@ -196,7 +199,9 @@ function applyAssertionChanges(
   const { verifiedAt: _verifiedAt, ...withoutVerifiedAt } = assertion;
   const afterVerifiedAt = 'verifiedAt' in changes ? withoutVerifiedAt : assertion;
   const { supersedes: _supersedes, ...withoutSupersedes } = afterVerifiedAt;
-  const base = 'supersedes' in changes ? withoutSupersedes : afterVerifiedAt;
+  const afterSupersedes = 'supersedes' in changes ? withoutSupersedes : afterVerifiedAt;
+  const { sources: _sources, ...withoutSources } = afterSupersedes;
+  const base = 'sources' in changes ? withoutSources : afterSupersedes;
   return {
     ok: true,
     record: {
@@ -208,9 +213,15 @@ function applyAssertionChanges(
       ...(changes.updatedAt !== undefined && { updatedAt: changes.updatedAt }),
       ...(changes.verifiedAt !== undefined && { verifiedAt: changes.verifiedAt }),
       ...(changes.supersedes !== undefined && { supersedes: changes.supersedes }),
+      ...(changes.sources !== undefined && { sources: changes.sources }),
       extra: mergeExtra(assertion.extra, changes.extra),
     },
   };
+}
+
+/** Describes why `extra` cannot be written, or returns `undefined`: `sources` has a typed field of its own. */
+function describeExtraDefect(extra: Readonly<Record<string, unknown>>): string | undefined {
+  return Object.hasOwn(extra, 'sources') ? 'extra.sources: pass sources as the typed sources field' : undefined;
 }
 
 /**
@@ -242,6 +253,11 @@ function describeTitleDefect(title: string): string | undefined {
   // A title of `.` or `..` would name the hidden file `.md` or `..md`.
   if (trimmed === '.' || trimmed === '..') return `title cannot be "${trimmed}"`;
   return undefined;
+}
+
+/** Reports whether `value` is defined. */
+function isDefined<T>(value: T | undefined): value is T {
+  return value !== undefined;
 }
 
 /** Refuses a path that does not name an assertion of the store. */
@@ -306,7 +322,7 @@ async function openMemexUpdater(root: string): Promise<AssertionUpdater> {
 /** Renders a legacy assertion's frontmatter and body, or refuses one that does not parse back. */
 function renderLegacyContent(next: KbStoredAssertion): KbWriteResult<RecordContent> {
   const rendered = renderAssertion(buildLegacyAssertion(next));
-  const guard = parseAssertion(rendered.fields, rendered.body);
+  const guard = mapLegacyAssertion(rendered.fields, rendered.body, next.path);
   return guard.ok ? { ok: true, record: rendered } : refuse('invalid', guard.errors);
 }
 
