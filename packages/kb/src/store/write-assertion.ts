@@ -31,8 +31,8 @@ export type NewAssertion = Omit<KbStoredAssertion, 'recordType' | 'path' | 'id'>
 
 /**
  * The changes that {@link updateAssertion} makes. Each named field is set; `verifiedAt`, `supersedes`, or `sources` set
- * to `undefined` is removed. `extra` merges into the record's other fields, and a key set to `undefined` there is removed.
- * The writer does not set any timestamp itself: `updatedAt` changes only when the caller names it.
+ * to `undefined` is removed. `extra` merges into the record's other fields, and a key set to `undefined` there is
+ * removed. The writer does not set any timestamp itself: `updatedAt` changes only when the caller names it.
  */
 export interface AssertionChanges {
   title?: string;

@@ -10,7 +10,7 @@ import type { KbAssertionSource, KbExternalSource } from './domain.ts';
 export type SourcesParseResult = { ok: true; sources: KbAssertionSource[] } | { ok: false; errors: string[] };
 
 /** Matches a URL with a scheme. */
-export const URL_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
+const URL_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 /**
  * Classifies one legacy `sources` entry by its shape: a URL is an external source, and any other non-empty string is
