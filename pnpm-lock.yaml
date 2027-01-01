@@ -190,8 +190,8 @@ catalogs:
       specifier: 0.5.1
       version: 0.5.1
     '@williamthorsen/nmr':
-      specifier: 2.10.0
-      version: 2.10.0
+      specifier: 2.11.0
+      version: 2.11.0
     '@williamthorsen/toolbelt.errors':
       specifier: 0.12.1
       version: 0.12.1
@@ -217,8 +217,8 @@ catalogs:
       specifier: 3.10.3
       version: 3.10.3
     readyup:
-      specifier: 0.48.0
-      version: 0.48.0
+      specifier: 0.48.1
+      version: 0.48.1
     vite:
       specifier: 8.4.6
       version: 8.4.6
@@ -253,13 +253,13 @@ importers:
         version: 1.6.30(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2)
       '@williamthorsen/eslint-config-typescript':
         specifier: 24.1.0
-        version: 24.1.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.30(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.7(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.48.0(esbuild@0.28.2))(typescript@6.0.3)
+        version: 24.1.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.30(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.7(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.48.1(esbuild@0.28.2))(typescript@6.0.3)
       '@williamthorsen/kb':
         specifier: workspace:*
         version: link:packages/kb
       '@williamthorsen/nmr':
         specifier: 'catalog:'
-        version: 2.10.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
+        version: 2.11.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
       '@williamthorsen/release-kit':
         specifier: 18.9.1
         version: 18.9.1
@@ -277,13 +277,13 @@ importers:
         version: 0.14.1(vitest@5.1.2)
       '@williamthorsen/tsconfig':
         specifier: 0.14.1
-        version: 0.14.1(readyup@0.48.0(esbuild@0.28.2))
+        version: 0.14.1(readyup@0.48.1(esbuild@0.28.2))
       codeassembly:
         specifier: workspace:*
         version: link:packages/agents
       codeassembly-guidance:
-        specifier: 0.19.0
-        version: 0.19.0
+        specifier: 0.20.0
+        version: 0.20.0
       dotenv:
         specifier: 18.0.10
         version: 18.0.10
@@ -294,8 +294,8 @@ importers:
         specifier: 1.10.0
         version: 1.10.0(eslint@10.17.0(jiti@2.7.0))
       glob:
-        specifier: 15.0.19
-        version: 15.0.19
+        specifier: 15.0.20
+        version: 15.0.20
       lefthook:
         specifier: 2.3.3
         version: 2.3.3
@@ -304,7 +304,7 @@ importers:
         version: 3.10.3
       readyup:
         specifier: 'catalog:'
-        version: 0.48.0(esbuild@0.28.2)
+        version: 0.48.1(esbuild@0.28.2)
       tsx:
         specifier: 4.23.18
         version: 4.23.18
@@ -386,7 +386,7 @@ importers:
         version: 6.4.0(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))
       '@williamthorsen/nmr':
         specifier: 'catalog:'
-        version: 2.10.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
+        version: 2.11.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
       '@williamthorsen/toolbelt.acp':
         specifier: 0.5.0
         version: 0.5.0(@modelcontextprotocol/server@2.6.0)(zod@4.6.7)
@@ -462,7 +462,7 @@ importers:
         version: 24.19.5
       '@williamthorsen/nmr':
         specifier: 'catalog:'
-        version: 2.10.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
+        version: 2.11.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)
       '@williamthorsen/toolbelt.testing':
         specifier: 'catalog:'
         version: 0.9.2
@@ -480,7 +480,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)
       readyup:
         specifier: 'catalog:'
-        version: 0.48.0(esbuild@0.28.2)
+        version: 0.48.1(esbuild@0.28.2)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))
@@ -488,8 +488,8 @@ importers:
   packages/kb:
     dependencies:
       '@williamthorsen/memex':
-        specifier: 0.4.0
-        version: 0.4.0
+        specifier: 0.5.0
+        version: 0.5.0
       '@williamthorsen/toolbelt.errors':
         specifier: 'catalog:'
         version: 0.12.1
@@ -529,7 +529,7 @@ importers:
         version: 3.10.3
       readyup:
         specifier: 'catalog:'
-        version: 0.48.0(esbuild@0.28.2)
+        version: 0.48.1(esbuild@0.28.2)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))
@@ -943,8 +943,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@isaacs/nonrecursive-glob-match@1.1.14':
-    resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
+  '@isaacs/nonrecursive-glob-match@1.1.15':
+    resolution: {integrity: sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1629,8 +1629,8 @@ packages:
       readyup:
         optional: true
 
-  '@williamthorsen/memex@0.4.0':
-    resolution: {integrity: sha512-symwS8cLdWWZ1i3IRcVnsa9meobsxydqLbq2wXfLdEXPc6GJkncoXEiqfQCX//OSwhwdLYEGbZcGebbRlOg5uw==}
+  '@williamthorsen/memex@0.5.0':
+    resolution: {integrity: sha512-L7InwXanoH4DknExiI1XPlueV+O/kPJQ8io9fKYNzGx6n4ysAbpfratcY+hLQ9ycLbVfTUdmjKC/N97MW8GrWw==}
     engines: {node: '>=24.16.0'}
     hasBin: true
 
@@ -1638,8 +1638,8 @@ packages:
     resolution: {integrity: sha512-3c/MeSzHBVs9seatZ7Xf57e/618g1PD7pDCboH0dOGI6Ac0Koa1vl0CUwjpojqZLrfUepu2c7iM69fK71ZP31Q==}
     engines: {node: '>=24.16.0'}
 
-  '@williamthorsen/nmr@2.10.0':
-    resolution: {integrity: sha512-q4ZLeBjclTpqcPHNystZlboDxbzyWFtsGI0xGdwONW3FulVlk/vic0Lxfy0Rc7KcU09nVasHsnpi2+N/ZDlAFQ==}
+  '@williamthorsen/nmr@2.11.0':
+    resolution: {integrity: sha512-O1mDT96dLbKS5bNs97UzjFUDwWhLa69YqPCzJfXOJHvkAFpYQmHk0UXfhuG8KWKqWy0obAl6FITlMdbxhV18Qg==}
     engines: {node: '>=24.16.0', pnpm: '>=11'}
     hasBin: true
     peerDependencies:
@@ -2033,9 +2033,9 @@ packages:
     resolution: {integrity: sha512-9XyA3V3uYEqGN+KxWsa5fFnE6ONab9+nkyhUzJNRDMxZc13FHooOQYoJ41U/g2rlQoeHoOEGgk2qh0VRKR99TA==}
     engines: {node: '>=22'}
 
-  codeassembly-guidance@0.19.0:
-    resolution: {integrity: sha512-ELELLd0YBRlGE/VJ8rZUq/Rmhp9UY8NaEQCV/AygQ52u/eK3d7Ur+PKIveb14FVS1qZwYXoxCpiDkwPQ0lNpWg==}
-    engines: {node: '>=24'}
+  codeassembly-guidance@0.20.0:
+    resolution: {integrity: sha512-TvxJ8MlahwaImGQaO1jI5I3vIEOsE71eRC6gGgyL5btywgFzSW+BQInjm0Fl55E38H3EeCn/GN747HRikKk79Q==}
+    engines: {node: '>=24.16.0'}
     hasBin: true
 
   comment-parser@1.5.0:
@@ -2182,8 +2182,8 @@ packages:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
 
-  electron-to-chromium@1.5.515:
-    resolution: {integrity: sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==}
+  electron-to-chromium@1.5.518:
+    resolution: {integrity: sha512-cxFDu0L6zmUM+dcVmAk9AbxsRN6rMIoL93bldEG6dgoSWl1SCV/VfZP0eNT49pR0me3F5VsCMak6Ilwd33FlOg==}
 
   elkjs@0.12.2:
     resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
@@ -2233,6 +2233,9 @@ packages:
 
   es-module-lexer@3.0.6:
     resolution: {integrity: sha512-dxejjGGOnn4W1HOwgTTXHJS6aFcjtxe78wgC5RqzukY/OtlU7xkXmWN0EwNfYvMO1obVaWVrghLsyqm8ego/qw==}
+
+  es-module-lexer@3.0.7:
+    resolution: {integrity: sha512-Kuqmt53ASbEqxgVwuD4KIXA45mXzUFVl4s1/f1B9ppVFaiM/BFmURiIoKi17E08NzRf6voUcRZQyYJ/faJcnBw==}
 
   es-object-atoms@1.1.2:
     resolution: {integrity: sha512-HWcBoN6NileqtSydK2FqHbS/LoDd2pqrnQHLyJzBj4kOp/ky2MWMN694xOfkK8/SnUsW2DH7EfyVlydKCsm1Zw==}
@@ -2561,12 +2564,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@15.0.10:
-    resolution: {integrity: sha512-hl78sqljbrc9wePN2ymY7j+5MHz9cke4ts6N8mz319Iviiky46bDXhtP1mInQgxegnnF87aINzYCv+JKpPxA2Q==}
-    engines: {node: 20 || >=22}
-
-  glob@15.0.19:
-    resolution: {integrity: sha512-klfcn3NaIa3/5dgz/1N6tNPZM9MmJEM0i/zTgX1LELogMMDRN8vbWdeuJ8Z6kg2wrQHZ93nTOwvkTqciLPfuPw==}
+  glob@15.0.20:
+    resolution: {integrity: sha512-zbhDoU5polLwHCs+HMtGxj9JmcOtIu/hZu1nJ2l5HPpG/63m5/RN+hxbbrkQ482YYTgcOLiU0XL8tTuHACVrzQ==}
     engines: {node: 20 || >=22}
 
   globals@15.15.0:
@@ -3025,8 +3024,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  minimatch@11.0.31:
-    resolution: {integrity: sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==}
+  minimatch@11.0.33:
+    resolution: {integrity: sha512-c3tJtUdqWVMukGJK5Zuw5Ch4dWm3iUYV6+dnHEiAoXedMbXpXBJiP21ZOiUOlYQmsgvORlVZih5gVlDqGQ0ddw==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -3058,8 +3057,8 @@ packages:
     resolution: {integrity: sha512-kXs9Go0cah0qHVV2v389IXQLdLCeE1xfFtjOAF+iobu0OIoG1pje8At2vMHyaPMiPMnG/LWP50twML21eMcAag==}
     engines: {node: '>= 0.4'}
 
-  node-releases@2.0.71:
-    resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
+  node-releases@2.0.72:
+    resolution: {integrity: sha512-DfKVDIpTT6idibqkOHHrgDpjY30KNm2NDr1i4pTFwDxkhS4C+9ydkx0IAV9WVMYc5kBtCsNTgTc2BXPcdRELDw==}
     engines: {node: '>=18'}
 
   npm-package-arg@13.0.2:
@@ -3184,9 +3183,9 @@ packages:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
 
-  prettier-plugin-sh@0.20.2:
-    resolution: {integrity: sha512-4QVyY7Vav0f5i6AVa80SFwUJXaWsAv9t0yUZIivwI0ucxTei6Jwhso/khWqaKDj4QGdwjP2py1nxQrDUeZ0jyQ==}
-    engines: {node: '>=16.0.0'}
+  prettier-plugin-sh@0.21.0:
+    resolution: {integrity: sha512-2z4SZ3Per2sxKs3sdK35GVodQbb/RGOQHm7HfBUWCFJbdTIBmm2+ViYJ/qkjGS2v8Zpk3G/ErlPUqYsDHdkquA==}
+    engines: {node: '>=18.0.0'}
     peerDependencies:
       prettier: ^3.6.0
 
@@ -3245,8 +3244,8 @@ packages:
     resolution: {integrity: sha512-+Ff1GXHvGbNAO0nyG9/XsbRcPJTlAl1keNt0iraPTo0DXS+cA4SRfbbVGHGlavfH0AjnRn7x9MKrmwq6M1ZBgQ==}
     engines: {node: '>=22'}
 
-  readyup@0.48.0:
-    resolution: {integrity: sha512-BFesFxX0h/knjkQcjt4DugQsj1/YISL2Tt0mVbzFSoSxmJzho89D8ivKRIQ+q4+umDIMVva33n/191tUmq9pDQ==}
+  readyup@0.48.1:
+    resolution: {integrity: sha512-lrKhiMAAlQA7mPWG3O/eP/CX2Uf979+v0qC1Gtdme/1wmvojLs05Z5ymJXW9dpzmQs1iz91X4Q9/KPT8Z3jGwg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -3336,9 +3335,9 @@ packages:
     resolution: {integrity: sha512-RJRdvCo6IAnPdsvP/7m6bsQqNnn1FCBX5ZNtFL98MmFF/4xAIJTIg1YbHW5DC2W5SKZanrC6i4HsJqlajw/dZw==}
     engines: {node: '>= 0.4'}
 
-  sh-syntax@0.7.0:
-    resolution: {integrity: sha512-sgMyAxpHiGgAaNg+gD3ad41vha24CzIjjghD4mdiON1lUafZPLJNYknyjcXmU4geilPstd69zCKkpccY0YvajA==}
-    engines: {node: '>=16.0.0'}
+  sh-syntax@0.8.9:
+    resolution: {integrity: sha512-k1aYdWYwOpfCHY6j7DifAfe7X2k0jwHcm8Rp8oQVVdDoauctwmHzlNTDqkMhRex+Iuyg2F3A3smKI2khelIquw==}
+    engines: {node: '>=18.0.0'}
 
   shebang-command@2.0.0:
     resolution: {integrity: sha512-kHxr2zZpYtdmrN1qDjrrX/Z1rR1kG8Dx+gkpK1G4eXmvXswmcE1hTWBWYUzlraYw1/yZp6YuDY77YtvbN0dmDA==}
@@ -4051,7 +4050,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.31
+      minimatch: 11.0.33
     transitivePeerDependencies:
       - supports-color
 
@@ -4097,7 +4096,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.14': {}
+  '@isaacs/nonrecursive-glob-match@1.1.15': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -4463,7 +4462,7 @@ snapshots:
       '@typescript-eslint/types': 8.77.0
       '@typescript-eslint/visitor-keys': 8.77.0
       debug: 4.4.3
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.1(typescript@6.0.3)
@@ -4478,7 +4477,7 @@ snapshots:
       '@typescript-eslint/types': 8.79.0
       '@typescript-eslint/visitor-keys': 8.79.0
       debug: 4.4.3
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.1(typescript@6.0.3)
@@ -4667,7 +4666,7 @@ snapshots:
 
   '@williamthorsen/change-grammar@0.5.1': {}
 
-  '@williamthorsen/eslint-config-typescript@24.1.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.30(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.7(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.48.0(esbuild@0.28.2))(typescript@6.0.3)':
+  '@williamthorsen/eslint-config-typescript@24.1.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@vitest/eslint-plugin@1.6.30(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2))(eslint-plugin-jest-dom@5.12.7(@testing-library/dom@10.4.2)(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-testing-library@7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(readyup@0.48.1(esbuild@0.28.2))(typescript@6.0.3)':
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.17.0(jiti@2.7.0))
       '@eslint/js': 10.0.1(eslint@10.17.0(jiti@2.7.0))
@@ -4690,7 +4689,7 @@ snapshots:
       eslint-plugin-react: 7.37.5(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-testing-library: 7.16.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-      readyup: 0.48.0(esbuild@0.28.2)
+      readyup: 0.48.1(esbuild@0.28.2)
     transitivePeerDependencies:
       - '@eslint/json'
       - '@typescript-eslint/parser'
@@ -4700,7 +4699,7 @@ snapshots:
       - ts-declaration-location
       - tsrs
 
-  '@williamthorsen/memex@0.4.0':
+  '@williamthorsen/memex@0.5.0':
     dependencies:
       '@williamthorsen/readout': 0.2.0
       '@williamthorsen/toolbelt.cli': 0.15.0
@@ -4722,14 +4721,14 @@ snapshots:
       diff: 9.0.0
       yaml: 2.9.1
 
-  '@williamthorsen/nmr@2.10.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)':
+  '@williamthorsen/nmr@2.11.0(typescript@6.0.3)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
       '@williamthorsen/nmr-core': 0.16.6
-      '@williamthorsen/toolbelt.errors': 0.12.0
-      '@williamthorsen/toolbelt.filesystem': 0.12.1
-      glob: 15.0.10
+      '@williamthorsen/toolbelt.errors': 0.12.1
+      '@williamthorsen/toolbelt.filesystem': 0.12.2
+      glob: 15.0.20
       prettier: 3.10.3
-      prettier-plugin-sh: 0.20.2(prettier@3.10.3)
+      prettier-plugin-sh: 0.21.0(prettier@3.10.3)
       taze: 21.4.0
       unconfig: 7.5.0
       yaml: 2.9.1
@@ -4900,9 +4899,9 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@williamthorsen/tsconfig@0.14.1(readyup@0.48.0(esbuild@0.28.2))':
+  '@williamthorsen/tsconfig@0.14.1(readyup@0.48.1(esbuild@0.28.2))':
     optionalDependencies:
-      readyup: 0.48.0(esbuild@0.28.2)
+      readyup: 0.48.1(esbuild@0.28.2)
 
   '@workflow/serde@4.1.0': {}
 
@@ -5087,8 +5086,8 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.515
-      node-releases: 2.0.71
+      electron-to-chromium: 1.5.518
+      node-releases: 2.0.72
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
   buffer-image-size@0.6.4:
@@ -5149,7 +5148,7 @@ snapshots:
       string-width: 8.3.0
       strip-ansi: 7.2.0
 
-  codeassembly-guidance@0.19.0: {}
+  codeassembly-guidance@0.20.0: {}
 
   comment-parser@1.5.0: {}
 
@@ -5278,7 +5277,7 @@ snapshots:
       es-errors: 1.3.0
       gopd: 1.2.0
 
-  electron-to-chromium@1.5.515: {}
+  electron-to-chromium@1.5.518: {}
 
   elkjs@0.12.2: {}
 
@@ -5386,6 +5385,8 @@ snapshots:
 
   es-module-lexer@3.0.6: {}
 
+  es-module-lexer@3.0.7: {}
+
   es-object-atoms@1.1.2:
     dependencies:
       es-errors: 1.3.0
@@ -5481,11 +5482,11 @@ snapshots:
       cjs-module-lexer: 2.3.0
       comment-parser: 1.5.0
       debug: 4.4.3
-      es-module-lexer: 3.0.6
+      es-module-lexer: 3.0.7
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-context: 0.2.2(@typescript-eslint/utils@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
@@ -5634,7 +5635,7 @@ snapshots:
       identifier-regex: 1.1.0
       indent-string: 5.0.0
       is-builtin-module: 5.0.0
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       parse5: 8.1.1
       pluralize: 8.0.0
       quote-js-string: 0.1.0
@@ -5695,7 +5696,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -5828,14 +5829,9 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@15.0.10:
+  glob@15.0.20:
     dependencies:
-      minimatch: 11.0.31
-      path-scurry: 4.1.8
-
-  glob@15.0.19:
-    dependencies:
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       path-scurry: 4.1.8
 
   globals@15.15.0: {}
@@ -6239,9 +6235,9 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  minimatch@11.0.31:
+  minimatch@11.0.33:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.14
+      '@isaacs/nonrecursive-glob-match': 1.1.15
       brace-expansion: 5.1.6
 
   minimatch@3.1.5:
@@ -6266,7 +6262,7 @@ snapshots:
       object.entries: 1.1.9
       semver: 6.3.2
 
-  node-releases@2.0.71: {}
+  node-releases@2.0.72: {}
 
   npm-package-arg@13.0.2:
     dependencies:
@@ -6392,11 +6388,11 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-plugin-sh@0.20.2(prettier@3.10.3):
+  prettier-plugin-sh@0.21.0(prettier@3.10.3):
     dependencies:
       '@reteps/dockerfmt': 0.5.4
       prettier: 3.10.3
-      sh-syntax: 0.7.0
+      sh-syntax: 0.8.9
 
   prettier@3.10.3: {}
 
@@ -6441,7 +6437,7 @@ snapshots:
 
   readline-transform@2.0.1: {}
 
-  readyup@0.48.0(esbuild@0.28.2):
+  readyup@0.48.1(esbuild@0.28.2):
     dependencies:
       '@williamthorsen/toolbelt.errors': 0.12.1
       '@williamthorsen/toolbelt.packaging': 0.10.2
@@ -6576,7 +6572,7 @@ snapshots:
       es-errors: 1.3.0
       es-object-atoms: 1.1.2
 
-  sh-syntax@0.7.0: {}
+  sh-syntax@0.8.9: {}
 
   shebang-command@2.0.0:
     dependencies:

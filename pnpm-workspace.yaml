@@ -10,7 +10,7 @@ allowBuilds:
 catalog:
   '@types/node': '24.19.5'
   '@williamthorsen/change-grammar': '0.5.1'
-  '@williamthorsen/nmr': '2.10.0'
+  '@williamthorsen/nmr': '2.11.0'
   '@williamthorsen/toolbelt.errors': '0.12.1'
   '@williamthorsen/toolbelt.packaging': '0.10.2'
   '@williamthorsen/toolbelt.terminal': '0.4.1'
@@ -19,7 +19,7 @@ catalog:
   esbuild: '0.28.2'
   eslint: '10.17.0'
   prettier: '3.10.3'
-  readyup: '0.48.0'
+  readyup: '0.48.1'
   vite: '8.4.6'
   vitest: '5.1.2'
   yaml: '2.9.1'
