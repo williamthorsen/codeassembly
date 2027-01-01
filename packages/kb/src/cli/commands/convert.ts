@@ -25,7 +25,12 @@ description. Without writing anything, the command refuses a store that:
   - has uncommitted or untracked changes, or is not in a git working tree
   - has no kb.yaml registry entry, or an entry without a description or
     marked readonly
+  - is on a branch without an upstream that can be fetched, whose upstream
+    already has store.yaml, or whose HEAD differs from its upstream
   - contains a record or a link that the conversion cannot carry over
+
+Every run, --dry-run included, fetches the branch's upstream, which updates
+its remote-tracking ref; a dry run writes nothing to the store.
 
 Convert each store once, on one clone, after every machine's pending records
 are merged and every machine's kb writes the memex layout. See "Converting a
