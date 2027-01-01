@@ -13,7 +13,7 @@ import type { StoreConversion } from '../types.ts';
 
 describe(applyConversion, () => {
   it('converts the store in a commit of renames alone, then a rewrite, into a store that checks clean', async () => {
-    const { repo, store } = await makeLegacyStoreRepo('stores/notes');
+    const { repo, store } = await makeLegacyStoreRepo({ subdirectory: 'stores/notes' });
     const conversion = await planStore(store);
 
     const result = await applyConversion({ storePath: store, conversion, writer: realGitWriter });
