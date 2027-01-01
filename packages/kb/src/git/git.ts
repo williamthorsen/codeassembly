@@ -12,7 +12,7 @@ export type GitAnswer<T> = { ok: true; value: T } | { ok: false; message: string
 
 /** The git queries that kb makes, each returning parsed values. */
 export interface KbGit {
-  /** Counts the commits that `HEAD` has and `ref` lacks (`ahead`), and those that `ref` has and `HEAD` lacks (`behind`). */
+  /** Counts the commits that only `HEAD` has (`ahead`) and those that only `ref` has (`behind`). */
   countDivergence(input: { cwd: string; ref: string }): GitAnswer<{ ahead: number; behind: number }>;
   /**
    * Returns the absolute path of the git directory shared by every worktree of the repository containing `cwd`: the
@@ -24,8 +24,8 @@ export interface KbGit {
   /** Returns the root of the working tree containing `cwd`, symlinks resolved. */
   findTopLevel(input: { cwd: string }): GitAnswer<string>;
   /**
-   * Returns the remote and the remote-tracking ref (such as `origin/main`) of the current branch's upstream. Fails for a
-   * detached `HEAD`, a branch without an upstream, and an upstream that is a local branch.
+   * Returns the remote and the remote-tracking ref (such as `origin/main`) of the current branch's upstream. Fails for
+   * a detached `HEAD`, a branch without an upstream, and an upstream that is a local branch.
    */
   findUpstream(input: { cwd: string }): GitAnswer<{ remote: string; ref: string }>;
   /** Reports whether `ref` contains `path`, resolved against `cwd`. Fails when `ref` cannot be read. */
