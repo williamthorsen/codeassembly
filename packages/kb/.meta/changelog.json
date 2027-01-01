@@ -1,5 +1,22 @@
 [
   {
+    "version": "0.22.1",
+    "date": "2027-01-01",
+    "sections": [
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that `kb convert` converted a store again, with a second set of record ids, in a clone that had not pulled a conversion pushed from another clone, by making the command fetch the branch's upstream and refuse a branch without a fetchable upstream, an upstream that already has `store.yaml`, and a `HEAD` that differs from the upstream. (#2484)",
+            "hash": "04600f5be3872d1703c87bac4070eb8ba12cd424",
+            "entry": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.22.0",
     "date": "2026-12-31",
     "sections": [

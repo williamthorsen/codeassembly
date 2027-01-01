@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.22.1 — 2027-01-01
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `kb convert` converted a store again, with a second set of record ids, in a clone that had not pulled a conversion pushed from another clone, by making the command fetch the branch's upstream and refuse a branch without a fetchable upstream, an upstream that already has `store.yaml`, and a `HEAD` that differs from the upstream. (#2484)
+
 ## 0.22.0 — 2026-12-31
 
 ### 🎉 Features

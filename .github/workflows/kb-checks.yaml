@@ -54,7 +54,7 @@ jobs:
             echo "::notice::kb check has no base commit to compare records with on this $EVENT_NAME run."
             set --
           fi
-          npx --yes @williamthorsen/kb@0.22.0 check "$@"
+          npx --yes @williamthorsen/kb@0.22.1 check "$@"
 
       - name: Check repository setup
-        run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.22.0/.readyup/kits/default.js
+        run: npx --yes --package readyup@0.47.2 rdy run --url https://unpkg.com/@williamthorsen/kb@0.22.1/.readyup/kits/default.js
