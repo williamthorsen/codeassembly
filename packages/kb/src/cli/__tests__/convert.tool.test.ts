@@ -1,10 +1,11 @@
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { MOVE_COMMIT_MESSAGE, REWRITE_COMMIT_MESSAGE } from '../../convert/apply-conversion.ts';
 import { type KbGitWriter, realGitWriter } from '../../git/git.ts';
-import { runGitInFixture } from '../../test-utils/git-repo.ts';
+import { cloneFixture, commitAll, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeLegacyStoreRepo } from '../../test-utils/make-legacy-store-repo.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
@@ -105,6 +106,43 @@ describe('kb convert', () => {
     });
   });
 
+  it('reports a clone behind its upstream as refused under --dry-run and --dry-run --all', async () => {
+    const { store, remote } = await makeLegacyStoreRepo();
+    const { store: fresh } = await makeLegacyStoreRepo();
+    await pushCommitFromOtherClone(remote, 'Other.md');
+    const home = await makeHome({
+      notes: { path: store, description: 'Team notes' },
+      fresh: { path: fresh, description: 'Fresh notes' },
+    });
+
+    const single = await run({ argv: ['convert', '--dry-run'], cwd: store, home });
+    const all = await run({ argv: ['convert', '--dry-run', '--all', '--json'], cwd: store, home });
+
+    expect(single.exitCode).toBe(1);
+    expect(single.stdout).toMatch(/^ {2}refused {2}\.: HEAD differs from origin\/\S+, with 1 behind and 0 ahead;/m);
+    expect(all.exitCode).toBe(1);
+    expect(JSON.parse(all.stdout)).toMatchObject({
+      stores: [
+        { name: 'notes', status: 'refused', refusals: [{ path: '.', reason: expect.stringContaining('1 behind') }] },
+        { name: 'fresh', status: 'planned', refusals: [] },
+      ],
+    });
+  });
+
+  it('exits 1 without a commit for a clone whose upstream another clone converted', async () => {
+    const { repo, store, remote } = await makeLegacyStoreRepo();
+    await pushCommitFromOtherClone(remote, 'store.yaml');
+    const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
+    const head = runGitInFixture(repo, 'rev-parse', 'HEAD');
+
+    const result = await run({ argv: ['convert'], cwd: store, home });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toMatch(/^ {2}refused {2}\.: origin\/\S+ already has store\.yaml, so another clone/m);
+    expect(runGitInFixture(repo, 'rev-parse', 'HEAD')).toBe(head);
+    expect(runGitInFixture(repo, 'status', '--porcelain')).toBe('');
+  });
+
   it('exits 1 with each refusal, writing nothing, for a store without a registry entry', async () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const head = runGitInFixture(repo, 'rev-parse', 'HEAD');
@@ -147,6 +185,15 @@ async function makeHome(stores: Record<string, { path: string; description?: str
   );
   await seedRegistry(getRegistryPathFor(home), `kbs:\n${entries.join('')}`);
   return home;
+}
+
+/** Clones `remote`, commits a file at `path` in the clone, and pushes the commit. */
+async function pushCommitFromOtherClone(remote: string | undefined, path: string): Promise<void> {
+  if (remote === undefined) throw new Error('expected the fixture to have an upstream');
+  const other = await cloneFixture(remote);
+  await writeFile(join(other, path), 'spec-version: 1\n', 'utf8');
+  commitAll(other, `Add ${path}`);
+  runGitInFixture(other, 'push', '--quiet');
 }
 
 // endregion | Helpers

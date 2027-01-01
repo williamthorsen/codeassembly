@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { commitAll, initGitRepo, runGitInFixture } from '../../test-utils/git-repo.ts';
+import { addBareUpstream, cloneFixture, commitAll, initGitRepo, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { makeTree } from '../../test-utils/make-tree.ts';
 import { realGit, realGitWriter } from '../git.ts';
@@ -15,6 +15,47 @@ const COMBINING_ACUTE_ACCENT = '\u{301}';
 const DECOMPOSED_NAME = `Cafe${COMBINING_ACUTE_ACCENT}.md`;
 
 describe('realGit', () => {
+  describe('countDivergence', () => {
+    it('counts the commits on each side of a diverged history', async () => {
+      const { repo, remote } = await makeRepoWithUpstream();
+      const other = await cloneFixture(remote);
+      await writeFile(join(other, 'Remote.md'), 'x\n', 'utf8');
+      commitAll(other, 'remote commit');
+      runGitInFixture(other, 'push', '--quiet');
+      await writeFile(join(repo, 'Local.md'), 'x\n', 'utf8');
+      commitAll(repo, 'local commit 1');
+      await writeFile(join(repo, 'Local2.md'), 'x\n', 'utf8');
+      commitAll(repo, 'local commit 2');
+      runGitInFixture(repo, 'fetch', '--quiet');
+
+      const upstream = runGitInFixture(repo, 'rev-parse', '--abbrev-ref', '@{upstream}').trim();
+      expect(realGit.countDivergence({ cwd: repo, ref: upstream })).toStrictEqual({
+        ok: true,
+        value: { ahead: 2, behind: 1 },
+      });
+    });
+  });
+
+  describe('fetchRemote', () => {
+    it('updates the remote-tracking ref to the remote commit', async () => {
+      const { repo, remote } = await makeRepoWithUpstream();
+      const other = await cloneFixture(remote);
+      await writeFile(join(other, 'Remote.md'), 'x\n', 'utf8');
+      const pushed = commitAll(other, 'remote commit');
+      runGitInFixture(other, 'push', '--quiet');
+
+      expect(realGitWriter.fetchRemote({ cwd: repo, remote: 'origin' })).toStrictEqual({ ok: true, value: undefined });
+      expect(runGitInFixture(repo, 'rev-parse', '@{upstream}').trim()).toBe(pushed);
+    });
+
+    it('fails with git message for a remote whose path does not exist', async () => {
+      const { repo } = await makeRepoWithUpstream();
+      runGitInFixture(repo, 'remote', 'set-url', 'origin', join(repo, 'missing-remote'));
+
+      expect(realGitWriter.fetchRemote({ cwd: repo, remote: 'origin' }).ok).toBe(false);
+    });
+  });
+
   describe('findMergeBase', () => {
     it('returns the commit shared by the ref and HEAD', async () => {
       const root = await makeTree({ 'content/Keep.md': 'x\n' });
@@ -53,6 +94,78 @@ describe('realGit', () => {
       const root = await makeTempDir('kb-no-repo-');
 
       expect(realGit.findTopLevel({ cwd: root }).ok).toBe(false);
+    });
+  });
+
+  describe('findUpstream', () => {
+    it('returns the remote and the remote-tracking ref of the current branch', async () => {
+      const { repo } = await makeRepoWithUpstream();
+      const branch = runGitInFixture(repo, 'branch', '--show-current').trim();
+
+      expect(realGit.findUpstream({ cwd: repo })).toStrictEqual({
+        ok: true,
+        value: { remote: 'origin', ref: `origin/${branch}` },
+      });
+    });
+
+    it('fails for a branch without an upstream', async () => {
+      const root = await makeTree({ 'Keep.md': 'x\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+
+      const answer = realGit.findUpstream({ cwd: root });
+
+      assert.ok(!answer.ok);
+      expect(answer.message).toContain('has no upstream branch');
+    });
+
+    it('fails for a detached HEAD', async () => {
+      const { repo } = await makeRepoWithUpstream();
+      runGitInFixture(repo, 'checkout', '--quiet', '--detach');
+
+      const answer = realGit.findUpstream({ cwd: repo });
+
+      assert.ok(!answer.ok);
+      expect(answer.message).toContain('detached');
+    });
+
+    it('fails for an upstream that is a local branch', async () => {
+      const root = await makeTree({ 'Keep.md': 'x\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      runGitInFixture(root, 'branch', '--quiet', 'base-branch');
+      runGitInFixture(root, 'branch', '--quiet', '--set-upstream-to', 'base-branch');
+
+      const answer = realGit.findUpstream({ cwd: root });
+
+      assert.ok(!answer.ok);
+      expect(answer.message).toContain('not a remote one');
+    });
+  });
+
+  describe('hasPathAtRef', () => {
+    it('reports a path present and a path absent at a ref, resolved against a nested directory', async () => {
+      const repo = await makeTree({ 'store/store.yaml': 'x\n' });
+      initGitRepo(repo);
+      commitAll(repo, 'base');
+      const store = join(repo, 'store');
+
+      expect(realGit.hasPathAtRef({ cwd: store, ref: 'HEAD', path: 'store.yaml' })).toStrictEqual({
+        ok: true,
+        value: true,
+      });
+      expect(realGit.hasPathAtRef({ cwd: store, ref: 'HEAD', path: 'missing.yaml' })).toStrictEqual({
+        ok: true,
+        value: false,
+      });
+    });
+
+    it('fails for a ref that does not exist', async () => {
+      const repo = await makeTree({ 'Keep.md': 'x\n' });
+      initGitRepo(repo);
+      commitAll(repo, 'base');
+
+      expect(realGit.hasPathAtRef({ cwd: repo, ref: 'no-such-ref', path: 'Keep.md' }).ok).toBe(false);
     });
   });
 
@@ -271,3 +384,15 @@ describe('realGitWriter', () => {
     });
   });
 });
+
+// region | Helpers
+
+/** Builds a committed repository whose current branch tracks a new bare remote. */
+async function makeRepoWithUpstream(): Promise<{ repo: string; remote: string }> {
+  const repo = await makeTree({ 'Keep.md': 'x\n' });
+  initGitRepo(repo);
+  commitAll(repo, 'base');
+  return { repo, remote: await addBareUpstream(repo) };
+}
+
+// endregion | Helpers
