@@ -61,8 +61,8 @@ export interface KbGitWriter {
    */
   commitDirectory(input: { cwd: string; message: string }): GitAnswer<string>;
   /**
-   * Fetches `remote` into its remote-tracking refs, failing rather than prompting when the remote asks for a
-   * credential.
+   * Fetches `remote` into its remote-tracking refs, failing rather than prompting when an HTTPS remote asks for
+   * a credential.
    */
   fetchRemote(input: { cwd: string; remote: string }): GitAnswer<undefined>;
   /**
