@@ -12,6 +12,8 @@ export type GitAnswer<T> = { ok: true; value: T } | { ok: false; message: string
 
 /** The git queries that kb makes, each returning parsed values. */
 export interface KbGit {
+  /** Counts the commits that `HEAD` has and `ref` lacks (`ahead`), and those that `ref` has and `HEAD` lacks (`behind`). */
+  countDivergence(input: { cwd: string; ref: string }): GitAnswer<{ ahead: number; behind: number }>;
   /**
    * Returns the absolute path of the git directory shared by every worktree of the repository containing `cwd`: the
    * main worktree's `.git` for a non-bare repository.
@@ -21,6 +23,13 @@ export interface KbGit {
   findMergeBase(input: { cwd: string; ref: string }): GitAnswer<string>;
   /** Returns the root of the working tree containing `cwd`, symlinks resolved. */
   findTopLevel(input: { cwd: string }): GitAnswer<string>;
+  /**
+   * Returns the remote and the remote-tracking ref (such as `origin/main`) of the current branch's upstream. Fails for a
+   * detached `HEAD`, a branch without an upstream, and an upstream that is a local branch.
+   */
+  findUpstream(input: { cwd: string }): GitAnswer<{ remote: string; ref: string }>;
+  /** Reports whether `ref` contains `path`, resolved against `cwd`. Fails when `ref` cannot be read. */
+  hasPathAtRef(input: { cwd: string; ref: string; path: string }): GitAnswer<boolean>;
   /**
    * Lists the files under `cwd` that the working tree adds, modifies, or renames relative to `base`, as paths relative
    * to the working tree's root. A rename is reported at its destination; a deletion is not reported.
@@ -52,6 +61,11 @@ export interface KbGitWriter {
    */
   commitDirectory(input: { cwd: string; message: string }): GitAnswer<string>;
   /**
+   * Fetches `remote` into its remote-tracking refs, failing rather than prompting when the remote asks for a
+   * credential.
+   */
+  fetchRemote(input: { cwd: string; remote: string }): GitAnswer<undefined>;
+  /**
    * Lists the paths under `cwd` that differ from `HEAD` or that git does not track and no ignore rule covers, relative
    * to the repository's root. A rename is reported at its destination.
    */
@@ -64,9 +78,12 @@ export interface KbGitWriter {
 
 /** The adapter that runs git. */
 export const realGit: KbGit = {
+  countDivergence,
   findCommonDir,
   findMergeBase,
   findTopLevel,
+  findUpstream,
+  hasPathAtRef,
   listChangedFiles,
   listScope,
 };
@@ -74,6 +91,7 @@ export const realGit: KbGit = {
 /** The writer that runs git. */
 export const realGitWriter: KbGitWriter = {
   commitDirectory,
+  fetchRemote,
   listUncommittedPaths,
   movePath,
   stageDirectory,
@@ -92,6 +110,17 @@ function commitDirectory(input: { cwd: string; message: string }): GitAnswer<str
   });
   if (!commit.ok) return commit;
   return mapAnswer(runGit({ cwd: input.cwd, args: ['rev-parse', 'HEAD'] }), (stdout) => stdout.trim());
+}
+
+/** Runs `git rev-list --left-right --count HEAD...<ref>`, whose left count is `HEAD`'s own commits. */
+function countDivergence(input: { cwd: string; ref: string }): GitAnswer<{ ahead: number; behind: number }> {
+  const answer = runGit({ cwd: input.cwd, args: ['rev-list', '--left-right', '--count', `HEAD...${input.ref}`] });
+  if (!answer.ok) return answer;
+  const [ahead, behind] = answer.value.trim().split(/\s+/).map(Number);
+  if (ahead === undefined || behind === undefined || Number.isNaN(ahead) || Number.isNaN(behind)) {
+    return { ok: false, message: `git rev-list printed unexpected counts: ${answer.value.trim()}` };
+  }
+  return { ok: true, value: { ahead, behind } };
 }
 
 /** Extracts git's stderr from a thrown `execFileSync` error, falling back to the error's own message. */
@@ -116,6 +145,44 @@ function findMergeBase(input: { cwd: string; ref: string }): GitAnswer<string> {
 /** Runs `git rev-parse --show-toplevel`. */
 function findTopLevel(input: { cwd: string }): GitAnswer<string> {
   return mapAnswer(runGit({ cwd: input.cwd, args: ['rev-parse', '--show-toplevel'] }), (stdout) => stdout.trim());
+}
+
+/** Runs `git fetch --quiet <remote>` with terminal prompts disabled. */
+function fetchRemote(input: { cwd: string; remote: string }): GitAnswer<undefined> {
+  const fetch = runGit({
+    cwd: input.cwd,
+    args: ['fetch', '--quiet', input.remote],
+    env: { GIT_TERMINAL_PROMPT: '0' },
+  });
+  return mapAnswer(fetch, () => undefined);
+}
+
+/** Reads the current branch with `git symbolic-ref`, then its upstream's short name and remote with `for-each-ref`. */
+function findUpstream(input: { cwd: string }): GitAnswer<{ remote: string; ref: string }> {
+  const branch = runGit({ cwd: input.cwd, args: ['symbolic-ref', '--quiet', 'HEAD'] });
+  if (!branch.ok) return { ok: false, message: 'HEAD is detached, so it has no upstream branch' };
+  const branchRef = branch.value.trim();
+  const upstream = runGit({
+    cwd: input.cwd,
+    args: ['for-each-ref', '--format=%(upstream:short)%00%(upstream:remotename)', branchRef],
+  });
+  if (!upstream.ok) return upstream;
+  const [ref = '', remote = ''] = upstream.value.trim().split('\0', 2);
+  const branchName = branchRef.replace(/^refs\/heads\//, '');
+  if (ref === '') return { ok: false, message: `the branch ${branchName} has no upstream branch` };
+  if (remote === '' || remote === '.') {
+    return {
+      ok: false,
+      message: `the upstream of the branch ${branchName} is the local branch ${ref}, not a remote one`,
+    };
+  }
+  return { ok: true, value: { remote, ref } };
+}
+
+/** Runs `git ls-tree --name-only <ref> -- <path>`, which prints the path only when `ref` contains it. */
+function hasPathAtRef(input: { cwd: string; ref: string; path: string }): GitAnswer<boolean> {
+  const listing = runGit({ cwd: input.cwd, args: ['ls-tree', '--name-only', input.ref, '--', input.path] });
+  return mapAnswer(listing, (stdout) => stdout.trim() !== '');
 }
 
 /** Runs `git diff` of the working tree against `base`, limited to `cwd`. */
@@ -194,11 +261,17 @@ function parseStatusPaths(stdout: string): string[] {
  * Runs `git -C cwd <args>` and returns its stdout, or a failure that contains git's own stderr. A git that cannot be
  * spawned fails the same way as one that exits non-zero, so the caller receives both as one kind of failure.
  */
-function runGit(input: { cwd: string; args: readonly string[]; maxBuffer?: number }): GitAnswer<string> {
+function runGit(input: {
+  cwd: string;
+  args: readonly string[];
+  env?: Readonly<Record<string, string>>;
+  maxBuffer?: number;
+}): GitAnswer<string> {
   try {
     const stdout = execFileSync('git', ['-C', input.cwd, ...input.args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
+      ...(input.env !== undefined && { env: { ...process.env, ...input.env } }),
       ...(input.maxBuffer !== undefined && { maxBuffer: input.maxBuffer }),
     });
     return { ok: true, value: stdout };
