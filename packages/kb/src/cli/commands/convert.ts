@@ -100,27 +100,19 @@ export async function runConvert(input: {
     if (!resolved.ok) return buildUsageError(`${resolved.message}\n`);
     storePath = resolved.store.path;
   }
-  const latest = await (input.lookupLatestRelease ?? lookupLatestRelease)();
-  const releaseRefusal = findReleaseRefusal({ running: resolveSelfVersion(import.meta.url), latest });
-  const release = releaseRefusal === undefined ? {} : { releaseRefusal };
+  const release = await checkRelease(input.lookupLatestRelease ?? lookupLatestRelease);
   const plans: ConversionPlan[] =
     storePath === undefined
       ? await planRegistryConversions({ registry, git, ...release })
       : [await planConversion({ storePath, registry, git, ...release })];
 
   const reports = plans.map(buildStoreReport);
-  let stderr = '';
   const [only] = plans;
+  let stderr = '';
   if (!options.dryRun && only?.status === 'planned') {
-    const applied = await applyConversion({ storePath: only.path, conversion: only.conversion, writer: git.writer });
-    if (applied.ok) {
-      reports[0] = { ...buildStoreReport(only), status: 'converted', commits: applied.commits };
-    } else {
-      const { step, message, moveCommit } = applied;
-      const failure = { step, message, ...(moveCommit !== undefined && { moveCommit }) };
-      reports[0] = { ...buildStoreReport(only), status: 'failed', failure };
-      stderr = formatApplyFailure(applied);
-    }
+    const applied = await applyPlannedConversion(only, git.writer);
+    reports[0] = applied.report;
+    stderr = applied.stderr;
   }
 
   const stdout = options.json ? `${JSON.stringify({ stores: reports }, null, 2)}\n` : formatText(reports, options);
@@ -168,6 +160,19 @@ export function parseConvertArgs(argv: readonly string[]): ConvertOptions {
 
 // region | Helpers
 
+/** Applies a planned conversion and returns the store's report of it, with the failure to print on stderr, if any. */
+async function applyPlannedConversion(
+  plan: Extract<ConversionPlan, { status: 'planned' }>,
+  writer: KbGitWriter,
+): Promise<{ report: StoreReport; stderr: string }> {
+  const applied = await applyConversion({ storePath: plan.path, conversion: plan.conversion, writer });
+  if (applied.ok)
+    return { report: { ...buildStoreReport(plan), status: 'converted', commits: applied.commits }, stderr: '' };
+  const { step, message, moveCommit } = applied;
+  const failure = { step, message, ...(moveCommit !== undefined && { moveCommit }) };
+  return { report: { ...buildStoreReport(plan), status: 'failed', failure }, stderr: formatApplyFailure(applied) };
+}
+
 /** The boolean flags that `kb convert` accepts, by each spelling. */
 const FLAGS: Readonly<Record<string, 'all' | 'dryRun' | 'help' | 'json' | 'verbose'>> = {
   '--all': 'all',
@@ -211,6 +216,12 @@ function buildStoreReport(plan: ConversionPlan): StoreReport {
 /** Builds a usage-error output (exit 2). */
 function buildUsageError(message: string): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb convert: ${message}` };
+}
+
+/** Looks up the newest release and returns the refusal that it produces, as an object to spread into a plan's input. */
+async function checkRelease(lookup: () => Promise<ReleaseLookup>): Promise<{ releaseRefusal?: ConversionRefusal }> {
+  const releaseRefusal = findReleaseRefusal({ running: resolveSelfVersion(import.meta.url), latest: await lookup() });
+  return releaseRefusal === undefined ? {} : { releaseRefusal };
 }
 
 /** Counts the reports of one status. */
