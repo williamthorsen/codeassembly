@@ -7,8 +7,7 @@ import { judgeCanonicalFile } from '../lib/canonical-file-check.ts';
 
 const MANAGED_FIX =
   "Run `kb scaffold` to write an absent file. To replace a stale one, first move any hook of the store's own into " +
-  '`lefthook-local.yml`, any CI job into a workflow file of its own, and any ignore rule into `.git/info/exclude` or a ' +
-  "subdirectory's `.gitignore`, then run `kb scaffold --force`";
+  '`lefthook-local.yml` and any CI job into a workflow file of its own, then run `kb scaffold --force`';
 
 const SEEDED_FIX = 'Run `kb scaffold` to write the seed, then edit it for the store';
 

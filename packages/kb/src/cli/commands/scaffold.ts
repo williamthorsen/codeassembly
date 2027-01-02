@@ -77,10 +77,10 @@ See "Checking a store's repository setup" in the kb package's docs/store-mainten
 
 Options:
   --force       Also replace each existing managed file with a fresh seed:
-                .editorconfig, .gitignore, .prettierrc.yaml, lefthook.yml,
-                code-quality.yaml, the sources folder's .gitattributes, and
-                the schema copies. A seeded file, such as .kb/config.yaml, is
-                the store's once written and is never replaced.
+                .editorconfig, .prettierrc.yaml, lefthook.yml, code-quality.yaml,
+                the sources folder's .gitattributes, and the schema copies. A
+                seeded file, such as .gitignore or .kb/config.yaml, is the
+                store's once written and is never replaced.
   --kb <name>   Use the named store from the kb.yaml registry. Without it, the
                 nearest ancestor .kb/ directory is used.
   -h, --help    Show this help.

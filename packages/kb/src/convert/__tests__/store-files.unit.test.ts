@@ -3,7 +3,7 @@ import { parse } from 'yaml';
 
 import { KB_MEMEX_RECORD_TYPES } from '../../layout/memex-declaration.ts';
 import { selectCanonicalFiles } from '../../scaffold/canonical-set.ts';
-import { renderSourcesGitattributesSeed } from '../../scaffold/render-seeds.ts';
+import { renderGitignoreSeed, renderSourcesGitattributesSeed } from '../../scaffold/render-seeds.ts';
 import { WRITER_LEVEL } from '../../store/writer-level.ts';
 import { createMemoryFileSource } from '../../test-utils/memory-file-source.ts';
 import { assignPaths } from '../assign-paths.ts';
@@ -87,6 +87,14 @@ describe(buildStoreFiles, () => {
     for (const file of managed) {
       expect(writes.has(file.path), file.path).toBe(true);
     }
+  });
+
+  it('keeps an existing .gitignore and writes the seed when the store has none', async () => {
+    const withIgnore = await buildMemoryStoreFiles({ '.gitignore': '.idea/\n' });
+    const withoutIgnore = await buildMemoryStoreFiles({});
+
+    expect(withIgnore.writes.has('.gitignore')).toBe(false);
+    expect(withoutIgnore.writes.get('.gitignore')).toBe(renderGitignoreSeed());
   });
 
   it('deletes .kb/schema.yaml when the store has one', async () => {

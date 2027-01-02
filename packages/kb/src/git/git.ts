@@ -72,8 +72,11 @@ export interface KbGitWriter {
   listUncommittedPaths(input: { cwd: string }): GitAnswer<string[]>;
   /** Renames a tracked file with `git mv`, creating the destination's parent folders. */
   movePath(input: { cwd: string; from: string; to: string }): GitAnswer<undefined>;
-  /** Stages every addition, change, and deletion under `cwd`. */
-  stageDirectory(input: { cwd: string }): GitAnswer<undefined>;
+  /**
+   * Stages the addition, change, or deletion of each path, taken literally rather than as a glob. A path that git does
+   * not track and that an ignore rule covers is left out, so that it stays ignored.
+   */
+  stagePaths(input: { cwd: string; paths: readonly string[] }): GitAnswer<undefined>;
 }
 
 /** The adapter that runs git. */
@@ -94,7 +97,7 @@ export const realGitWriter: KbGitWriter = {
   fetchRemote,
   listUncommittedPaths,
   movePath,
-  stageDirectory,
+  stagePaths,
 };
 
 // region | Helpers
@@ -185,6 +188,11 @@ function hasPathAtRef(input: { cwd: string; ref: string; path: string }): GitAns
   return mapAnswer(listing, (stdout) => stdout.trim() !== '');
 }
 
+/** Joins paths into the NUL-terminated list that git reads from stdin under `-z` or `--pathspec-file-nul`. */
+function joinNulTerminated(paths: readonly string[]): string {
+  return paths.map((path) => `${path}\0`).join('');
+}
+
 /** Runs `git diff` of the working tree against `base`, limited to `cwd`. */
 function listChangedFiles(input: { cwd: string; base: string }): GitAnswer<string[]> {
   // `-z` emits NUL-delimited, unquoted paths so that names with non-ASCII bytes survive verbatim (git's default
@@ -265,17 +273,23 @@ function runGit(input: {
   cwd: string;
   args: readonly string[];
   env?: Readonly<Record<string, string>>;
+  input?: string;
   maxBuffer?: number;
+  successStatuses?: readonly number[];
 }): GitAnswer<string> {
   try {
     const stdout = execFileSync('git', ['-C', input.cwd, ...input.args], {
       encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
       ...(input.env !== undefined && { env: { ...process.env, ...input.env } }),
+      ...(input.input !== undefined && { input: input.input }),
       ...(input.maxBuffer !== undefined && { maxBuffer: input.maxBuffer }),
     });
     return { ok: true, value: stdout };
   } catch (error) {
+    if (isRecord(error) && input.successStatuses?.includes(Number(error['status'])) === true) {
+      return { ok: true, value: typeof error['stdout'] === 'string' ? error['stdout'] : '' };
+    }
     return { ok: false, message: extractGitErrorMessage(error) };
   }
 }
@@ -285,9 +299,30 @@ function splitNulDelimited(stdout: string): string[] {
   return stdout.split('\0').filter((entry) => entry !== '');
 }
 
-/** Runs `git add --all -- .` from `cwd`. */
-function stageDirectory(input: { cwd: string }): GitAnswer<undefined> {
-  return mapAnswer(runGit({ cwd: input.cwd, args: ['add', '--all', '--', '.'] }), () => undefined);
+/**
+ * Runs `git check-ignore` on the paths, then `git add --all` on the paths that it does not report, passing both lists
+ * on stdin so that a large conversion stays within the OS limit on arguments.
+ */
+function stagePaths(input: { cwd: string; paths: readonly string[] }): GitAnswer<undefined> {
+  if (input.paths.length === 0) return { ok: true, value: undefined };
+  // Without `--no-index`, `check-ignore` does not report a tracked path, so a tracked file that an ignore rule matches
+  // is still staged. It exits 1 when it reports no path.
+  const check = runGit({
+    cwd: input.cwd,
+    args: ['check-ignore', '-z', '--stdin'],
+    input: joinNulTerminated(input.paths),
+    successStatuses: [1],
+  });
+  if (!check.ok) return check;
+  const ignored = new Set(splitNulDelimited(check.value));
+  const paths = input.paths.filter((path) => !ignored.has(path));
+  if (paths.length === 0) return { ok: true, value: undefined };
+  const add = runGit({
+    cwd: input.cwd,
+    args: ['--literal-pathspecs', 'add', '--all', '--pathspec-from-file=-', '--pathspec-file-nul'],
+    input: joinNulTerminated(paths),
+  });
+  return mapAnswer(add, () => undefined);
 }
 
 // endregion | Helpers

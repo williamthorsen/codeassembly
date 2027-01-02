@@ -10,7 +10,7 @@
           "checklist": "repository",
           "checks": [
             ".editorconfig matches the kb seed",
-            ".gitignore matches the kb seed",
+            ".gitignore is present",
             ".kb/config.yaml is present",
             ".kb/tag-aliases.yaml is present",
             ".prettierrc.yaml matches the kb seed for the legacy layout",
@@ -35,7 +35,7 @@
       "esbuildVersion": "0.28.2",
       "inputs": [
         {
-          "hash": "3ff2ae2a",
+          "hash": "7b9a38af",
           "kind": "module",
           "path": "kits/default.ts"
         },
@@ -80,7 +80,7 @@
           "path": "../src/layout/store-layout.ts"
         },
         {
-          "hash": "9c294d98",
+          "hash": "7b7896fb",
           "kind": "module",
           "path": "../src/scaffold/canonical-set.ts"
         },
@@ -104,8 +104,8 @@
       "path": "kits/default.js",
       "readyupVersion": "0.48.1",
       "source": "kits/default.ts",
-      "sourceHash": "3ff2ae2a",
-      "targetHash": "34fedf2a"
+      "sourceHash": "7b9a38af",
+      "targetHash": "ed17dfc8"
     }
   ]
 }

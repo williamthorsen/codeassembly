@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
+import { GITIGNORE_FILE } from '../../../src/layout/index.ts';
 import { CANONICAL_FILES, type CanonicalFile } from '../../../src/scaffold/canonical-set.ts';
 import { judgeCanonicalFile } from '../canonical-file-check.ts';
 
@@ -26,6 +27,13 @@ describe(judgeCanonicalFile, () => {
       ok: false,
       detail: 'differs from the kb seed',
     });
+  });
+
+  it('accepts a .gitignore that adds entries to its seed', () => {
+    const file = CANONICAL_FILES.find((entry) => entry.path === GITIGNORE_FILE);
+    assert.ok(file);
+
+    expect(judgeCanonicalFile(file, `${file.render({ name: '' })}.idea/\n`)).toEqual({ ok: true });
   });
 
   it('accepts a seeded file whatever it contains', () => {

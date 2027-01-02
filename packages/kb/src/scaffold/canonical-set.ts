@@ -78,7 +78,7 @@ export const CANONICAL_DIRECTORIES: Readonly<Record<StoreLayout, readonly string
 /** The canonical files of both layouts; {@link selectCanonicalFiles} returns those of one. */
 export const CANONICAL_FILES: readonly CanonicalFile[] = [
   { path: EDITORCONFIG_FILE, ownership: 'managed', render: renderEditorconfigSeed },
-  { path: GITIGNORE_FILE, ownership: 'managed', render: renderGitignoreSeed },
+  { path: GITIGNORE_FILE, ownership: 'seeded', render: renderGitignoreSeed },
   { path: CONFIG_FILE, ownership: 'seeded', render: renderConfigSeed },
   { path: ALIASES_FILE, ownership: 'seeded', render: renderAliasesSeed },
   { path: PRETTIER_CONFIG_FILE, ownership: 'managed', render: renderPrettierSeed, layout: 'legacy' },
