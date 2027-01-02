@@ -38,9 +38,8 @@ export interface TaxonomyDeclaration {
  *
  * Throws a {@link KbLoaderError} on a malformed key, or on an existing file that cannot be safely appended to: one
  * that fails to parse, one whose top level is not a mapping, and one whose `domains` or `provisional` block contains
- * something other than a mapping. Throws a `KbWriteGuardError` when the store refuses this release's writes. Other I/O errors
- * propagate. The file is `kb`'s own configuration, which both store
- * layouts keep in `.kb/`.
+ * something other than a mapping. Throws a `KbWriteGuardError` when the store refuses this release's writes. Other
+ * I/O errors propagate. The file is `kb`'s own configuration, which both store layouts keep in `.kb/`.
  */
 export async function writeTaxonomy(input: {
   kbRoot: KbRoot;

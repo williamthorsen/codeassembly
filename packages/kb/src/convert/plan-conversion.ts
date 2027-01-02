@@ -36,9 +36,9 @@ export const STORE_PATH = '.';
  * `readonly`, a store outside a git working tree, and one with uncommitted or untracked changes. It also fetches the
  * branch's upstream, and refuses a branch without one that can be fetched, an upstream that already has `store.yaml`,
  * and a `HEAD` that differs from the upstream, because another clone may have converted the store. A `releaseRefusal`,
- * which the caller computes once for a run, is added to those refusals. Only when none of
- * those applies does it compute the conversion, reading the store from the git index, with the entry's name as the
- * store's `id` and its description as the `title`, and add the refusals that the conversion reports.
+ * which the caller computes once for a run, is added to those refusals. Only when none of those applies does it
+ * compute the conversion, reading the store from the git index, with the entry's name as the store's `id` and its
+ * description as the `title`, and add the refusals that the conversion reports.
  */
 export async function planConversion(input: {
   storePath: string;

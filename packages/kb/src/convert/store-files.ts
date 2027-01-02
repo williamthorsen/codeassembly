@@ -17,8 +17,7 @@ export const LEGACY_SCHEMA_FILE = `${KB_DIR}/schema.yaml`;
  * `visibility` that `.kb/config.yaml` declared, a sidecar pattern for every file under `records/` that is not a record,
  * and `kb`'s record types; `.kb/config.yaml` without those two keys, with its comments kept, and with a
  * `min-writer-level` of this release's {@link WRITER_LEVEL}, so that an older writer refuses the store; and the memex
- * layout's
- * canonical files. A managed file is written whenever its content after the moves differs from its seed, as
+ * layout's canonical files. A managed file is written whenever its content after the moves differs from its seed, as
  * `kb scaffold --force` does, and a seeded file only when it is absent. `.kb/schema.yaml` is deleted.
  */
 export async function buildStoreFiles(input: {
