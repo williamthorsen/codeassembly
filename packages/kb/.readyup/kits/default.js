@@ -7735,7 +7735,7 @@ var SHIPPED_SCHEMAS = {
 // src/scaffold/canonical-set.ts
 var CANONICAL_FILES = [
   { path: EDITORCONFIG_FILE, ownership: "managed", render: renderEditorconfigSeed },
-  { path: GITIGNORE_FILE, ownership: "managed", render: renderGitignoreSeed },
+  { path: GITIGNORE_FILE, ownership: "seeded", render: renderGitignoreSeed },
   { path: CONFIG_FILE, ownership: "seeded", render: renderConfigSeed },
   { path: ALIASES_FILE, ownership: "seeded", render: renderAliasesSeed },
   { path: PRETTIER_CONFIG_FILE, ownership: "managed", render: renderPrettierSeed, layout: "legacy" },
@@ -7784,7 +7784,7 @@ function judgeCanonicalFile(file, content) {
 }
 
 // .readyup/kits/default.ts
-var MANAGED_FIX = "Run `kb scaffold` to write an absent file. To replace a stale one, first move any hook of the store's own into `lefthook-local.yml`, any CI job into a workflow file of its own, and any ignore rule into `.git/info/exclude` or a subdirectory's `.gitignore`, then run `kb scaffold --force`";
+var MANAGED_FIX = "Run `kb scaffold` to write an absent file. To replace a stale one, first move any hook of the store's own into `lefthook-local.yml` and any CI job into a workflow file of its own, then run `kb scaffold --force`";
 var SEEDED_FIX = "Run `kb scaffold` to write the seed, then edit it for the store";
 var default_default = defineRdyKit({
   description: "Knowledge-base repository setup",

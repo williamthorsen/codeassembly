@@ -181,6 +181,16 @@ describe(scaffold, () => {
     expect(await readFile(join(storePath, ALIASES_FILE), 'utf8')).toBe('aliases:\n  typescript: [ts]\n');
   });
 
+  it('keeps the entries of an existing .gitignore under force', async () => {
+    const storePath = await makeTempDir('kb-scaffold-');
+    await writeFile(join(storePath, GITIGNORE_FILE), '.idea/\n', 'utf8');
+
+    const entries = await scaffold({ storePath, name: STORE_NAME, force: true });
+
+    expect(entries).toContainEqual({ path: GITIGNORE_FILE, action: 'present' });
+    expect(await readFile(join(storePath, GITIGNORE_FILE), 'utf8')).toBe('.idea/\n');
+  });
+
   it('reports an existing directory as present, force or not', async () => {
     const storePath = await makeTempDir('kb-scaffold-');
     await mkdir(join(storePath, EVENTS_DIR), { recursive: true });
