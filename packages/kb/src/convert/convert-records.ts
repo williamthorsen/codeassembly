@@ -3,7 +3,7 @@ import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
 import type { KbAssertionSource } from '../store/domain.ts';
 import { buildMemexAssertion, buildMemexObservation, buildMemexSource } from '../store/map-memex.ts';
 import { classifyLegacySource, renderMemexSource } from '../store/map-sources.ts';
-import { lookupKey } from '../vault-integrity/wikilink-parse.ts';
+import { extractTarget, lookupKey } from '../vault-integrity/wikilink-parse.ts';
 import type { AssignedRecord } from './assign-paths.ts';
 import { type LinkContext, rewriteRecordBody } from './rewrite-links.ts';
 import type { ConversionRefusal } from './types.ts';
@@ -195,7 +195,7 @@ function resolveRecord(value: string, context: LinkContext): AssignedRecord | un
   const byPath = records.get(value);
   if (byPath !== undefined) return byPath;
   const inner = WIKILINK_VALUE.exec(value)?.[1] ?? value;
-  const target = (inner.split('|', 1)[0] ?? '').split('#', 1)[0]?.trim() ?? '';
+  const target = extractTarget(inner) ?? '';
   const paths = [...(context.index.get(lookupKey(target)) ?? [])];
   const [path] = paths;
   return paths.length === 1 && path !== undefined ? records.get(path) : undefined;
