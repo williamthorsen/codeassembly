@@ -35,6 +35,22 @@ describe(applyConversion, () => {
     expect(findings.filter((finding) => finding.severity === 'error')).toEqual([]);
   });
 
+  it('writes a title link on a table row in the form that memex resolves', async () => {
+    const { store } = await makeLegacyStoreRepo();
+    const conversion = await planStore(store);
+
+    await applyConversion({ storePath: store, conversion, writer: realGitWriter });
+
+    const [path, text] =
+      Object.entries(conversion.writes).find(([key]) => key.includes('/prettier-reflows-markdown-tables--')) ?? [];
+    assert.ok(path !== undefined && text !== undefined);
+    expect(text).toMatch(
+      /\| `printWidth` \| .*\[\[prettier-wraps-prose-at-120-columns--\w+\\\|Prettier wraps prose at 120 columns\]\]/,
+    );
+    const { findings } = await checkMemexStore({ kbRoot: store });
+    expect(findings.filter((finding) => finding.rule === 'memex.unresolved-reference')).toEqual([]);
+  });
+
   it("keeps each moved file's history across the move commit", async () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const conversion = await planStore(store);

@@ -16,6 +16,10 @@ See [the wrapping note](<./Prettier wraps prose at 120 columns.md>) and
 
 ![[table.png]]
 
+| Option       | Set by                                                        |
+| ------------ | ------------------------------------------------------------- |
+| `printWidth` | `.editorconfig` (see [[Prettier wraps prose at 120 columns]]) |
+
 A shell test such as `[[ -z "$x" ]]` is not a link, and neither is this one:
 
 ```bash
