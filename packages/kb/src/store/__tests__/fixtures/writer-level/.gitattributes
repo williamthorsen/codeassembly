@@ -1,0 +1,2 @@
+# Each fixture is a writer's output byte for byte, including the CRLF line endings of a source document.
+*.txt -text

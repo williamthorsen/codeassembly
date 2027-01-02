@@ -8,6 +8,7 @@ import { detectStoreLayout } from '../layout/detect-store-layout.ts';
 import { buildSourcePath, deriveSourceBasename, MEMEX_SOURCES_DIR, MEMEX_SOURCES_FOLDER } from '../layout/index.ts';
 import { renderFrontmatterFields } from '../note-io/yaml-fields.ts';
 import { computeSourceDigest, type KbSource, parseSource, renderSource } from '../records/source.ts';
+import { requireStoreWritable } from '../store/guard-store-write.ts';
 import { buildMemexSource, mapMemexSource } from '../store/map-memex.ts';
 import { wrapMemexContent } from '../store/write-result.ts';
 import { findSource } from './find-source.ts';
@@ -50,11 +51,13 @@ export interface WriteSourceResult {
  * write; a source without a title takes its external identifier as the title. Two concurrent writers of one identifier
  * can both write there, and a later `findSource` for the identifier throws.
  *
- * Throws on input that would not parse back as a valid source record, on a source that memex's validation refuses,
- * and on any I/O error other than the target existing.
+ * Throws a `KbWriteGuardError` when the store refuses this release's writes, and throws on input that would not parse
+ * back as a valid source record, on a source that memex's validation refuses, and on any I/O error other than the
+ * target existing.
  */
 export async function writeSource(input: { storePath: string; source: SourceInput }): Promise<WriteSourceResult> {
   const { storePath, source } = input;
+  await requireStoreWritable({ root: storePath });
   const record: KbSource = {
     recordType: 'source',
     externalId: source.externalId,

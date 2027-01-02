@@ -6,9 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { deriveSourceBasename, SOURCES_DIR } from '../../layout/index.ts';
 import { readNoteContent } from '../../note-io/read-note.ts';
 import { computeSourceDigest, parseSource } from '../../records/source.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import { openKbStore } from '../../store/open-kb-store.ts';
 import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
+import { readDirectoryFiles } from '../../test-utils/read-directory-files.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { type SourceInput, writeSource } from '../write-source.ts';
 
 const source: SourceInput = {
@@ -151,5 +154,16 @@ describe('writeSource in the memex layout', () => {
     const read = await (await openKbStore({ root: storePath })).findSource(unterminated.externalId);
     expect(read?.path).toBe(result.relativePath);
     expect(read?.document).toBe(unterminated.document);
+  });
+});
+
+describe('writeSource, in a store that requires a higher writer level', () => {
+  it.each(['legacy', 'memex'] as const)('throws a KbWriteGuardError and writes nothing (%s)', async (layout) => {
+    const storePath = await copyFixtureStore(layout);
+    await requireHigherWriterLevel(storePath);
+    const before = await readDirectoryFiles(storePath);
+
+    await expect(writeSource({ storePath, source })).rejects.toSatisfy(isKbWriteGuardError);
+    expect(await readDirectoryFiles(storePath)).toStrictEqual(before);
   });
 });

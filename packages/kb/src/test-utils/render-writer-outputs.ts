@@ -1,13 +1,14 @@
+import { type SourceInput, writeSource } from '../sources/write-source.ts';
 import { createAssertion, type NewAssertion, supersedeAssertion, updateAssertion } from '../store/write-assertion.ts';
 import { createObservation, type NewObservation, updateObservation } from '../store/write-observation.ts';
 import { copyFixtureStore } from './copy-fixture-store.ts';
 import { readDirectoryFiles } from './read-directory-files.ts';
 
 /**
- * Runs every record writer on a fresh copy of each layout's fixture store with fixed inputs, and returns what each
- * call wrote, keyed by `<layout>/<writer>-<case>.txt`. Each value lists the files that the call added or changed, in
- * path order, under a `=== <path> ===` line. An id that a writer mints reads as `{minted-id}`, because it differs on
- * every run.
+ * Runs every record writer and `writeSource` on a fresh copy of each layout's fixture store with fixed inputs, and
+ * returns what each call wrote, keyed by `<layout>/<case>.txt`. Each value lists the files that the call added or
+ * changed, in path order, under a `=== <path> ===` line. An id that a writer mints reads as `{minted-id}`, because it
+ * differs on every run, and a timestamp that a writer sets to the time of the write reads as `{write-time}`.
  */
 export async function renderWriterOutputs(): Promise<Record<string, string>> {
   const outputs: Record<string, string> = {};
@@ -17,7 +18,9 @@ export async function renderWriterOutputs(): Promise<Record<string, string>> {
       const before = await readDirectoryFiles(root);
       const result = await writerCase.write({ root, layout });
       if (!result.ok) throw new Error(`${layout}/${writerCase.name}: ${result.errors.join('; ')}`);
-      outputs[`${layout}/${writerCase.name}.txt`] = serializeChanges(before, await readDirectoryFiles(root));
+      const output = serializeChanges(before, await readDirectoryFiles(root));
+      outputs[`${layout}/${writerCase.name}.txt`] =
+        writerCase.writeTime === undefined ? output : output.replaceAll(writerCase.writeTime, '$1{write-time}');
     }
   }
   return outputs;
@@ -31,6 +34,8 @@ type Layout = 'legacy' | 'memex';
 /** One writer call whose output the writer level fixes. */
 interface WriterCase {
   name: string;
+  /** Matches a timestamp that the writer sets to the time of the write, capturing the text before it. */
+  writeTime?: RegExp;
   write(input: { root: string; layout: Layout }): Promise<{ ok: true } | { ok: false; errors: string[] }>;
 }
 
@@ -74,6 +79,15 @@ const NEW_OBSERVATION: NewObservation = {
   body: 'What happened.\n',
 };
 
+const NEW_SOURCE: SourceInput = {
+  externalId: 'email:<writer-level@mail.example.com>',
+  date: '2026-12-01T10:00:00Z',
+  author: 'sender@example.com',
+  recipients: ['one@example.com'],
+  title: 'Terms',
+  document: '\nDear all,\r\n\r\nThe terms are [[not a link]].\r\n',
+};
+
 const WRITER_CASES: readonly WriterCase[] = [
   {
     name: 'create-assertion',
@@ -87,6 +101,14 @@ const WRITER_CASES: readonly WriterCase[] = [
     name: 'supersede-assertion',
     write: ({ root, layout }) =>
       supersedeAssertion({ root, path: EXISTING_ASSERTION_PATHS[layout], folder: 'tooling', assertion: NEW_ASSERTION }),
+  },
+  {
+    name: 'create-source',
+    writeTime: /^(created-at: ).+$/gm,
+    write: async ({ root }) => {
+      const written = await writeSource({ storePath: root, source: NEW_SOURCE });
+      return written.status === 'written' ? { ok: true } : { ok: false, errors: [`the source was ${written.status}`] };
+    },
   },
   {
     name: 'update-assertion',
