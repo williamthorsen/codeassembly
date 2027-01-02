@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
+import { readDirectoryFiles } from '../../test-utils/read-directory-files.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { openKbStore } from '../open-kb-store.ts';
 import {
   createObservation,
@@ -169,6 +171,21 @@ describe(updateObservation, () => {
     const result = await updateObservation({ root, id: NEW_ID, changes: { title: 'x' } });
 
     expect(result).toMatchObject({ ok: false, reason: 'not-found' });
+  });
+});
+
+describe('the observation writers, on a store that requires a higher writer level', () => {
+  it.each(LAYOUTS)('refuse as outdated and leave the store unchanged (%s)', async (layout) => {
+    const root = await copyFixtureStore(layout);
+    await requireHigherWriterLevel(root);
+    const before = await readDirectoryFiles(root);
+
+    const created = await createObservation({ root, observation: NEW_OBSERVATION });
+    const updated = await updateObservation({ root, id: EXISTING_ID, changes: { title: 'x' } });
+
+    expect(created).toMatchObject({ ok: false, reason: 'outdated' });
+    expect(updated).toMatchObject({ ok: false, reason: 'outdated' });
+    expect(await readDirectoryFiles(root)).toStrictEqual(before);
   });
 });
 

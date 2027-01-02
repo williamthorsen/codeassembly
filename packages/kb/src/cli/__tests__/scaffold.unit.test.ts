@@ -28,6 +28,7 @@ import { makeLefthookCommonDir } from '../../test-utils/make-lefthook-common-dir
 import { DECLARED_CONFIG, makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { isRecord } from '../../type-guards.ts';
 import { run } from '../run.ts';
 
@@ -321,6 +322,19 @@ describe('kb scaffold', () => {
     const result = await run({ argv: [], cwd: process.cwd() });
 
     expect(result.stdout).toContain('scaffold');
+  });
+});
+
+describe('kb scaffold, on a store that requires a higher writer level', () => {
+  it('refuses with exit 2, naming the required level, and writes nothing', async () => {
+    const store = await makeMemexStore();
+    await requireHigherWriterLevel(store);
+
+    const result = await run({ lefthook: makeFakeLefthook(), argv: ['scaffold'], cwd: store });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('requires writer level');
+    expect(await pathExists(join(store, README_FILE))).toBe(false);
   });
 });
 

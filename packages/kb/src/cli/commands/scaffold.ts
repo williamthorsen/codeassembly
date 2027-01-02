@@ -11,6 +11,7 @@ import { KB_DIR, resolveKbDir } from '../../layout/index.ts';
 import { type KbLefthook, realLefthook } from '../../lefthook/lefthook.ts';
 import { type RefreshOutcome, refreshSharedHooks } from '../../scaffold/refresh-shared-hooks.ts';
 import { scaffold, type ScaffoldEntry } from '../../scaffold/scaffold.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import type { StoreRef } from '../format.ts';
 import { takeInlineValue, takeValue } from '../parse-flag-value.ts';
 import { resolveStore } from '../resolve-store.ts';
@@ -87,8 +88,9 @@ Options:
 Exit codes:
   0  every canonical file is present, whether it was written or already there,
      and whether or not the shared hooks were refreshed
-  2  usage error, unresolvable store, a store marked readonly in kb.yaml, or a
-     resolved path containing no ${KB_DIR}/
+  2  usage error, unresolvable store, a store marked readonly in kb.yaml, a
+     resolved path containing no ${KB_DIR}/, or a store whose min-writer-level
+     is above this kb's writer level
 `;
 
 /**
@@ -137,12 +139,18 @@ export async function runScaffold(input: {
   }
 
   const git = input.git ?? realGit;
-  const entries = await scaffold({
-    storePath: store.path,
-    name: store.name ?? resolveRepositoryName({ storePath: store.path, git }),
-    force: options.force,
-    declaration: await readDeclaredScope(store.path),
-  });
+  let entries: readonly ScaffoldEntry[];
+  try {
+    entries = await scaffold({
+      storePath: store.path,
+      name: store.name ?? resolveRepositoryName({ storePath: store.path, git }),
+      force: options.force,
+      declaration: await readDeclaredScope(store.path),
+    });
+  } catch (error) {
+    if (isKbWriteGuardError(error)) return buildRefusal(error.message);
+    throw error;
+  }
   const refresh = refreshSharedHooks({ storePath: store.path, git, lefthook: input.lefthook ?? realLefthook });
   return {
     exitCode: 0,

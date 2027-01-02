@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
+import { readDirectoryFiles } from '../../test-utils/read-directory-files.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import type { KbStoredAssertion } from '../domain.ts';
 import { openKbStore } from '../open-kb-store.ts';
 import { createAssertion, type NewAssertion, supersedeAssertion, updateAssertion } from '../write-assertion.ts';
@@ -180,6 +182,24 @@ describe(supersedeAssertion, () => {
     });
 
     expect(result).toMatchObject({ ok: false, reason: 'not-found' });
+  });
+});
+
+describe('the assertion writers, on a store that requires a higher writer level', () => {
+  it.each(LAYOUTS)('refuse as outdated and leave the store unchanged (%s)', async (layout) => {
+    const root = await copyFixtureStore(layout);
+    await requireHigherWriterLevel(root);
+    const before = await readDirectoryFiles(root);
+    const path = EXISTING_PATHS[layout];
+
+    const results = [
+      await createAssertion({ root, folder: 'tooling', assertion: NEW_ASSERTION }),
+      await supersedeAssertion({ root, path, folder: 'tooling', assertion: NEW_ASSERTION }),
+      await updateAssertion({ root, path, changes: { title: 'x' } }),
+    ];
+
+    for (const result of results) expect(result).toMatchObject({ ok: false, reason: 'outdated' });
+    expect(await readDirectoryFiles(root)).toStrictEqual(before);
   });
 });
 

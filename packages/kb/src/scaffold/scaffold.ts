@@ -5,6 +5,7 @@ import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { pathExists } from '../filesystem/exists.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import { detectStoreLayout } from '../layout/detect-store-layout.ts';
+import { requireStoreWritable } from '../store/guard-store-write.ts';
 import { CANONICAL_DIRECTORIES, selectCanonicalFiles } from './canonical-set.ts';
 
 /**
@@ -34,7 +35,8 @@ export interface ScaffoldEntry {
  * `scaffold` does not write `store.yaml` itself.
  *
  * The function asserts nothing about the store's existence: A caller that requires one to exist, or requires one not
- * to, checks that itself.
+ * to, checks that itself. It throws a `KbWriteGuardError`, writing nothing, when the store refuses this release's
+ * writes.
  */
 export async function scaffold(input: {
   storePath: string;
@@ -43,6 +45,7 @@ export async function scaffold(input: {
   declaration?: KbDeclaredKeys;
 }): Promise<readonly ScaffoldEntry[]> {
   const { storePath, force = false } = input;
+  await requireStoreWritable({ root: storePath });
   const layout = await detectStoreLayout(storePath);
   const directories = CANONICAL_DIRECTORIES[layout];
   const seedInput = { name: input.name, declaration: input.declaration ?? {} };

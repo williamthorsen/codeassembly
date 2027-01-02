@@ -13,6 +13,7 @@ import { renderNote } from '../note-io/write-note.ts';
 import { renderAssertion } from '../records/assertion.ts';
 import { isEnoent } from '../type-guards.ts';
 import type { KbAssertionSource, KbStoredAssertion } from './domain.ts';
+import { guardStoreWrite } from './guard-store-write.ts';
 import { buildLegacyAssertion, mapLegacyAssertion } from './map-legacy.ts';
 import { buildMemexAssertion, mapMemexAssertion } from './map-memex.ts';
 import { findRequiredRemovals, mergeExtra } from './record-changes.ts';
@@ -68,6 +69,8 @@ export async function createAssertion(input: {
   const { root, assertion } = input;
   const inputDefects = [describeFolderDefect(input.folder), describeExtraDefect(assertion.extra)].filter(isDefined);
   if (inputDefects.length > 0) return refuse('invalid', inputDefects);
+  const writable = await guardStoreWrite({ root });
+  if (!writable.ok) return refuse('outdated', [writable.message]);
   const folderSegments = input.folder === null ? [] : [input.folder];
 
   if ((await detectStoreLayout(root)) === 'memex') {
@@ -113,6 +116,8 @@ export async function supersedeAssertion(input: {
   const { root, path, assertion } = input;
   const inputDefects = [describeFolderDefect(input.folder), describeExtraDefect(assertion.extra)].filter(isDefined);
   if (inputDefects.length > 0) return refuse('invalid', inputDefects);
+  const writable = await guardStoreWrite({ root });
+  if (!writable.ok) return refuse('outdated', [writable.message]);
   const layout = await detectStoreLayout(root);
   const opened = await openForUpdate(root, layout);
   const old = await opened.load(path);
@@ -157,6 +162,8 @@ export async function updateAssertion(input: {
 }): Promise<KbWriteResult<KbStoredAssertion>> {
   const extraDefect = describeExtraDefect(input.changes.extra ?? {});
   if (extraDefect !== undefined) return refuse('invalid', [extraDefect]);
+  const writable = await guardStoreWrite({ root: input.root });
+  if (!writable.ok) return refuse('outdated', [writable.message]);
   const opened = await openForUpdate(input.root, await detectStoreLayout(input.root));
   const target = await opened.load(input.path);
   if (!target.ok) return target;

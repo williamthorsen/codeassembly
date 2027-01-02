@@ -26,8 +26,10 @@ import {
   SOURCES_GITATTRIBUTES_FILE,
   STORE_MANIFEST_FILE,
 } from '../../layout/index.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import { makeMemexStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { readShippedSchemaFiles } from '../../test-utils/shipped-schemas.ts';
 import { selectCanonicalFiles } from '../canonical-set.ts';
 import { renderConfigSeed } from '../render-seeds.ts';
@@ -209,6 +211,16 @@ describe(scaffold, () => {
 
     expect(entries).not.toHaveLength(0);
     expect(entries.filter((entry) => entry.action !== 'present')).toEqual([]);
+  });
+});
+
+describe('scaffold, on a store that requires a higher writer level', () => {
+  it('throws a KbWriteGuardError and writes nothing', async () => {
+    const store = await makeMemexStore();
+    await requireHigherWriterLevel(store);
+
+    await expect(scaffold({ storePath: store, name: 'store' })).rejects.toSatisfy(isKbWriteGuardError);
+    expect(await pathExists(join(store, README_FILE))).toBe(false);
   });
 });
 

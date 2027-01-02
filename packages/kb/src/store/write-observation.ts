@@ -12,6 +12,7 @@ import { renderNote } from '../note-io/write-note.ts';
 import { type EventImpact, parseEvent, renderEvent } from '../records/event.ts';
 import { isEnoent } from '../type-guards.ts';
 import type { KbObservation } from './domain.ts';
+import { guardStoreWrite } from './guard-store-write.ts';
 import { buildLegacyEvent, mapLegacyEvent } from './map-legacy.ts';
 import { buildMemexObservation, mapMemexObservation } from './map-memex.ts';
 import { findRequiredRemovals, mergeExtra } from './record-changes.ts';
@@ -56,6 +57,8 @@ export async function createObservation(input: {
   const { root, observation } = input;
   const idDefect = describeIdDefect(observation.id);
   if (idDefect !== undefined) return refuse('invalid', [idDefect]);
+  const writable = await guardStoreWrite({ root });
+  if (!writable.ok) return refuse('outdated', [writable.message]);
   const options = input.home === undefined ? {} : { home: input.home };
   const relativePath = buildEventPath(observation.id);
   const record: KbObservation = { recordType: 'observation', path: relativePath, ...observation };
@@ -93,13 +96,10 @@ export async function updateObservation(input: {
   const idDefect = describeIdDefect(id);
   if (idDefect !== undefined) return refuse('invalid', [idDefect]);
   const options = input.home === undefined ? {} : { home: input.home };
-  const protectedKeys = Object.keys(changes.extra ?? {}).filter((key) => PROVENANCE_FIELDS.has(key));
-  if (protectedKeys.length > 0) {
-    return refuse(
-      'invalid',
-      protectedKeys.map((key) => `${key}: a provenance field cannot change`),
-    );
-  }
+  const provenanceDefects = describeProvenanceDefects(changes);
+  if (provenanceDefects.length > 0) return refuse('invalid', provenanceDefects);
+  const writable = await guardStoreWrite({ root });
+  if (!writable.ok) return refuse('outdated', [writable.message]);
 
   if ((await detectStoreLayout(root)) === 'memex') {
     const store = (await openStores([root])).stores[0];
@@ -147,6 +147,13 @@ function describeIdDefect(id: string): string | undefined {
     return `id: ${JSON.stringify(id)} is not a single filename segment`;
   }
   return undefined;
+}
+
+/** Describes each provenance field that `changes` would set in `extra`, which an update cannot change. */
+function describeProvenanceDefects(changes: ObservationChanges): string[] {
+  return Object.keys(changes.extra ?? {})
+    .filter((key) => PROVENANCE_FIELDS.has(key))
+    .map((key) => `${key}: a provenance field cannot change`);
 }
 
 /** Applies `changes` to `observation`, or refuses a change that would remove a required field. */

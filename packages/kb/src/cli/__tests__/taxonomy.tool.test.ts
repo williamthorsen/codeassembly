@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { check } from '../../check/check.ts';
+import { pathExists } from '../../filesystem/exists.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
 import { copyFixtureStore } from '../../test-utils/copy-fixture-store.ts';
 import { makeStore } from '../../test-utils/make-store.ts';
 import { makeTempDir } from '../../test-utils/make-temp-dir.ts';
 import { getRegistryPathFor, seedRegistry } from '../../test-utils/registry.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { run } from '../run.ts';
 
 const VALID =
@@ -212,6 +214,19 @@ describe('kb taxonomy init', () => {
     const result = await run({ argv: [], cwd: process.cwd() });
 
     expect(result.stdout).toContain('taxonomy');
+  });
+});
+
+describe('kb taxonomy init, on a store that requires a higher writer level', () => {
+  it('refuses with exit 2, naming the required level, and writes nothing', async () => {
+    const store = await makeStore(POPULATED);
+    await requireHigherWriterLevel(store);
+
+    const result = await run({ argv: ['taxonomy', 'init'], cwd: store });
+
+    expect(result.exitCode).toBe(2);
+    expect(result.stderr).toContain('requires writer level');
+    expect(await pathExists(join(store, TAXONOMY_FILE))).toBe(false);
   });
 });
 
