@@ -18,10 +18,10 @@ export interface ConvertDraftControls {
 /** Holds the convert dialog's open state, so that the header and the saved-files list can both open it. */
 export function useConvertDraft(): ConvertDraftControls {
   const [draft, setDraft] = useState<ConvertDraft | undefined>();
-  const openCount = useRef(0);
+  const openCountRef = useRef(0);
   const open = useCallback((initial?: { name: string; prompt: string }) => {
-    openCount.current += 1;
-    setDraft({ key: openCount.current, name: initial?.name ?? '', prompt: initial?.prompt ?? '' });
+    openCountRef.current += 1;
+    setDraft({ key: openCountRef.current, name: initial?.name ?? '', prompt: initial?.prompt ?? '' });
   }, []);
   const close = useCallback(() => setDraft(undefined), []);
   return { draft, open, close };

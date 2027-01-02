@@ -13,7 +13,7 @@ export function useNewLayout({
   nodes,
   setNodes,
   setEdges,
-  isFitted,
+  isFittedRef,
   selectedPath,
   fitViewOptions,
 }: {
@@ -22,7 +22,7 @@ export function useNewLayout({
   nodes: StateFlowNode[];
   setNodes: (nodes: StateFlowNode[]) => void;
   setEdges: (edges: TransitionFlowEdge[]) => void;
-  isFitted: RefObject<boolean>;
+  isFittedRef: RefObject<boolean>;
   selectedPath: string | undefined;
   fitViewOptions: FitViewOptions<StateFlowNode>;
 }): void {
@@ -32,21 +32,21 @@ export function useNewLayout({
   >();
   // React Flow measures new node objects before it can fit them, so the view waits until it has.
   const isMeasured = useNodesInitialized();
-  const shownElements = useRef(elements);
-  const isRelaidOut = useRef(false);
+  const shownElementsRef = useRef(elements);
+  const isRelaidOutRef = useRef(false);
 
   useEffect(() => {
-    if (shownElements.current === elements) return;
-    shownElements.current = elements;
-    isRelaidOut.current = true;
+    if (shownElementsRef.current === elements) return;
+    shownElementsRef.current = elements;
+    isRelaidOutRef.current = true;
     setNodes(elements.nodes);
     setEdges(elements.edges);
   }, [elements, setEdges, setNodes]);
 
   useEffect(() => {
-    if (!isRelaidOut.current || !isMeasured) return;
-    isRelaidOut.current = false;
-    if (isFitted.current) {
+    if (!isRelaidOutRef.current || !isMeasured) return;
+    isRelaidOutRef.current = false;
+    if (isFittedRef.current) {
       void fitView(fitViewOptions);
       return;
     }
@@ -61,7 +61,7 @@ export function useNewLayout({
     getInternalNode,
     getNodes,
     getViewport,
-    isFitted,
+    isFittedRef,
     isMeasured,
     nodes,
     selectedPath,

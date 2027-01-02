@@ -98,14 +98,14 @@ export function useDocumentState<TOther extends OtherDocument = never>({
   notJsonHint?: string | undefined;
 }): DocumentState<TOther> {
   const [shown, setShown] = useState<Shown<TOther>>(() => readLocation(0));
-  const loadCount = useRef(0);
-  const navigationCount = useRef(0);
+  const loadCountRef = useRef(0);
+  const navigationCountRef = useRef(0);
   const { unknownExample, clearUnknownExample } = useUnknownExample(announce);
 
   // Every change of what is shown counts as a navigation, so that a stored file's read that settles later is dropped.
   const show = useCallback(
     (next: Shown<TOther>, note?: string) => {
-      navigationCount.current += 1;
+      navigationCountRef.current += 1;
       setShown(next);
       const text = [describeShown(next, otherKind), note].filter((part) => part !== undefined).join(' ');
       if (text !== '') announce(text);
@@ -115,38 +115,38 @@ export function useDocumentState<TOther extends OtherDocument = never>({
 
   const showExample = useCallback(
     (example: Example | undefined) => {
-      loadCount.current += 1;
-      show(readExample(example, loadCount.current));
+      loadCountRef.current += 1;
+      show(readExample(example, loadCountRef.current));
     },
     [show],
   );
 
   const showStoredFile = useCallback(
     async (name: string) => {
-      navigationCount.current += 1;
-      const navigation = navigationCount.current;
+      navigationCountRef.current += 1;
+      const navigation = navigationCountRef.current;
       setShown({ opening: name });
       const read = await fileStore.read(name);
-      if (navigation !== navigationCount.current) return;
-      loadCount.current += 1;
-      show(readStoredFile(name, read, loadCount.current, otherKind));
+      if (navigation !== navigationCountRef.current) return;
+      loadCountRef.current += 1;
+      show(readStoredFile(name, read, loadCountRef.current, otherKind));
     },
     [fileStore, otherKind, show],
   );
 
   // Read the stored file that the URL names when the page loads.
-  const initialFile = useRef(shown.opening);
+  const initialFileRef = useRef(shown.opening);
   useEffect(() => {
-    if (initialFile.current !== undefined) void showStoredFile(initialFile.current);
-    initialFile.current = undefined;
+    if (initialFileRef.current !== undefined) void showStoredFile(initialFileRef.current);
+    initialFileRef.current = undefined;
   }, [showStoredFile]);
 
   // Follow the browser's back and forward buttons among the start page, the Visualizations table, the examples, and the
   // documents.
   useEffect(() => {
     function handlePopState(): void {
-      loadCount.current += 1;
-      const next = readLocation(loadCount.current);
+      loadCountRef.current += 1;
+      const next = readLocation(loadCountRef.current);
       if (next.opening === undefined) show(next);
       else void showStoredFile(next.opening);
     }
@@ -182,7 +182,7 @@ export function useDocumentState<TOther extends OtherDocument = never>({
       globalThis.history.pushState(null, '', buildStartLocation());
     }
     clearUnknownExample();
-    navigationCount.current += 1;
+    navigationCountRef.current += 1;
     setShown({});
   }, [clearUnknownExample, isStartPage]);
 
@@ -196,7 +196,7 @@ export function useDocumentState<TOther extends OtherDocument = never>({
   const prepareLoad = useCallback(() => {
     clearUnknownExample();
     if (shown.report === undefined) return;
-    navigationCount.current += 1;
+    navigationCountRef.current += 1;
     setShown({});
   }, [clearUnknownExample, shown.report]);
 
@@ -207,7 +207,7 @@ export function useDocumentState<TOther extends OtherDocument = never>({
       buildDocument: (key: number) => OpenDocument<TOther>,
       { afterWrite, entry = 'push' }: StoreAndOpenOptions = {},
     ): Promise<LoadFailure | undefined> => {
-      const navigation = navigationCount.current;
+      const navigation = navigationCountRef.current;
       const result = await fileStore.write(write.name, write.text, { replace: write.replace });
       if (!result.ok) {
         return fail(
@@ -218,15 +218,15 @@ export function useDocumentState<TOther extends OtherDocument = never>({
       }
       const note = await afterWrite?.();
       // Keep what a navigation during the write showed; the file is stored either way.
-      if (navigation !== navigationCount.current) {
+      if (navigation !== navigationCountRef.current) {
         if (note !== undefined) announce(note);
         return undefined;
       }
       const search = buildFileSearch(write.name);
       if (entry === 'replace') globalThis.history.replaceState(null, '', search);
       else if (globalThis.location.search !== search) globalThis.history.pushState(null, '', search);
-      loadCount.current += 1;
-      show({ document: buildDocument(loadCount.current) }, note);
+      loadCountRef.current += 1;
+      show({ document: buildDocument(loadCountRef.current) }, note);
       return undefined;
     },
     [announce, fileStore, show],

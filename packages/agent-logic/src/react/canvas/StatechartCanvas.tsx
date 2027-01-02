@@ -152,18 +152,18 @@ function StatechartFlow({
 
   // Whether the view shows the whole chart as fitted: from the open view until the reader or a selection moves it, and
   // again after Fit view.
-  const isFitted = useRef(true);
+  const isFittedRef = useRef(true);
   const markMoved = useCallback(() => {
-    isFitted.current = false;
+    isFittedRef.current = false;
   }, []);
   const markFitted = useCallback(() => {
-    isFitted.current = true;
+    isFittedRef.current = true;
   }, []);
 
   // On a resize, fit a fitted view again, since the open view is fitted before the canvas takes its size; raise any
   // other view left below the new minimum, keeping its centre.
   useEffect(() => {
-    if (isFitted.current) void fitView(fitViewOptions);
+    if (isFittedRef.current) void fitView(fitViewOptions);
     else if (getViewport().zoom < fitZoom) void zoomTo(fitZoom);
   }, [fitView, fitZoom, getViewport, height, width, zoomTo]);
 
@@ -182,7 +182,7 @@ function StatechartFlow({
   // The last selection that the canvas reported and that has not yet come back as `selectedPath`.
   const reportRef = useRef<SelectionReport | undefined>(undefined);
 
-  useNewLayout({ elements, nodes, setNodes, setEdges, isFitted, selectedPath, fitViewOptions });
+  useNewLayout({ elements, nodes, setNodes, setEdges, isFittedRef, selectedPath, fitViewOptions });
 
   const ambientSelection = useMemo(
     () => ({
@@ -246,8 +246,8 @@ function StatechartFlow({
   );
 
   return (
-    <DetailLevelContext.Provider value={detailLevel}>
-      <AmbientSelectionContext.Provider value={ambientSelection}>
+    <DetailLevelContext value={detailLevel}>
+      <AmbientSelectionContext value={ambientSelection}>
         <ReactFlow<StateFlowNode, TransitionFlowEdge>
           className={`statechart-canvas__flow--${detailLevel}`}
           nodes={shownNodes}
@@ -299,8 +299,8 @@ function StatechartFlow({
           <ZoomProperty />
           <ZoomInNotice />
         </ReactFlow>
-      </AmbientSelectionContext.Provider>
-    </DetailLevelContext.Provider>
+      </AmbientSelectionContext>
+    </DetailLevelContext>
   );
 }
 

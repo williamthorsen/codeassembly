@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 
 import type { DocumentJournalEvent } from './journal-events.ts';
 
@@ -10,5 +10,5 @@ export const DocumentJournalContext = createContext<RecordJournalEvent>(() => {}
 
 /** Returns the recorder of the page's journal. */
 export function useRecordJournalEvent(): RecordJournalEvent {
-  return useContext(DocumentJournalContext);
+  return use(DocumentJournalContext);
 }
