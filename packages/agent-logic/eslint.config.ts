@@ -5,7 +5,11 @@ import baseConfig from '../../eslint.config.ts';
 
 const config = defineConfig([
   ...baseConfig,
-  ...(await createConfig.react()),
+  {
+    // Limit the React config to TypeScript: It does not set `files`, and its type-aware rules abort on JSON and YAML.
+    files: patterns.typeScriptFiles,
+    extends: [await createConfig.react()],
+  },
   {
     files: patterns.testFiles,
     extends: [await createConfig.reactTestingLibrary()],
