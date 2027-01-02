@@ -1,6 +1,8 @@
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import { applyConversion, type ApplyResult } from '../../convert/apply-conversion.ts';
+import { findReleaseRefusal, lookupLatestRelease, type ReleaseLookup } from '../../convert/check-latest-release.ts';
 import { type ConversionPlan, planConversion, planRegistryConversions } from '../../convert/plan-conversion.ts';
 import type { ConversionRefusal, StoreConversion } from '../../convert/types.ts';
 import { tryLoadKbRegistry } from '../../discovery/load-registry.ts';
@@ -28,9 +30,13 @@ description. Without writing anything, the command refuses a store that:
   - is on a branch without an upstream that can be fetched, whose upstream
     already has store.yaml, or whose HEAD differs from its upstream
   - contains a record or a link that the conversion cannot carry over
+It also refuses every store when this kb is older than the newest release of
+@williamthorsen/kb on the npm registry, or when the registry cannot be
+reached; "npx --yes @williamthorsen/kb@latest convert" runs the newest.
 
-Every run, --dry-run included, fetches the branch's upstream, which updates
-its remote-tracking ref; a dry run writes nothing to the store.
+Every run, --dry-run included, looks up the newest release and fetches the
+branch's upstream, which updates its remote-tracking ref; a dry run writes
+nothing to the store.
 
 Convert each store once, on one clone, after every machine's pending records
 are merged and every machine's kb writes the memex layout. See "Converting a
@@ -65,6 +71,7 @@ export async function runConvert(input: {
   cwd: string;
   git?: KbGit;
   home?: string;
+  lookupLatestRelease?: () => Promise<ReleaseLookup>;
   writer?: KbGitWriter;
 }): Promise<CommandOutput> {
   let options: ConvertOptions;
@@ -85,14 +92,19 @@ export async function runConvert(input: {
   const registry = loaded.config;
   const git = { git: input.git ?? realGit, writer: input.writer ?? realGitWriter };
 
-  let plans: ConversionPlan[];
-  if (options.all) {
-    plans = await planRegistryConversions({ registry, git });
-  } else {
+  let storePath: string | undefined;
+  if (!options.all) {
     const resolved = await resolveStore({ explicitKb: options.kb, cwd: input.cwd, ...home });
     if (!resolved.ok) return buildUsageError(`${resolved.message}\n`);
-    plans = [await planConversion({ storePath: resolved.store.path, registry, git })];
+    storePath = resolved.store.path;
   }
+  const latest = await (input.lookupLatestRelease ?? lookupLatestRelease)();
+  const releaseRefusal = findReleaseRefusal({ running: resolveSelfVersion(import.meta.url), latest });
+  const release = releaseRefusal === undefined ? {} : { releaseRefusal };
+  const plans: ConversionPlan[] =
+    storePath === undefined
+      ? await planRegistryConversions({ registry, git, ...release })
+      : [await planConversion({ storePath, registry, git, ...release })];
 
   const reports = plans.map(buildStoreReport);
   let stderr = '';

@@ -5,6 +5,7 @@ import type { KbDeclaredKeys } from '../config/config-schema.ts';
 import { KB_MEMEX_RECORD_TYPES, KB_MEMEX_SIDECARS } from '../layout/memex-declaration.ts';
 import { CONFIG_FILE, KB_DIR, RECORDS_DIR, STORE_MANIFEST_FILE } from '../layout/store-layout.ts';
 import { selectCanonicalFiles } from '../scaffold/canonical-set.ts';
+import { WRITER_LEVEL } from '../store/writer-level.ts';
 import type { PathAssignment } from './assign-paths.ts';
 import type { StoreInventory } from './inventory.ts';
 
@@ -14,7 +15,9 @@ export const LEGACY_SCHEMA_FILE = `${KB_DIR}/schema.yaml`;
 /**
  * Computes the store-level files of a converted store: `store.yaml`, with the store's identity, the `scope` and
  * `visibility` that `.kb/config.yaml` declared, a sidecar pattern for every file under `records/` that is not a record,
- * and `kb`'s record types; `.kb/config.yaml` without those two keys, with its comments kept; and the memex layout's
+ * and `kb`'s record types; `.kb/config.yaml` without those two keys, with its comments kept, and with a
+ * `min-writer-level` of this release's {@link WRITER_LEVEL}, so that an older writer refuses the store; and the memex
+ * layout's
  * canonical files. A managed file is written whenever its content after the moves differs from its seed, as
  * `kb scaffold --force` does, and a seeded file only when it is absent. `.kb/schema.yaml` is deleted.
  */
@@ -40,8 +43,7 @@ export async function buildStoreFiles(input: {
   };
   writes.set(STORE_MANIFEST_FILE, stringify(manifest));
 
-  const config = inventory.configText === undefined ? undefined : removeConfigKeys(inventory.configText);
-  if (config !== undefined && config !== inventory.configText) writes.set(CONFIG_FILE, config);
+  writes.set(CONFIG_FILE, rewriteConfig(inventory.configText));
 
   const seedInput = { name: input.id, declaration: readDeclaration(inventory.configText) };
   for (const file of selectCanonicalFiles('memex')) {
@@ -76,6 +78,9 @@ export function buildSidecars(assignment: PathAssignment): string[] {
 }
 
 // region | Helpers
+
+/** The key of `.kb/config.yaml` that declares the lowest writer level that may write to the store. */
+const MIN_WRITER_LEVEL_KEY = 'min-writer-level';
 
 /** The keys of `.kb/config.yaml` that move to `store.yaml`. */
 const MOVED_CONFIG_KEYS = ['scope', 'visibility'];
@@ -140,6 +145,21 @@ function removeConfigKeys(text: string): string {
   if (map.items.length > 0) return document.toString();
   const comment = document.comment ?? '';
   return comment === '' ? '' : `${comment.replaceAll(/^/gm, '#')}\n`;
+}
+
+/**
+ * Returns the converted text of `.kb/config.yaml`: the keys that move to `store.yaml` removed, and `min-writer-level`
+ * set to {@link WRITER_LEVEL}, replacing a value that the file declares or appended as its last key. A store without
+ * the file gets one that declares that key alone.
+ */
+function rewriteConfig(text: string | undefined): string {
+  const remaining = text === undefined ? '' : removeConfigKeys(text);
+  const document = parseDocument(remaining);
+  if (isMap(document.contents)) {
+    document.set(MIN_WRITER_LEVEL_KEY, WRITER_LEVEL);
+    return document.toString();
+  }
+  return `${remaining}${MIN_WRITER_LEVEL_KEY}: ${WRITER_LEVEL}\n`;
 }
 
 /** Returns a path under `records/` relative to that folder. */

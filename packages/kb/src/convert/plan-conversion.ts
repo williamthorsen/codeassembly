@@ -35,7 +35,8 @@ export const STORE_PATH = '.';
  * `store.yaml`, one without a registry entry whose path is the store, an entry without a `description` or marked
  * `readonly`, a store outside a git working tree, and one with uncommitted or untracked changes. It also fetches the
  * branch's upstream, and refuses a branch without one that can be fetched, an upstream that already has `store.yaml`,
- * and a `HEAD` that differs from the upstream, because another clone may have converted the store. Only when none of
+ * and a `HEAD` that differs from the upstream, because another clone may have converted the store. A `releaseRefusal`,
+ * which the caller computes once for a run, is added to those refusals. Only when none of
  * those applies does it compute the conversion, reading the store from the git index, with the entry's name as the
  * store's `id` and its description as the `title`, and add the refusals that the conversion reports.
  */
@@ -44,6 +45,7 @@ export async function planConversion(input: {
   registry: KbRegistry;
   mintId?: IdMinter;
   git: PlanGit;
+  releaseRefusal?: ConversionRefusal;
 }): Promise<ConversionPlan> {
   const { storePath } = input;
   const entry = input.registry.entries.find((candidate) => candidate.path === storePath);
@@ -53,7 +55,11 @@ export async function planConversion(input: {
     return refuse(identity, [{ path: STORE_MANIFEST_FILE, reason: 'the store is already in the memex layout' }]);
   }
 
-  const refusals = [...findEntryRefusals(entry), ...(await findWorkingTreeRefusals(storePath, input.git))];
+  const refusals = [
+    ...(input.releaseRefusal === undefined ? [] : [input.releaseRefusal]),
+    ...findEntryRefusals(entry),
+    ...(await findWorkingTreeRefusals(storePath, input.git)),
+  ];
   if (entry?.description === undefined || refusals.length > 0) return refuse(identity, refusals);
 
   const result = await convertStore({
@@ -75,6 +81,7 @@ export async function planRegistryConversions(input: {
   registry: KbRegistry;
   mintId?: IdMinter;
   git: PlanGit;
+  releaseRefusal?: ConversionRefusal;
 }): Promise<ConversionPlan[]> {
   const plans: ConversionPlan[] = [];
   for (const entry of input.registry.entries) {

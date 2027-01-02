@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { MOVE_COMMIT_MESSAGE, REWRITE_COMMIT_MESSAGE } from '../../convert/apply-conversion.ts';
+import type { ReleaseLookup } from '../../convert/check-latest-release.ts';
 import { type KbGitWriter, realGitWriter } from '../../git/git.ts';
 import { cloneFixture, commitAll, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeLegacyStoreRepo } from '../../test-utils/make-legacy-store-repo.ts';
@@ -18,7 +19,7 @@ describe('kb convert', () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
 
-    const result = await run({ argv: ['convert'], cwd: store, home });
+    const result = await run({ argv: ['convert'], cwd: store, home, lookupLatestRelease: lookupFirstRelease });
 
     expect(result.exitCode).toBe(0);
     expect(result.stderr).toBe('');
@@ -41,7 +42,13 @@ describe('kb convert', () => {
       },
     };
 
-    const result = await runConvert({ argv: ['--json'], cwd: store, home, writer });
+    const result = await runConvert({
+      argv: ['--json'],
+      cwd: store,
+      home,
+      writer,
+      lookupLatestRelease: lookupFirstRelease,
+    });
 
     const moveCommit = runGitInFixture(repo, 'rev-parse', 'HEAD').trim();
     expect(result.exitCode).toBe(1);
@@ -62,7 +69,12 @@ describe('kb convert', () => {
     const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
     const head = runGitInFixture(repo, 'rev-parse', 'HEAD');
 
-    const result = await run({ argv: ['convert', '--dry-run', '-v'], cwd: store, home });
+    const result = await run({
+      argv: ['convert', '--dry-run', '-v'],
+      cwd: store,
+      home,
+      lookupLatestRelease: lookupFirstRelease,
+    });
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toMatch(/^notes \(.+\): would convert: /m);
@@ -83,7 +95,12 @@ describe('kb convert', () => {
       bare: { path: bare },
     });
 
-    const result = await run({ argv: ['convert', '--dry-run', '--all', '--json'], cwd: store, home });
+    const result = await run({
+      argv: ['convert', '--dry-run', '--all', '--json'],
+      cwd: store,
+      home,
+      lookupLatestRelease: lookupFirstRelease,
+    });
 
     expect(result.exitCode).toBe(1);
     const parsed: unknown = JSON.parse(result.stdout);
@@ -115,8 +132,18 @@ describe('kb convert', () => {
       fresh: { path: fresh, description: 'Fresh notes' },
     });
 
-    const single = await run({ argv: ['convert', '--dry-run'], cwd: store, home });
-    const all = await run({ argv: ['convert', '--dry-run', '--all', '--json'], cwd: store, home });
+    const single = await run({
+      argv: ['convert', '--dry-run'],
+      cwd: store,
+      home,
+      lookupLatestRelease: lookupFirstRelease,
+    });
+    const all = await run({
+      argv: ['convert', '--dry-run', '--all', '--json'],
+      cwd: store,
+      home,
+      lookupLatestRelease: lookupFirstRelease,
+    });
 
     expect(single.exitCode).toBe(1);
     expect(single.stdout).toMatch(/^ {2}refused {2}\.: HEAD differs from origin\/\S+, with 1 behind and 0 ahead;/m);
@@ -135,7 +162,7 @@ describe('kb convert', () => {
     const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
     const head = runGitInFixture(repo, 'rev-parse', 'HEAD');
 
-    const result = await run({ argv: ['convert'], cwd: store, home });
+    const result = await run({ argv: ['convert'], cwd: store, home, lookupLatestRelease: lookupFirstRelease });
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toMatch(/^ {2}refused {2}\.: origin\/\S+ already has store\.yaml, so another clone/m);
@@ -147,7 +174,12 @@ describe('kb convert', () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const head = runGitInFixture(repo, 'rev-parse', 'HEAD');
 
-    const result = await run({ argv: ['convert'], cwd: store, home: await makeTempDir('kb-cli-home-') });
+    const result = await run({
+      argv: ['convert'],
+      cwd: store,
+      home: await makeTempDir('kb-cli-home-'),
+      lookupLatestRelease: lookupFirstRelease,
+    });
 
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toContain('  refused  .: no kb.yaml registry entry has the store as its path');
@@ -174,7 +206,33 @@ describe('kb convert', () => {
   });
 });
 
+describe('kb convert, with a kb that is not the newest release', () => {
+  it.each([
+    { label: 'an older kb', lookup: { ok: true, version: '999.0.0' }, reason: /is not the newest release, 999\.0\.0/ },
+    { label: 'a failed lookup', lookup: { ok: false, message: 'offline' }, reason: /could not be looked up.*offline/ },
+  ] as const)('refuses $label, naming the remedy, and writes nothing', async ({ lookup, reason }) => {
+    const { repo, store } = await makeLegacyStoreRepo();
+    const home = await makeHome({ notes: { path: store, description: 'Team notes' } });
+
+    const result = await run({
+      argv: ['convert'],
+      cwd: store,
+      home,
+      lookupLatestRelease: () => Promise.resolve(lookup),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toMatch(reason);
+    expect(runGitInFixture(repo, 'rev-list', '--count', 'HEAD').trim()).toBe('1');
+  });
+});
+
 // region | Helpers
+
+/** Stands in for the registry lookup with a release that every kb is as new as, so that the release check passes. */
+function lookupFirstRelease(): Promise<ReleaseLookup> {
+  return Promise.resolve({ ok: true, version: '0.0.0' });
+}
 
 /** Creates a home directory whose user-global registry declares the given stores. */
 async function makeHome(stores: Record<string, { path: string; description?: string }>): Promise<string> {

@@ -4,6 +4,7 @@ import { parse } from 'yaml';
 import { KB_MEMEX_RECORD_TYPES } from '../../layout/memex-declaration.ts';
 import { selectCanonicalFiles } from '../../scaffold/canonical-set.ts';
 import { renderSourcesGitattributesSeed } from '../../scaffold/render-seeds.ts';
+import { WRITER_LEVEL } from '../../store/writer-level.ts';
 import { createMemoryFileSource } from '../../test-utils/memory-file-source.ts';
 import { assignPaths } from '../assign-paths.ts';
 import { inventoryStore } from '../inventory.ts';
@@ -39,7 +40,7 @@ describe(buildStoreFiles, () => {
     expect(writes.get('store.yaml')).not.toMatch(/^\s*slug:/m);
   });
 
-  it('removes scope and visibility from .kb/config.yaml and keeps its comments', async () => {
+  it('removes scope and visibility from .kb/config.yaml, keeps its comments, and declares the writer level', async () => {
     const { writes } = await buildMemoryStoreFiles({});
 
     expect(writes.get('.kb/config.yaml')).toBe(
@@ -47,6 +48,7 @@ describe(buildStoreFiles, () => {
         '# Check configuration for this knowledge store.',
         '#',
         'kind: domain',
+        `min-writer-level: ${WRITER_LEVEL}`,
         '',
         '# A comment on visibility.',
         '# targets:',
@@ -54,6 +56,18 @@ describe(buildStoreFiles, () => {
         '',
       ].join('\n'),
     );
+  });
+
+  it('replaces a min-writer-level that .kb/config.yaml already declares', async () => {
+    const { writes } = await buildMemoryStoreFiles({ '.kb/config.yaml': 'kind: domain\nmin-writer-level: 99\n' });
+
+    expect(writes.get('.kb/config.yaml')).toBe(`kind: domain\nmin-writer-level: ${WRITER_LEVEL}\n`);
+  });
+
+  it('writes .kb/config.yaml with the writer level alone when the file declares nothing else', async () => {
+    const { writes } = await buildMemoryStoreFiles({ '.kb/config.yaml': 'scope: Notes.\n' });
+
+    expect(writes.get('.kb/config.yaml')).toBe(`min-writer-level: ${WRITER_LEVEL}\n`);
   });
 
   it('writes each managed canonical file that differs, and each seeded one that is absent', async () => {
