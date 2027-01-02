@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { CONFIG_FILE } from '../../layout/index.ts';
-import { makeStore } from '../../test-utils/make-store.ts';
+import { makeFakeGit } from '../../test-utils/make-fake-git.ts';
+import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
 import { guardStoreWrite, requireStoreWritable } from '../guard-store-write.ts';
 import { isKbWriteGuardError } from '../kb-write-guard-error.ts';
 import { WRITER_LEVEL } from '../writer-level.ts';
@@ -56,6 +57,49 @@ describe(guardStoreWrite, () => {
     const root = await makeStore({ [CONFIG_FILE]: 'visibility: everyone\n' });
 
     expect(await guardStoreWrite({ root })).toStrictEqual({ ok: true });
+  });
+});
+
+describe('guardStoreWrite, for a store in a git repository', () => {
+  const UPSTREAM = { ok: true, value: { remote: 'origin', ref: 'origin/main' } } as const;
+
+  it('refuses a legacy store whose upstream has store.yaml, naming the pull', async () => {
+    const root = await makeStore({ '.git/HEAD': 'ref: refs/heads/main\n' });
+    const git = makeFakeGit({ findUpstream: UPSTREAM, hasPathAtRef: { ok: true, value: true } });
+
+    const guard = await guardStoreWrite({ root, git });
+
+    expect(guard).toMatchObject({ ok: false, reason: 'outdated' });
+    expect(guard.ok ? '' : guard.message).toContain('origin/main already has store.yaml');
+    expect(guard.ok ? '' : guard.message).toContain('git pull');
+  });
+
+  it('accepts a legacy store whose upstream does not have store.yaml', async () => {
+    const root = await makeStore({ '.git/HEAD': 'ref: refs/heads/main\n' });
+    const git = makeFakeGit({ findUpstream: UPSTREAM, hasPathAtRef: { ok: true, value: false } });
+
+    expect(await guardStoreWrite({ root, git })).toStrictEqual({ ok: true });
+  });
+
+  it('accepts a legacy store on a branch without an upstream, or when git cannot read the ref', async () => {
+    const root = await makeStore({ '.git/HEAD': 'ref: refs/heads/main\n' });
+
+    expect(await guardStoreWrite({ root, git: makeFakeGit() })).toStrictEqual({ ok: true });
+    expect(await guardStoreWrite({ root, git: makeFakeGit({ findUpstream: UPSTREAM }) })).toStrictEqual({ ok: true });
+  });
+
+  it('does not ask git about a store in the memex layout', async () => {
+    const root = await makeMemexStore({ '.git/HEAD': 'ref: refs/heads/main\n' });
+    const git = makeFakeGit({ findUpstream: UPSTREAM, hasPathAtRef: { ok: true, value: true } });
+
+    expect(await guardStoreWrite({ root, git })).toStrictEqual({ ok: true });
+  });
+
+  it('does not ask git about a store outside a git repository', async () => {
+    const root = await makeStore({});
+    const git = makeFakeGit({ findUpstream: UPSTREAM, hasPathAtRef: { ok: true, value: true } });
+
+    expect(await guardStoreWrite({ root, git })).toStrictEqual({ ok: true });
   });
 });
 
