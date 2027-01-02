@@ -1,0 +1,15 @@
+=== records/observations/01M8Z0000000000000000000AB.md ===
+---
+id: 01M8Z0000000000000000000AB
+record-type: observation
+created-at: 2026-12-03T09:30:00Z
+session: session-9
+cwd: ~/repos/example
+title: A new observation
+tags:
+  - writing
+impact: medium
+repo: example/repo
+---
+
+What happened.

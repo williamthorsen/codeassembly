@@ -1,0 +1,15 @@
+=== records/assertions/tooling/prettier-reflows-markdown-tables--01M6A6FT00X189XMNG7FX7ZBA5.md ===
+---
+id: 01M6A6FT00X189XMNG7FX7ZBA5
+record-type: assertion
+title: Prettier reflows Markdown tables
+created-at: 2026-11-01
+updated-at: 2026-12-04
+verified-at: 2026-12-01
+tags:
+  - formatting
+  - tables
+diataxis: explanation
+---
+
+Prettier reflows every table.
