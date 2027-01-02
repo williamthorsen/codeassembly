@@ -28,7 +28,7 @@ const MANIFEST_VERSION = readManifestVersion();
 /** Reads the version from the package manifest directly, independent of the helper under test. */
 function readManifestVersion(): string {
   const manifest: unknown = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
-  const version: unknown =
+  const version =
     typeof manifest === 'object' && manifest !== null && 'version' in manifest ? manifest.version : undefined;
   if (typeof version !== 'string') throw new TypeError('package.json does not declare a string version');
   return version;

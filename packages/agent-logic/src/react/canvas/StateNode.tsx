@@ -1,5 +1,5 @@
 import { Handle, type NodeProps, NodeToolbar, Position, useViewportStore } from '@xyflow/react';
-import { type CSSProperties, type ReactElement, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactElement, type RefObject, use, useEffect, useRef, useState } from 'react';
 
 import { MAX_ACTION_LINES, MAX_AMBIENT_LINES, MAX_CARD_ACTIONS, PREAMBLE_WIDTH } from '../../layout/card-limits.ts';
 import type { ActionDescription } from '../../layout/describe-config.ts';
@@ -27,7 +27,7 @@ import {
 export function StateNode({ data, width, height }: NodeProps<StateFlowNode>): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const isPointedAt = useIsPointedAt(ref);
-  const isBox = useContext(DetailLevelContext) === 'shapes' && !data.isCompound;
+  const isBox = use(DetailLevelContext) === 'shapes' && !data.isCompound;
   const { shift: nameShift, isShown: isNameShown } = useNamePlacement(data);
   const glyphRoom = measureGlyphRoom(
     [data.waitsForUser, data.isFinal, data.hasNoExit, data.isUnreachable].filter(Boolean).length,
@@ -189,7 +189,7 @@ function Preamble({
   ambient: StateNodeData['ambient'];
   layout: StateNodeData['preambleLayout'];
 }): ReactElement | undefined {
-  const { selectedPath, onSelect } = useContext(AmbientSelectionContext);
+  const { selectedPath, onSelect } = use(AmbientSelectionContext);
   if (ambient === undefined || ambient.length === 0) return undefined;
   // `styles.css` sizes the preamble from these; without a layout's columns, it draws one column at its natural height.
   const style: CSSProperties & Record<`--${string}`, string> = {

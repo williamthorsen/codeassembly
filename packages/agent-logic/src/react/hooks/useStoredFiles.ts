@@ -19,12 +19,12 @@ export interface StoredFiles {
  */
 export function useStoredFiles(store: FileStore): StoredFiles {
   const [files, setFiles] = useState<StoredFileEntry[]>([]);
-  const requestCount = useRef(0);
-  const appliedRequest = useRef(0);
+  const requestCountRef = useRef(0);
+  const appliedRequestRef = useRef(0);
 
   const refresh = useCallback(() => {
-    requestCount.current += 1;
-    const request = requestCount.current;
+    requestCountRef.current += 1;
+    const request = requestCountRef.current;
     async function listFiles(listedStore: FileStore): Promise<void> {
       let listed: StoredFileEntry[];
       try {
@@ -32,8 +32,8 @@ export function useStoredFiles(store: FileStore): StoredFiles {
       } catch {
         return;
       }
-      if (request < appliedRequest.current) return;
-      appliedRequest.current = request;
+      if (request < appliedRequestRef.current) return;
+      appliedRequestRef.current = request;
       // Keep the previous array for an unchanged listing, so that a poll does not re-render the page.
       setFiles((previous) => (isSameListing(previous, listed) ? previous : listed));
     }

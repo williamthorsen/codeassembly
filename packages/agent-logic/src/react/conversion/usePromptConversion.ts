@@ -117,22 +117,22 @@ export function usePromptConversion(
     memory.read(fileName) === undefined ? { status: 'idle' } : { status: 'checking' },
   );
   const record = useRecordJournalEvent();
-  const callbacks = useRef({ onLoaded, announce, describeReport, connection, isPageUpdate, record });
+  const callbacksRef = useRef({ onLoaded, announce, describeReport, connection, isPageUpdate, record });
   useEffect(() => {
-    callbacks.current = { onLoaded, announce, describeReport, connection, isPageUpdate, record };
+    callbacksRef.current = { onLoaded, announce, describeReport, connection, isPageUpdate, record };
   });
-  const session = useRef<Session | undefined>(undefined);
-  const isMounted = useRef(false);
+  const sessionRef = useRef<Session | undefined>(undefined);
+  const isMountedRef = useRef(false);
 
   /** Returns what the journal records of a conversion's end needs from the page. */
   const readJournalOptions = useCallback(() => {
-    const { isPageUpdate, record } = callbacks.current;
+    const { isPageUpdate, record } = callbacksRef.current;
     return { isPageUpdate, record, simulated };
   }, [simulated]);
 
   const finish = useCallback(
     async (run: FinishedRun, base: string | undefined) => {
-      const { onLoaded, announce, describeReport } = callbacks.current;
+      const { onLoaded, announce, describeReport } = callbacksRef.current;
       const finished = await finishConversion(run, {
         ...readJournalOptions(),
         memory,
@@ -150,8 +150,8 @@ export function usePromptConversion(
 
   const end = useCallback(
     (current: Session, outcome: SettledOutcome) => {
-      if (session.current !== current) return;
-      session.current = undefined;
+      if (sessionRef.current !== current) return;
+      sessionRef.current = undefined;
       current.controller.abort();
       const base = current.base ?? promptName;
       if (!outcome.ok) {
@@ -163,7 +163,7 @@ export function usePromptConversion(
         // Keep the id: the server may still hold the conversion.
         memory.reportStatus(fileName, 'unreadable');
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
-        callbacks.current.announce(`Creating the visualization of ${base} failed.`);
+        callbacksRef.current.announce(`Creating the visualization of ${base} failed.`);
         setState({ status: 'idle', report: failed });
         recordEndReport(readJournalOptions(), base, current.id, failed, 'failed');
         return;
@@ -187,13 +187,13 @@ export function usePromptConversion(
 
   const follow = useCallback(
     async (id: string, base: string | undefined) => {
-      session.current?.controller.abort();
+      sessionRef.current?.controller.abort();
       const current: Session = { id, base, controller: new AbortController() };
-      session.current = current;
+      sessionRef.current = current;
       const outcomes = client.watch(id, { signal: current.controller.signal });
       try {
         for await (const outcome of outcomes) {
-          if (session.current !== current) return;
+          if (sessionRef.current !== current) return;
           const settled = findSettled(outcome);
           if (settled !== undefined) {
             end(current, settled);
@@ -214,7 +214,7 @@ export function usePromptConversion(
 
   // Resume the conversion that an earlier page started, and stop following on unmount; the conversion keeps running.
   useEffect(() => {
-    isMounted.current = true;
+    isMountedRef.current = true;
     // Report this prompt's conversion from here, so that `useUnwatchedConversions` does not read or finish it.
     memory.markWatched(fileName, true);
     function resume(): void {
@@ -236,17 +236,17 @@ export function usePromptConversion(
     }
     return () => {
       unsubscribe?.();
-      isMounted.current = false;
+      isMountedRef.current = false;
       memory.markWatched(fileName, false);
-      session.current?.controller.abort();
-      session.current = undefined;
+      sessionRef.current?.controller.abort();
+      sessionRef.current = undefined;
     };
   }, [client, fileName, follow, memory]);
 
   const convert = useCallback(() => {
     const base = promptName;
-    session.current?.controller.abort();
-    session.current = undefined;
+    sessionRef.current?.controller.abort();
+    sessionRef.current = undefined;
     setState({ status: 'starting' });
     memory.markStarting(fileName);
     void (async () => {
@@ -260,26 +260,26 @@ export function usePromptConversion(
         memory.clearStarting(fileName);
         const failed: ConversionReport = { kind: 'failed', problems: outcome.problems };
         recordEndReport(readJournalOptions(), base, undefined, failed, 'not-started');
-        if (!isMounted.current) return;
-        callbacks.current.announce(`Creating the visualization of ${base} failed.`);
+        if (!isMountedRef.current) return;
+        callbacksRef.current.announce(`Creating the visualization of ${base} failed.`);
         setState({ status: 'idle', report: failed });
         return;
       }
       memory.remember(fileName, outcome.conversion.id);
       memory.clearStarting(fileName);
-      callbacks.current.record({
+      callbacksRef.current.record({
         type: 'conversion-started',
         subjects: [base],
         data: {
           name: base,
           conversionId: outcome.conversion.id,
-          connection: callbacks.current.connection(),
+          connection: callbacksRef.current.connection(),
           simulated,
         },
       });
       // Leave a conversion that started after unmount to the page that next opens the prompt.
-      if (!isMounted.current) return;
-      callbacks.current.announce(`Creating a visualization of ${base}.`);
+      if (!isMountedRef.current) return;
+      callbacksRef.current.announce(`Creating a visualization of ${base}.`);
       const { conversion } = outcome;
       if (conversion.status === 'running') setState({ status: 'running', base, startedAt: conversion.startedAt });
       await follow(conversion.id, base);
@@ -287,7 +287,7 @@ export function usePromptConversion(
   }, [client, fileName, follow, memory, promptName, promptText, readJournalOptions, simulated]);
 
   const cancel = useCallback(() => {
-    const current = session.current;
+    const current = sessionRef.current;
     if (current === undefined) return;
     void (async () => {
       let outcome: ConversionOutcome;
@@ -299,7 +299,7 @@ export function usePromptConversion(
       if (!outcome.ok && outcome.reason === 'failed') {
         // Keep following: the conversion still runs.
         const messages = outcome.problems.map(({ message }) => message).join(' ');
-        callbacks.current.announce(
+        callbacksRef.current.announce(
           `Creating the visualization of ${current.base ?? promptName} was not cancelled. ${messages}`,
         );
         return;

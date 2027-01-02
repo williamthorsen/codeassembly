@@ -36,6 +36,8 @@ export const SourceSchema = z
     package: z.string().min(1).optional(),
   })
   .loose()
+  /* eslint-disable @typescript-eslint/no-unsafe-never -- `z.NEVER` is Zod's return after `addIssue`: The issue fails
+     the parse, so the value never reaches a caller. */
   .transform((entry, context): DeclarationSource => {
     const { name, path, package: packageName, ...rest } = entry;
     if (path !== undefined && packageName !== undefined) {
@@ -55,6 +57,7 @@ export const SourceSchema = z
     }
     return { ...rest, name, path };
   });
+/* eslint-enable @typescript-eslint/no-unsafe-never */
 
 /**
  * A declared reference: a path inside an installed dependency that `sync` points the agent at, with the pointer's text

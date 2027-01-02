@@ -23,10 +23,10 @@ export interface DocumentJournalOptions {
  */
 export function useDocumentJournal({ storageKey }: DocumentJournalOptions): DocumentJournal {
   const [journal, setJournal] = useState<readonly DocumentJournalRecord[]>(() => readStoredJournal(storageKey));
-  const latest = useRef(journal);
+  const latestRef = useRef(journal);
 
   useEffect(() => {
-    latest.current = journal;
+    latestRef.current = journal;
   }, [journal]);
 
   useEffect(() => {
@@ -39,11 +39,11 @@ export function useDocumentJournal({ storageKey }: DocumentJournalOptions): Docu
 
   const record = useCallback<RecordJournalEvent>(
     (event) => {
-      const base = readJournalBase(storageKey, latest.current);
+      const base = readJournalBase(storageKey, latestRef.current);
       const next = appendJournalEvent(base, event, Date.now());
       if (next === base) return;
       writeStoredJournal(storageKey, next);
-      latest.current = next;
+      latestRef.current = next;
       setJournal(next);
     },
     [storageKey],

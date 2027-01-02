@@ -97,9 +97,12 @@ const WORD = /[A-Za-z0-9]/;
 
 /** Sets in bold each word of the text that the selected element also uses. */
 function boldSharedWords(text: string, words: Set<string>): ReactNode[] {
-  return text
-    .split(/([A-Za-z0-9]+)/)
-    .map((part, index) => (words.has(part.toLowerCase()) ? <b key={index}>{part}</b> : part));
+  return (
+    text
+      .split(/([A-Za-z0-9]+)/)
+      // eslint-disable-next-line @eslint-react/no-array-index-key -- Parts derive from `text` and never reorder.
+      .map((part, index) => (words.has(part.toLowerCase()) ? <b key={index}>{part}</b> : part))
+  );
 }
 
 /**

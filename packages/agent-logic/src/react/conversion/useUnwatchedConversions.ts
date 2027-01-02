@@ -73,9 +73,9 @@ export function useUnwatchedConversions(
   { memory, writeChart, announce, describeReport, isPageUpdate, simulated = false }: UnwatchedConversionsOptions,
 ): void {
   const record = useRecordJournalEvent();
-  const callbacks = useRef({ writeChart, announce, describeReport, isPageUpdate, record, simulated });
+  const callbacksRef = useRef({ writeChart, announce, describeReport, isPageUpdate, record, simulated });
   useEffect(() => {
-    callbacks.current = { writeChart, announce, describeReport, isPageUpdate, record, simulated };
+    callbacksRef.current = { writeChart, announce, describeReport, isPageUpdate, record, simulated };
   });
 
   useEffect(() => {
@@ -122,7 +122,7 @@ export function useUnwatchedConversions(
     /** Finishes an ended conversion, and announces a written chart or one that the store refused. */
     async function finish(promptFileName: string, id: string, conversion: EndedConversionState): Promise<void> {
       const name = readPromptKind(promptFileName)?.name ?? promptFileName;
-      const current = callbacks.current;
+      const current = callbacksRef.current;
       const finished = await finishConversion(
         { kind: 'ended', id, conversion, charge: client.readCharge?.(id) },
         {
@@ -137,8 +137,8 @@ export function useUnwatchedConversions(
           simulated: current.simulated,
         },
       );
-      if (finished.kind === 'written') callbacks.current.announce(`Created a visualization of ${name}.`);
-      else if (finished.kind === 'unsaved') callbacks.current.announce(`The chart of ${name} was not saved.`);
+      if (finished.kind === 'written') callbacksRef.current.announce(`Created a visualization of ${name}.`);
+      else if (finished.kind === 'unsaved') callbacksRef.current.announce(`The chart of ${name} was not saved.`);
     }
 
     /**

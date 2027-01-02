@@ -98,9 +98,9 @@ export function Workspace({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const redrawLineRef = useRef<(() => void) | undefined>(undefined);
-  const idBase = useId();
-  const paneId = `${idBase}-pane`;
-  const contentId = `${idBase}-content`;
+  const baseId = useId();
+  const paneId = `${baseId}-pane`;
+  const contentId = `${baseId}-content`;
   const headerRef = useRef<HTMLDivElement>(null);
   const [isResizing, setIsResizing] = useState(false);
   const pane = useSourcePaneLayout({

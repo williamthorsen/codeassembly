@@ -95,7 +95,7 @@ export function useSourcePaneLayout({
     const workspace = workspaceRef.current ?? undefined;
     if (workspace === undefined) return;
     // Keep the narrowed type for the hoisted function below.
-    const observed: HTMLElement = workspace;
+    const observed = workspace;
     function measure(): void {
       setWorkspaceWidthPx(observed.getBoundingClientRect().width);
       // A collapsed pane is the rail, whose width is not a width to resize from.
