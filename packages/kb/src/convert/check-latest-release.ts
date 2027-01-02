@@ -39,7 +39,7 @@ export async function lookupLatestRelease(): Promise<ReleaseLookup> {
   try {
     const response = await fetch(LATEST_RELEASE_URL, { signal: AbortSignal.timeout(10_000) });
     if (response.status !== 200) return { ok: false, message: `${LATEST_RELEASE_URL} answered ${response.status}` };
-    const body: unknown = await response.json();
+    const body = await response.json();
     const version = isRecord(body) ? body['version'] : undefined;
     if (typeof version !== 'string') return { ok: false, message: `${LATEST_RELEASE_URL} did not name a version` };
     return { ok: true, version };

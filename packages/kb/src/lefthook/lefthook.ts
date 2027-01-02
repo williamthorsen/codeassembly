@@ -26,7 +26,7 @@ export function createLefthook(options: { command?: string; timeoutMs?: number }
 }
 
 /** The adapter that runs `lefthook` from `PATH`. */
-export const realLefthook: KbLefthook = createLefthook();
+export const realLefthook = createLefthook();
 
 // region | Helpers
 

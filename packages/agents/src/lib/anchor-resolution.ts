@@ -177,7 +177,7 @@ function findBodyStart(lines: ReadonlyArray<string>): number {
  * rather than rejected for a fragment that it never had.
  */
 function readAnchorTarget(target: string | undefined): string | undefined {
-  return target === undefined ? undefined : (ANCHOR_TARGET_REGEX.exec(target.trim())?.[0] ?? undefined);
+  return target === undefined ? undefined : ANCHOR_TARGET_REGEX.exec(target.trim())?.[0];
 }
 
 /**

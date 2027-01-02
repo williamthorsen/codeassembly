@@ -21,7 +21,7 @@ export function SourceLine({ containerRef, selectedPath, redrawRef }: SourceLine
     const container = containerRef.current ?? undefined;
     if (container === undefined) return;
     // Keep the narrowed type for the hoisted function below.
-    const workspace: HTMLElement = container;
+    const workspace = container;
     let frame = 0;
     function scheduleDraw(): void {
       cancelAnimationFrame(frame);
