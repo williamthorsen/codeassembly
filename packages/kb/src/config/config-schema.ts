@@ -17,6 +17,7 @@ export const configFileShape = z.object({
   scope: z.string().trim().min(1, 'scope must not be empty').optional(),
   kind: z.enum(['domain', 'project']).optional(),
   repo: repoSchema.optional(),
+  'min-writer-level': z.int().positive('min-writer-level must be a positive integer').optional(),
 });
 
 /**
@@ -41,6 +42,8 @@ export interface KbConfig {
   kind?: KbKind;
   /** The repository that a `project` store serves, as `owner/name`. */
   repo?: string;
+  /** The lowest writer level that may write to the store; absent when the store does not require one. */
+  minWriterLevel?: number;
 }
 
 /** A complete declaration of what a store is for, as `kb create` writes it into `.kb/config.yaml`. */

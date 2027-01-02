@@ -6,7 +6,7 @@ import { parse } from 'yaml';
 import type { z } from 'zod';
 
 import { CONFIG_FILE } from '../layout/index.ts';
-import { isEnoent } from '../type-guards.ts';
+import { isEnoent, isRecord } from '../type-guards.ts';
 import type { KbRoot } from '../types.ts';
 import { configFileShape, type KbConfig } from './config-schema.ts';
 import { defaultKbConfig } from './default-config.ts';
@@ -32,6 +32,7 @@ export async function loadKbConfig(input: { kbRoot: KbRoot }): Promise<KbConfig>
     ...(data.scope !== undefined && { scope: data.scope }),
     ...(data.kind !== undefined && { kind: data.kind }),
     ...(data.repo !== undefined && { repo: data.repo }),
+    ...(data['min-writer-level'] !== undefined && { minWriterLevel: data['min-writer-level'] }),
   };
 }
 
@@ -42,6 +43,22 @@ export async function loadKbConfig(input: { kbRoot: KbRoot }): Promise<KbConfig>
 export async function readDeclaredConfigKeys(input: { kbRoot: KbRoot }): Promise<ReadonlySet<keyof ConfigFile>> {
   const data = await readConfigFile(input.kbRoot);
   return new Set(data === undefined ? [] : CONFIG_FILE_KEYS.filter((key) => data[key] !== undefined));
+}
+
+/**
+ * Reads the `min-writer-level` that a KB root's `.kb/config.yaml` declares, validating that key alone, so that a store
+ * writer does not refuse over a defect in a key that it does not use. Returns `undefined` when the file or the key is
+ * absent, and throws a {@link KbLoaderError} for malformed YAML or a value that is not a positive integer.
+ */
+export async function readMinWriterLevel(input: { kbRoot: KbRoot }): Promise<number | undefined> {
+  const parsed = await readConfigYaml(input.kbRoot);
+  if (!isRecord(parsed)) return undefined;
+  const result = configFileShape.shape['min-writer-level'].safeParse(parsed['min-writer-level']);
+  if (!result.success) {
+    const path = join(input.kbRoot.path, CONFIG_FILE);
+    throw new KbLoaderError(`${path}: invalid config.yaml: ${result.error.issues[0]?.message ?? 'unknown error'}`);
+  }
+  return result.data;
 }
 
 // region | Helpers
@@ -55,6 +72,24 @@ const CONFIG_FILE_KEYS = configFileShape.keyof().options;
 /** Reads and validates `.kb/config.yaml`, returning `undefined` when the file does not exist. */
 async function readConfigFile(kbRoot: KbRoot): Promise<ConfigFile | undefined> {
   const path = join(kbRoot.path, CONFIG_FILE);
+  const parsed = await readConfigYaml(kbRoot);
+  if (parsed === undefined) {
+    return undefined;
+  }
+
+  const result = configFileShape.safeParse(parsed ?? {});
+  if (!result.success) {
+    throw new KbLoaderError(`${path}: invalid config.yaml: ${result.error.issues[0]?.message ?? 'unknown error'}`);
+  }
+  return result.data;
+}
+
+/**
+ * Reads and parses `.kb/config.yaml` without validating it, returning `undefined` when the file does not exist and
+ * `null` for an empty file. Throws a {@link KbLoaderError} for malformed YAML.
+ */
+async function readConfigYaml(kbRoot: KbRoot): Promise<unknown> {
+  const path = join(kbRoot.path, CONFIG_FILE);
 
   let text: string;
   try {
@@ -66,18 +101,11 @@ async function readConfigFile(kbRoot: KbRoot): Promise<ConfigFile | undefined> {
     throw error;
   }
 
-  let parsed: unknown;
   try {
-    parsed = parse(text);
+    return parse(text) ?? null;
   } catch (error) {
     throw new KbLoaderError(`${path}: malformed YAML: ${describeError(error)}`, { cause: error });
   }
-
-  const result = configFileShape.safeParse(parsed ?? {});
-  if (!result.success) {
-    throw new KbLoaderError(`${path}: invalid config.yaml: ${result.error.issues[0]?.message ?? 'unknown error'}`);
-  }
-  return result.data;
 }
 
 // endregion | Helpers

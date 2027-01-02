@@ -2,8 +2,11 @@ import type { Finding, MemexRecord, RecordChanges } from '@williamthorsen/memex'
 
 import type { MapRecordResult } from './domain.ts';
 
-/** Why a record writer did not write: the target already exists, the record is not valid, or the target is absent. */
-export type KbWriteRefusal = 'exists' | 'invalid' | 'not-found';
+/**
+ * Why a record writer did not write: the target already exists, the record is not valid, the target is absent, or the
+ * store refuses this release's writes.
+ */
+export type KbWriteRefusal = 'exists' | 'invalid' | 'not-found' | 'outdated';
 
 /** The outcome of a record writer: the domain record as written, or the refusal and the errors that explain it. */
 export type KbWriteResult<T> = { ok: true; record: T } | { ok: false; reason: KbWriteRefusal; errors: string[] };

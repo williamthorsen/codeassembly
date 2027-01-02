@@ -1,3 +1,5 @@
+export { guardStoreWrite, requireStoreWritable, type StoreWriteGuard } from './guard-store-write.ts';
+export { isKbWriteGuardError, KbWriteGuardError } from './kb-write-guard-error.ts';
 export type {
   KbAssertionSource,
   KbExternalSource,
@@ -22,3 +24,4 @@ export {
   updateObservation,
 } from './write-observation.ts';
 export type { KbWriteRefusal, KbWriteResult } from './write-result.ts';
+export { WRITER_LEVEL } from './writer-level.ts';
