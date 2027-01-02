@@ -22,10 +22,11 @@ export type ApplyResult =
 /**
  * Applies a planned conversion to the store at `storePath` in two commits, both limited to the store and made without
  * the repository's hooks: one that renames every moved file with `git mv` and changes nothing else, so that
- * `git log --follow` follows each file across it, then one that writes, deletes, and stages the rest. Because git does
- * not track folders, `git mv` leaves each folder that it empties on disk, and the run removes them. A failure stops
- * the run where it happened and reports the move commit when it exists, without undoing it. A conversion without any
- * moves, such as that of a store without records, makes the second commit alone.
+ * `git log --follow` follows each file across it, then one that writes and deletes the rest and stages those paths
+ * alone, so that a file that the store ignores stays untracked. Because git does not track folders, `git mv` leaves
+ * each folder that it empties on disk, and the run removes them. A failure stops the run where it happened and reports
+ * the move commit when it exists, without undoing it. A conversion without any moves, such as that of a store without
+ * records, makes the second commit alone.
  */
 export async function applyConversion(input: {
   storePath: string;
@@ -55,7 +56,10 @@ export async function applyConversion(input: {
   } catch (error) {
     return { ok: false, step: 'write the converted files', message: describeError(error), ...stopped };
   }
-  const staged = writer.stageDirectory({ cwd: storePath });
+  const staged = writer.stagePaths({
+    cwd: storePath,
+    paths: [...Object.keys(conversion.writes), ...conversion.deletions],
+  });
   if (!staged.ok) return { ok: false, step: 'stage the converted files', message: staged.message, ...stopped };
   const rewrite = writer.commitDirectory({ cwd: storePath, message: REWRITE_COMMIT_MESSAGE });
   if (!rewrite.ok) return { ok: false, step: 'commit the converted files', message: rewrite.message, ...stopped };

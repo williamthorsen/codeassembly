@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -366,26 +366,85 @@ describe('realGitWriter', () => {
     });
   });
 
-  describe('stageDirectory', () => {
-    it('stages additions, changes, and deletions under cwd', async () => {
-      const root = await makeTree({ 'Gone.md': 'x\n', 'Changed.md': 'z\n' });
+  describe('stagePaths', () => {
+    it('stages the addition, change, and deletion of each named path and nothing else', async () => {
+      const root = await makeTree({ 'Gone.md': 'x\n', 'Changed.md': 'z\n', 'Untouched.md': 'u\n' });
       initGitRepo(root);
       commitAll(root, 'base');
       await rm(join(root, 'Gone.md'));
       await writeFile(join(root, 'Changed.md'), 'y\n', 'utf8');
+      await writeFile(join(root, 'Untouched.md'), 'edited\n', 'utf8');
       await writeFile(join(root, 'Added.md'), 'a different note\n', 'utf8');
+      await writeFile(join(root, 'Stray.md'), 'not named\n', 'utf8');
 
-      expect(realGitWriter.stageDirectory({ cwd: root }).ok).toBe(true);
-      expect(runGitInFixture(root, 'diff', '--cached', '--name-status').trim().split('\n').toSorted()).toEqual([
-        'A\tAdded.md',
-        'D\tGone.md',
-        'M\tChanged.md',
-      ]);
+      const answer = realGitWriter.stagePaths({ cwd: root, paths: ['Added.md', 'Changed.md', 'Gone.md'] });
+
+      expect(answer.ok).toBe(true);
+      expect(listStaged(root)).toEqual(['A\tAdded.md', 'D\tGone.md', 'M\tChanged.md']);
+    });
+
+    it('leaves out an untracked path that an ignore rule covers', async () => {
+      const root = await makeTree({ '.gitignore': '.claude/\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await mkdir(join(root, '.claude'));
+      await writeFile(join(root, '.claude', 'CLAUDE.md'), 'x\n', 'utf8');
+      await writeFile(join(root, 'store.yaml'), 'y\n', 'utf8');
+
+      const answer = realGitWriter.stagePaths({ cwd: root, paths: ['.claude/CLAUDE.md', 'store.yaml'] });
+
+      expect(answer.ok).toBe(true);
+      expect(listStaged(root)).toEqual(['A\tstore.yaml']);
+    });
+
+    it('stages the change and the deletion of tracked paths that an ignore rule matches', async () => {
+      const root = await makeTree({ 'Kept.log': 'x\n', 'Gone.log': 'y\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await writeFile(join(root, '.gitignore'), '*.log\n', 'utf8');
+      await writeFile(join(root, 'Kept.log'), 'changed\n', 'utf8');
+      await rm(join(root, 'Gone.log'));
+
+      const answer = realGitWriter.stagePaths({ cwd: root, paths: ['Kept.log', 'Gone.log'] });
+
+      expect(answer.ok).toBe(true);
+      expect(listStaged(root)).toEqual(['D\tGone.log', 'M\tKept.log']);
+    });
+
+    it('takes a path that contains a glob character literally', async () => {
+      const root = await makeTree({ 'a*.md': 'x\n', 'ab.md': 'y\n' });
+      initGitRepo(root);
+      commitAll(root, 'base');
+      await writeFile(join(root, 'a*.md'), 'changed\n', 'utf8');
+      await writeFile(join(root, 'ab.md'), 'changed\n', 'utf8');
+
+      const answer = realGitWriter.stagePaths({ cwd: root, paths: ['a*.md'] });
+
+      expect(answer.ok).toBe(true);
+      expect(listStaged(root)).toEqual(['M\ta*.md']);
+    });
+
+    it('fails with the message of git when it cannot read the paths', async () => {
+      const root = await makeTempDir('kb-git-');
+
+      const answer = realGitWriter.stagePaths({ cwd: root, paths: ['store.yaml'] });
+
+      assert.ok(!answer.ok);
+      expect(answer.message).toMatch(/not a git repository/i);
     });
   });
 });
 
 // region | Helpers
+
+/** Returns the index's changes against `HEAD`, one `<status>\t<path>` line each, sorted. */
+function listStaged(root: string): string[] {
+  return runGitInFixture(root, 'diff', '--cached', '--name-status', '--no-renames')
+    .trim()
+    .split('\n')
+    .filter((line) => line !== '')
+    .toSorted();
+}
 
 /** Builds a committed repository whose current branch tracks a new bare remote. */
 async function makeRepoWithUpstream(): Promise<{ repo: string; remote: string }> {

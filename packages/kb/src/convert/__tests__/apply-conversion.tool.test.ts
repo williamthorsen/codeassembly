@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { checkMemexStore } from '../../check/check-memex.ts';
 import { realGit, realGitWriter } from '../../git/git.ts';
-import { runGitInFixture } from '../../test-utils/git-repo.ts';
+import { commitAll, runGitInFixture } from '../../test-utils/git-repo.ts';
 import { makeLegacyStoreRepo } from '../../test-utils/make-legacy-store-repo.ts';
 import { applyConversion, MOVE_COMMIT_MESSAGE, REWRITE_COMMIT_MESSAGE } from '../apply-conversion.ts';
 import { planConversion } from '../plan-conversion.ts';
@@ -51,6 +53,23 @@ describe(applyConversion, () => {
     expect(findings.filter((finding) => finding.rule === 'memex.unresolved-reference')).toEqual([]);
   });
 
+  it("keeps the store's .gitignore and leaves the files that it ignores untracked", async () => {
+    const { repo, store } = await makeLegacyStoreRepo({ subdirectory: 'stores/notes' });
+    await writeFile(join(store, '.gitignore'), '.idea/\n', 'utf8');
+    commitAll(repo, 'Ignore editor settings');
+    runGitInFixture(repo, 'push', '--quiet');
+    await mkdir(join(store, '.idea'));
+    await writeFile(join(store, '.idea', 'workspace.xml'), '<project/>\n', 'utf8');
+    const conversion = await planStore(store);
+
+    const result = await applyConversion({ storePath: store, conversion, writer: realGitWriter });
+
+    assert.ok(result.ok);
+    expect(await readFile(join(store, '.gitignore'), 'utf8')).toBe('.idea/\n');
+    expect(runGitInFixture(repo, 'ls-files', '--', 'stores/notes/.idea')).toBe('');
+    expect(runGitInFixture(repo, 'status', '--porcelain')).toBe('');
+  });
+
   it("keeps each moved file's history across the move commit", async () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const conversion = await planStore(store);
@@ -76,7 +95,7 @@ describe(applyConversion, () => {
   it('reports the step that failed and the move commit made before it, without undoing it', async () => {
     const { repo, store } = await makeLegacyStoreRepo();
     const conversion = await planStore(store);
-    const failingWriter = { ...realGitWriter, stageDirectory: () => ({ ok: false as const, message: 'disk full' }) };
+    const failingWriter = { ...realGitWriter, stagePaths: () => ({ ok: false as const, message: 'disk full' }) };
 
     const result = await applyConversion({ storePath: store, conversion, writer: failingWriter });
 
