@@ -59,7 +59,7 @@ Each canonical file is either managed or seeded, as [`src/scaffold/canonical-set
 
 In a clone where lefthook's hooks are installed, `kb scaffold` then runs `lefthook install`, which refreshes lefthook's copy of the [shared hooks](store-maintenance.md#checks-for-a-stores-hooks-and-ci), so that a pin raised there takes effect in the store at once. The command reports whether the refresh ran; a refresh that does not run leaves the exit code at 0. `kb scaffold --help` gives the wording of the report.
 
-Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on four grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, the resolved path doesn't contain a `.kb/`, or the store refuses this release's writes, as [Store layouts](records.md#store-layouts) states. The last keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
+Store resolution matches `kb check`: the nearest ancestor `.kb/` directory, or a `--kb <name>` entry in the merged `kb.yaml` registry. The command exits 2 on four grounds: the store doesn't resolve, the registry marks the resolved store `readonly`, the resolved path doesn't contain a `.kb/`, or the store refuses this release's writes, as [Store layouts](records.md#store-layouts) states. The third keeps the command to back-filling a store rather than creating one, which is `kb create`'s job; a registry entry names a path without guaranteeing that a store exists there.
 
 ## kb set-default
 
