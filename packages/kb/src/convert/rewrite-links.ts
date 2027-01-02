@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 
 import { buildVaultIndex, type VaultIndex } from '../vault-integrity/build-vault-index.ts';
 import {
+  countNewlines,
   lookupKey,
   maskFencedCode,
   maskInlineCode,
@@ -40,7 +41,8 @@ export function buildLinkContext(inventory: StoreInventory, assignment: PathAssi
  * label or else taking the target's title. A Markdown link's anchor becomes the text of the target's heading that has
  * that anchor. A link to another file becomes a relative Markdown link from the record's new folder. An embed of a
  * file that is not a record stays as written. A link that names another store, that resolves to more than one file or
- * to none, or whose anchor does not match any heading of its record, is refused.
+ * to none, or whose anchor does not match any heading of its record, is refused. On a row of a GFM table, a link to a
+ * record separates its label with `\|`, because a bare `|` would end the cell.
  */
 export function rewriteRecordBody(
   body: string,
@@ -50,10 +52,12 @@ export function rewriteRecordBody(
   const refusals: ConversionRefusal[] = [];
   const replacements: Replacement[] = [];
   const fromFolder = posix.dirname(context.assignment.newPaths.get(from) ?? from);
+  const tableRows = findTableRows(body);
 
   for (const link of scanWikilinks(body)) {
     const parsed = parseWikilink(link.inner);
     const isEmbed = link.match.startsWith('!');
+    const isInTable = tableRows.has(countNewlines(body, link.offset));
     if (link.store !== undefined) {
       refusals.push({ path: from, reason: `the link ${link.match} names the store ${link.store}` });
       continue;
@@ -65,7 +69,8 @@ export function rewriteRecordBody(
     }
     const target = context.assignment.records.get(resolved.path);
     if (target !== undefined) {
-      replacements.push({ start: link.offset, match: link.match, text: formatRecordLink(target, parsed, isEmbed) });
+      const text = formatRecordLink(target, parsed, { isEmbed, isInTable });
+      replacements.push({ start: link.offset, match: link.match, text });
     } else if (!isEmbed) {
       const relative = buildRelativeLink(fromFolder, context.assignment.newPaths.get(resolved.path) ?? resolved.path);
       const anchor = parsed.heading === undefined ? '' : `#${deriveAnchor(parsed.heading)}`;
@@ -89,7 +94,8 @@ export function rewriteRecordBody(
         refusals.push({ path: from, reason });
         continue;
       }
-      const text = formatRecordLink(target, { label: link.text || undefined, heading }, false);
+      const isInTable = tableRows.has(countNewlines(body, link.offset));
+      const text = formatRecordLink(target, { label: link.text || undefined, heading }, { isEmbed: false, isInTable });
       replacements.push({ start: link.offset, match: link.match, text });
       continue;
     }
@@ -110,12 +116,17 @@ export function rewriteRecordBody(
  */
 export function rewriteSidecarBody(body: string, from: string, context: LinkContext): string {
   const replacements: Replacement[] = [];
+  const tableRows = findTableRows(body);
   for (const link of scanWikilinks(body)) {
     if (link.store !== undefined) continue;
     const resolved = resolveWikilink(link.target, context, from, link.match);
     const target = 'reason' in resolved ? undefined : context.assignment.records.get(resolved.path);
     if (target === undefined) continue;
-    const text = formatRecordLink(target, parseWikilink(link.inner), link.match.startsWith('!'));
+    const isInTable = tableRows.has(countNewlines(body, link.offset));
+    const text = formatRecordLink(target, parseWikilink(link.inner), {
+      isEmbed: link.match.startsWith('!'),
+      isInTable,
+    });
     replacements.push({ start: link.offset, match: link.match, text });
   }
   for (const link of scanMarkdownLinks(body)) {
@@ -124,7 +135,8 @@ export function rewriteSidecarBody(body: string, from: string, context: LinkCont
     const target = context.assignment.records.get(resolved.path);
     if (target === undefined) continue;
     const heading = resolveFragment(link, resolved.path, context) ?? link.fragment;
-    const text = formatRecordLink(target, { label: link.text || undefined, heading }, false);
+    const isInTable = tableRows.has(countNewlines(body, link.offset));
+    const text = formatRecordLink(target, { label: link.text || undefined, heading }, { isEmbed: false, isInTable });
     replacements.push({ start: link.offset, match: link.match, text });
   }
   return applyReplacements(body, replacements);
@@ -165,6 +177,9 @@ interface Replacement {
 /** Matches an ATX heading line and captures its text, without the closing sequence of `#`. */
 const ATX_HEADING = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/gm;
 
+/** Matches the blockquote markers at the start of a line, which a table inside a blockquote or a callout follows. */
+const BLOCKQUOTE_MARKERS = /^ {0,3}(?:> ?)*/;
+
 /**
  * Matches an inline Markdown link that is not an image: its text, and a destination in angle brackets or without
  * whitespace, optionally followed by a quoted title.
@@ -173,6 +188,9 @@ const MARKDOWN_LINK = /(?<![!\\])\[([^\]\n]*)\]\(\s*(<[^>\n]+>|[^)\s]+)(?:\s+"[^
 
 /** Matches a destination that names a scheme, such as `https:` or `mailto:`. */
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** Matches the delimiter row of a GFM table, such as `| --- | :-: |`, with or without its outer pipes. */
+const TABLE_DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 /** Replaces each span of `body`, from the last to the first, so that earlier offsets stay valid. */
 function applyReplacements(body: string, replacements: readonly Replacement[]): string {
@@ -198,6 +216,24 @@ function deriveAnchor(heading: string): string {
     .replaceAll(/\s/g, '-');
 }
 
+/**
+ * Returns the indexes of the body's lines that are rows of a GFM table: a header row containing `|`, the delimiter row
+ * below it, and the rows that follow up to a blank line. Fenced code is not read, and a table inside a blockquote or a
+ * callout counts, by the rule by which memex detects a table.
+ */
+function findTableRows(body: string): Set<number> {
+  const contents = maskFencedCode(body)
+    .split('\n')
+    .map((line) => line.replace(BLOCKQUOTE_MARKERS, ''));
+  const rows = new Set<number>();
+  for (const [index, line] of contents.entries()) {
+    if (rows.has(index) || !line.includes('|') || !TABLE_DELIMITER_ROW.test(line)) continue;
+    if (!contents[index - 1]?.includes('|')) continue;
+    for (let row = index - 1; row < contents.length && contents[row]?.trim() !== ''; row += 1) rows.add(row);
+  }
+  return rows;
+}
+
 /** Returns the label of a wikilink without one: its target, followed by ` > <heading>` for a heading link. */
 function formatDefaultLabel(link: ParsedWikilink): string {
   if (link.heading === undefined) return link.destination;
@@ -206,12 +242,17 @@ function formatDefaultLabel(link: ParsedWikilink): string {
 
 /**
  * Formats a link to a record. The label is the link's own, or else the target's title, followed by ` > <heading>` for
- * a heading link.
+ * a heading link. In a table, the label separator is `\|`.
  */
-function formatRecordLink(target: AssignedRecord, link: Omit<ParsedWikilink, 'destination'>, isEmbed: boolean): string {
+function formatRecordLink(
+  target: AssignedRecord,
+  link: Omit<ParsedWikilink, 'destination'>,
+  placement: { isEmbed: boolean; isInTable: boolean },
+): string {
   const heading = link.heading === undefined ? '' : `#${link.heading}`;
   const label = link.label ?? (link.heading === undefined ? target.title : `${target.title} > ${link.heading}`);
-  return `${isEmbed ? '!' : ''}[[${target.stem}${heading}|${label}]]`;
+  const separator = placement.isInTable ? '\\|' : '|';
+  return `${placement.isEmbed ? '!' : ''}[[${target.stem}${heading}${separator}${label}]]`;
 }
 
 /** Maps the anchor of each heading of a body outside fenced code to the heading's text, keeping the first one. */
