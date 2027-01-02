@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.23.0 — 2027-01-02
+
+### 🎉 Features
+
+- Adds the `min-writer-level` key to `.kb/config.yaml`, which makes every record writer of a release with a lower `WRITER_LEVEL` refuse the store: `createAssertion`, `updateAssertion`, `supersedeAssertion`, `createObservation`, and `updateObservation` return the new `outdated` refusal, `writeNote`, `writeSource`, `writeTaxonomy`, and `scaffold` throw a `KbWriteGuardError`, and `kb scaffold` and `kb taxonomy` exit with code 2. (#2489)
+- Makes every record writer refuse to write to a legacy-layout clone whose upstream already contains `store.yaml` as of the last fetch, because another clone converted the store, and names `git pull` as the remedy. (#2489)
+- Makes `kb convert` refuse to convert when the running kb is older than the newest `@williamthorsen/kb` release on npm or when the registry lookup fails, naming `npx --yes @williamthorsen/kb@latest convert` as the remedy, and sets `min-writer-level` in the converted store so that older writers refuse it. (#2489)
+
+### 🐛 Bug fixes
+
+- Upgrade lint packages and fix EdgeDragPan's leaked drag listeners (#2490)
+
+  Fixes the issue that `StatechartCanvas` kept panning its chart and calling `onPan` after it unmounted in the middle of a drag on a transition, and upgrades the repository's lint packages, replacing `eslint-plugin-react` with `@eslint-react/eslint-plugin` in `codeassembly-agent-logic`.
+
+- Fixes the issue that `kb convert` wrote a record link on a Markdown table row with a bare `|` label separator, which ended the table cell and broke the link, by writing `\|` on table rows. (#2491)
+- Fixes the issue that `kb check` and `kb convert` read a table-escaped wikilink such as `[[Target\|Label]]` as a link to a target named `Target\`, which misreported or misresolved the link, including in a relation value such as `supersedes`. (#2491)
+- Fixes the issue that the closing message of `kb convert` and the conversion steps in the store-maintenance guide left out running `prettier --write .` and committing its changes before the push, the step that realigns the tables whose links the conversion made longer. (#2491)
+- Fixes the issue that `kb convert` and `kb scaffold --force` replaced a store's `.gitignore` with the canonical seed and dropped the store's own entries, and that the readyup kit reported a store's edited `.gitignore` as differing from its seed. (#2492)
+- Fixes the issue that the rewrite commit of `kb convert` staged the whole store directory and committed untracked files that the store ignores; it now stages only the paths that the conversion writes or deletes. (#2492)
+
 ## 0.22.1 — 2027-01-01
 
 ### 🐛 Bug fixes

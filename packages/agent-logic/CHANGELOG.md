@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.4 — 2027-01-02
+
+### 🐛 Bug fixes
+
+- Fixes the issue that `StatechartCanvas` left its window pointer listeners attached when it unmounted in the middle of a drag on a transition, which meant that a later pointer move still panned the removed chart and called `onPan`. (#2490)
+
+### 📦 Dependencies
+
+- Upgrades `@williamthorsen/eslint-config-typescript` to 25.0.0 and `@williamthorsen/strict-lint` to 17.1.0, replaces `eslint-plugin-react` with `@eslint-react/eslint-plugin` in `codeassembly-agent-logic`, and fixes the violations that the new rules report. (#2490)
+
 ## 0.30.3 — 2026-12-25
 
 ### ⚙️ Tooling

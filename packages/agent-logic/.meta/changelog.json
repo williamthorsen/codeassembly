@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.30.4",
+    "date": "2027-01-02",
+    "sections": [
+      {
+        "title": "🐛 Bug fixes",
+        "audience": "all",
+        "items": [
+          {
+            "description": "Fixes the issue that `StatechartCanvas` left its window pointer listeners attached when it unmounted in the middle of a drag on a transition, which meant that a later pointer move still panned the removed chart and called `onPan`. (#2490)",
+            "hash": "662e78faaa1d94f3e6b0611015ce6dbeef58ba1f",
+            "entry": 1
+          }
+        ]
+      },
+      {
+        "title": "📦 Dependencies",
+        "audience": "dev",
+        "items": [
+          {
+            "description": "Upgrades `@williamthorsen/eslint-config-typescript` to 25.0.0 and `@williamthorsen/strict-lint` to 17.1.0, replaces `eslint-plugin-react` with `@eslint-react/eslint-plugin` in `codeassembly-agent-logic`, and fixes the violations that the new rules report. (#2490)",
+            "hash": "662e78faaa1d94f3e6b0611015ce6dbeef58ba1f",
+            "entry": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "0.30.3",
     "date": "2026-12-25",
     "sections": [

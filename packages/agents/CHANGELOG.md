@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.30.1 — 2027-01-02
+
+### 🐛 Bug fixes
+
+- Upgrade lint packages and fix EdgeDragPan's leaked drag listeners (#2490)
+
+  Fixes the issue that `StatechartCanvas` kept panning its chart and calling `onPan` after it unmounted in the middle of a drag on a transition, and upgrades the repository's lint packages, replacing `eslint-plugin-react` with `@eslint-react/eslint-plugin` in `codeassembly-agent-logic`.
+
 ## 0.30.0 — 2026-12-29
 
 ### 🎉 Features
