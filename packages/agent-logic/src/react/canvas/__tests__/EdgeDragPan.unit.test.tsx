@@ -1,4 +1,5 @@
-/* eslint-disable testing-library/no-container, testing-library/no-node-access -- The drag starts on a React Flow edge element, which has no accessible query. */
+/* eslint-disable testing-library/no-container, testing-library/no-node-access -- The drag starts on a React Flow
+   edge element, which has no accessible query. */
 // @vitest-environment happy-dom
 import { fireEvent, render } from '@testing-library/react';
 import { ReactFlow, ReactFlowProvider } from '@xyflow/react';
