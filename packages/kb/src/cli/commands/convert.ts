@@ -39,8 +39,10 @@ branch's upstream, which updates its remote-tracking ref; a dry run writes
 nothing to the store.
 
 Convert each store once, on one clone, after every machine's pending records
-are merged and every machine's kb writes the memex layout. See "Converting a
-store to the memex layout" in the kb package's docs/store-maintenance.md.
+are merged, which one clone cannot check. The conversion declares this kb's
+writer level as min-writer-level in .kb/config.yaml, so that an older writer
+refuses the store. See "Converting a store to the memex layout" in the kb
+package's docs/store-maintenance.md.
 
 Options:
   -n, --dry-run  Report the conversion and every refusal, and write nothing.

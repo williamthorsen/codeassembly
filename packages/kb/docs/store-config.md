@@ -4,7 +4,7 @@ The files under `.kb/` that declare what a store is for and how it is structured
 
 ## The store configuration: `.kb/config.yaml`
 
-`.kb/config.yaml` declares what the store is for, which notes a check enumerates, and what the store's notes may disclose. `scope`, `kind`, and `repo` don't have defaults: `kb create` writes them, and `kb check` warns about a store that leaves them undeclared. Every other key falls back to its default when the file or the key is absent.
+`.kb/config.yaml` declares what the store is for, which notes a check enumerates, and what the store's notes may disclose. `scope`, `kind`, and `repo` don't have defaults: `kb create` writes them, and `kb check` warns about a store that leaves them undeclared. `min-writer-level` is absent until `kb convert` declares it. Every other key falls back to its default when the file or the key is absent.
 
 ```yaml
 # .kb/config.yaml
@@ -18,18 +18,21 @@ exclude:
 visibility: private
 ```
 
-| Key          | Default                  | Meaning                                                                                              |
-| ------------ | ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `scope`      | none                     | One sentence stating what belongs in the store; an agent that chooses a store for a note reads it    |
-| `kind`       | none                     | `project` for a store that serves one repository, or `domain` for a store that covers a subject area |
-| `repo`       | none                     | The repository that a `project` store serves, as `owner/name`; a `domain` store doesn't declare one  |
-| `targets`    | `['content/**/*.md']`    | Glob patterns (store-root-relative) selecting which notes a check enumerates                         |
-| `exclude`    | `['**/node_modules/**']` | Glob patterns excluded from enumeration even when a target matches                                   |
-| `visibility` | `private`                | `shared` or `private`, by what the notes may disclose; decides which stores may link into this one   |
+| Key                | Default                  | Meaning                                                                                              |
+| ------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `scope`            | none                     | One sentence stating what belongs in the store; an agent that chooses a store for a note reads it    |
+| `kind`             | none                     | `project` for a store that serves one repository, or `domain` for a store that covers a subject area |
+| `repo`             | none                     | The repository that a `project` store serves, as `owner/name`; a `domain` store doesn't declare one  |
+| `targets`          | `['content/**/*.md']`    | Glob patterns (store-root-relative) selecting which notes a check enumerates                         |
+| `exclude`          | `['**/node_modules/**']` | Glob patterns excluded from enumeration even when a target matches                                   |
+| `visibility`       | `private`                | `shared` or `private`, by what the notes may disclose; decides which stores may link into this one   |
+| `min-writer-level` | none                     | The lowest writer level that may write to the store; `kb convert` declares it                        |
 
 `shared` means that every note is written to be publishable, whether or not the store has a remote yet; `private` means that a note may contain detail that must never leave the author.
 
-A `kind` outside the two values, an empty `scope`, or a `repo` that isn't `owner/name` is a structural defect, which `loadKbConfig` throws as a `KbLoaderError`.
+A `kind` outside the two values, an empty `scope`, a `repo` that isn't `owner/name`, or a `min-writer-level` that isn't a positive integer is a structural defect, which `loadKbConfig` throws as a `KbLoaderError`.
+
+`min-writer-level` is in this file in both layouts. Every writer of the package refuses a store whose `min-writer-level` is above the `WRITER_LEVEL` of its release, as [Store layouts](records.md#store-layouts) states; a release before the one that introduced the key does not read it.
 
 `scope`, `kind`, `repo`, and `visibility` belong here rather than in the registry entry because they are intrinsic to the store: One store cloned on two machines has one visibility, whereas a per-machine declaration could let the two disagree silently. `visibility` governs [linking into another store](#linking-into-another-store), and a `shared` store must [declare a taxonomy](#the-declared-structure-kbtaxonomyyaml).
 

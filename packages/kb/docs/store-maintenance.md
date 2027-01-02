@@ -91,11 +91,11 @@ To move a store onto the shared definitions:
 
 Each store converts once, on one clone, with [`kb convert`](cli.md#kb-convert). A second conversion would mint a second set of record ids, so the order matters:
 
-1. Upgrade `kb` on every machine that writes to the store, so that every writer writes the layout that its store has.
-2. Merge every machine's pending records into the store's default branch.
-3. Run `kb convert --dry-run --all` on one machine, and resolve each refusal that it reports.
-4. In one clone of the store, run `kb convert`, run `kb check`, and push the commits. The command refuses a clone that differs from its upstream, or whose upstream is already converted; see [`kb convert`](cli.md#kb-convert) for its refusals. Two clones that convert at the same moment remain possible: The second push is then rejected, before anything merges.
-5. Pull the commits in every other clone before writing to the store again.
+1. Merge every machine's pending records into the store's default branch. kb cannot check this step, because one clone does not see the records that another machine has not pushed. A record written in the legacy layout and merged after the conversion stays under `content/`, which `kb check` reports as `store.content-folder`.
+2. Run `kb convert --dry-run --all` on one machine, and resolve each refusal that it reports.
+3. In one clone of the store, run `kb convert`, run `kb check`, and push the commits. The command refuses a kb older than the newest release, a clone that differs from its upstream, and one whose upstream is already converted; see [`kb convert`](cli.md#kb-convert) for its refusals. Two clones that convert at the same moment remain possible: The second push is then rejected, before anything merges.
+
+The conversion declares its kb's writer level as `min-writer-level` in the store's `.kb/config.yaml`, so that a writer of an older level refuses the store and names the upgrade. A writer in another clone that is still in the legacy layout refuses to write once a fetch has brought the converted upstream, and names the pull. Both refusals come from writers of the release that introduced them and later ones; see [Store layouts](records.md#store-layouts). A writer of an earlier release writes regardless, so the first conversion after that release still needs every machine's writers on that release or later.
 
 A link into the converted store from a store still in the legacy layout reports `wikilinks.store-unavailable`, a warning, because a link by title cannot resolve to a memex record; see [Linking into another store](store-config.md#linking-into-another-store).
 
