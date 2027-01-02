@@ -1,3 +1,4 @@
+import { format } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
 import { createMemoryFileSource } from '../../test-utils/memory-file-source.ts';
@@ -30,6 +31,8 @@ describe(rewriteRecordBody, () => {
     ['[[Other|see this]]', `[[${OTHER}|see this]]`],
     ['[[Other#Usage]]', `[[${OTHER}#Usage|Other > Usage]]`],
     ['[[Other#Usage|usage]]', `[[${OTHER}#Usage|usage]]`],
+    ['[[Other\\|see this]]', `[[${OTHER}|see this]]`],
+    ['[[Other#Usage\\|usage]]', `[[${OTHER}#Usage|usage]]`],
     ['[[sub/Other.md]]', `[[${OTHER}|Other]]`],
     ['![[Other]]', `![[${OTHER}|Other]]`],
     ['[the other](sub/Other.md)', `[[${OTHER}|the other]]`],
@@ -46,6 +49,7 @@ describe(rewriteRecordBody, () => {
   it.each([
     ['[[Idea]]', '[Idea](../_triage/Idea.md)'],
     ['[[Idea|an idea]]', '[an idea](../_triage/Idea.md)'],
+    ['[[Idea\\|an idea]]', '[an idea](../_triage/Idea.md)'],
     ['[[Idea#Next steps]]', '[Idea > Next steps](../_triage/Idea.md#next-steps)'],
   ])('rewrites the wikilink %s to a file that is not a record as a relative Markdown link', (link, expected) => {
     expect(rewrite(`See ${link}.`)).toStrictEqual({ body: `See ${expected}.`, refusals: [] });
@@ -62,6 +66,61 @@ describe(rewriteRecordBody, () => {
     '```bash\n[[ -z "$x" ]]\n```',
   ])('leaves %s as written', (text) => {
     expect(rewrite(text)).toStrictEqual({ body: text, refusals: [] });
+  });
+
+  it("escapes the label separator of a link in the issue's table row and keeps the row's cell count", () => {
+    const body = table('| Homebrew (`brew install`) | Installs packages (see [[Other]]) |');
+
+    const { body: converted } = rewrite(body);
+
+    expect(converted).toBe(table(`| Homebrew (\`brew install\`) | Installs packages (see [[${OTHER}\\|Other]]) |`));
+    expect(countCells(converted)).toStrictEqual(countCells(body));
+  });
+
+  it("keeps the link and the cell count through Prettier's repair of the converted table", async () => {
+    const { body: converted } = rewrite(table('| Homebrew (`brew install`) | Installs packages (see [[Other]]) |'));
+
+    const formatted = await format(converted, { parser: 'markdown' });
+
+    expect(formatted).toContain(`[[${OTHER}\\|Other]]`);
+    expect(countCells(formatted.trimEnd())).toStrictEqual(countCells(converted));
+  });
+
+  it.each([
+    ['[[Other|see this]]', `[[${OTHER}\\|see this]]`],
+    ['[[Other\\|see this]]', `[[${OTHER}\\|see this]]`],
+    ['[[Other#Usage]]', `[[${OTHER}#Usage\\|Other > Usage]]`],
+    ['![[Other]]', `![[${OTHER}\\|Other]]`],
+    ['[the other](sub/Other.md)', `[[${OTHER}\\|the other]]`],
+    ['[[Idea]]', '[Idea](../_triage/Idea.md)'],
+  ])('writes the link %s in a table cell as %s', (link, expected) => {
+    expect(rewrite(table(`| x | ${link} |`)).body).toBe(table(`| x | ${expected} |`));
+  });
+
+  it('escapes a link in a table without outer pipes, and one in a blockquote', () => {
+    const body = ['a | b', '--- | ---', 'x | [[Other]]', '', '> | a | b |', '> | - | - |', '> | x | [[Other]] |'].join(
+      '\n',
+    );
+
+    expect(rewrite(body).body).toBe(
+      [
+        'a | b',
+        '--- | ---',
+        `x | [[${OTHER}\\|Other]]`,
+        '',
+        '> | a | b |',
+        '> | - | - |',
+        `> | x | [[${OTHER}\\|Other]] |`,
+      ].join('\n'),
+    );
+  });
+
+  it.each([
+    ['a list item', '- See [[Other\\|see this]].'],
+    ['a line containing a pipe without a delimiter row', 'a | [[Other|see this]]'],
+    ['the line after a blank line that ends a table', `${table('| x | y |')}\n\n[[Other|see this]]`],
+  ])('writes a bare separator in %s', (_case, body) => {
+    expect(rewrite(body).body).toContain(`[[${OTHER}|see this]]`);
   });
 
   it('recomputes a relative link to a file that is not a record from an observation, whose folder is renamed', () => {
@@ -104,6 +163,14 @@ describe(rewriteSidecarBody, () => {
       ].join('\n'),
     );
   });
+
+  it('escapes the label separator of a link to a record in a table', () => {
+    const body = table('| [[Target note]] | [t](../assertions/Target%20note.md) |');
+
+    expect(rewriteSidecarBody(body, 'content/_triage/Idea.md', context)).toBe(
+      table(`| [[${TARGET}\\|Target note]] | [[${TARGET}\\|t]] |`),
+    );
+  });
 });
 
 // region | Helpers
@@ -120,6 +187,11 @@ function assertion(title: string): string {
     '---',
     '',
   ].join('\n');
+}
+
+/** Counts the cells of each line of a body, splitting at every `|` that is not escaped. */
+function countCells(body: string): number[] {
+  return body.split('\n').map((line) => line.split(/(?<!\\)\|/).length);
 }
 
 /** Builds the link context of a store held in memory, with a sequential minter. */
@@ -142,6 +214,11 @@ async function buildContext(): Promise<LinkContext> {
 /** Rewrites a body of the assertion at {@link FROM}. */
 function rewrite(body: string): ReturnType<typeof rewriteRecordBody> {
   return rewriteRecordBody(body, FROM, context);
+}
+
+/** Builds a two-column table with the header `| a | b |` above `row`. */
+function table(row: string): string {
+  return ['| a | b |', '| - | - |', row].join('\n');
 }
 
 // endregion | Helpers

@@ -272,7 +272,7 @@ function summarize(reports: readonly StoreReport[], options: ConvertOptions): st
   if (!options.dryRun) {
     if (countStatus(reports, 'failed') > 0) return 'the conversion stopped partway; see the messages on stderr';
     return countStatus(reports, 'converted') > 0
-      ? 'converted the store; push its commits once kb check passes'
+      ? 'converted the store; run "prettier --write .", commit any change, and push once kb check passes'
       : 'the store was not converted; resolve each refusal, then run "kb convert" again';
   }
   const parts = [`${countStatus(reports, 'planned')} would convert`, `${countStatus(reports, 'refused')} refused`];

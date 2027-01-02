@@ -105,16 +105,19 @@ describe(convertRecords, () => {
     );
   });
 
-  it('resolves supersedes written as a title link', async () => {
-    const { texts } = await convertMemoryStore({
-      'content/assertions/New.md': assertion('New', ['supersedes: "[[Old]]"']),
-      'content/assertions/sub/Old.md': assertion('Old'),
-    });
+  it.each(['"[[Old]]"', "'[[Old\\|the old one]]'"])(
+    'resolves supersedes written as the title link %s',
+    async (link) => {
+      const { texts } = await convertMemoryStore({
+        'content/assertions/New.md': assertion('New', [`supersedes: ${link}`]),
+        'content/assertions/sub/Old.md': assertion('Old'),
+      });
 
-    expect(readFields(texts, 'records/assertions/new--01KDVDNA000000000000000001.md')['supersedes']).toBe(
-      'old--01KDVDNA000000000000000002',
-    );
-  });
+      expect(readFields(texts, 'records/assertions/new--01KDVDNA000000000000000001.md')['supersedes']).toBe(
+        'old--01KDVDNA000000000000000002',
+      );
+    },
+  );
 
   it("turns a one-sided superseded-by into the other record's supersedes", async () => {
     const { texts, refusals } = await convertMemoryStore({

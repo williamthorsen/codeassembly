@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractTarget, scanWikilinks, splitStoreQualifier } from '../wikilink-parse.ts';
+import { extractTarget, scanWikilinks, splitStoreQualifier, splitWikilinkLabel } from '../wikilink-parse.ts';
+
+describe(extractTarget, () => {
+  it.each([
+    ['Target\\|Label', 'Target'],
+    ['Target#Heading\\|Label', 'Target'],
+    ['Target|Label', 'Target'],
+  ])('reads the target of %s', (inner, expected) => {
+    expect(extractTarget(inner)).toBe(expected);
+  });
+});
 
 describe(splitStoreQualifier, () => {
   it('separates a store qualifier from the target', () => {
@@ -65,5 +75,17 @@ describe(scanWikilinks, () => {
     const [link] = scanWikilinks('![[Diagram]]').toArray();
 
     expect(link).toMatchObject({ match: '![[Diagram]]', target: 'Diagram', offset: 0 });
+  });
+});
+
+describe(splitWikilinkLabel, () => {
+  it.each([
+    ['Target|Label', { destination: 'Target', label: 'Label' }],
+    ['Target\\|Label', { destination: 'Target', label: 'Label' }],
+    ['Target#Heading\\|Label', { destination: 'Target#Heading', label: 'Label' }],
+    ['Target', { destination: 'Target' }],
+    ['Target|a|b', { destination: 'Target', label: 'a|b' }],
+  ])('splits %s at its label separator', (inner, expected) => {
+    expect(splitWikilinkLabel(inner)).toStrictEqual(expected);
   });
 });
