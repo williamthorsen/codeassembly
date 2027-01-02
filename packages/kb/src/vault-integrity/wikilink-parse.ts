@@ -32,12 +32,11 @@ export function countNewlines(text: string, upTo: number): number {
 }
 
 /**
- * Strips `|alias` and `#anchor` from a wikilink inner string and returns the target. Returns `null` for intra-doc
- * links like `[[#heading]]`, which do not have a target.
+ * Strips the label, as {@link splitWikilinkLabel} separates it, and `#anchor` from a wikilink inner string and
+ * returns the target. Returns `null` for intra-doc links like `[[#heading]]`, which do not have a target.
  */
 export function extractTarget(inner: string): string | null {
-  const beforeAlias = inner.split('|', 1)[0] ?? '';
-  const beforeAnchor = beforeAlias.split('#', 1)[0] ?? '';
+  const beforeAnchor = splitWikilinkLabel(inner).destination.split('#', 1)[0] ?? '';
   const trimmed = beforeAnchor.trim();
   return trimmed === '' ? null : trimmed;
 }
@@ -166,6 +165,25 @@ export function splitStoreQualifier(target: string): QualifiedTarget {
   if (remainder === '' || /[\s/]/.test(store)) return { target };
 
   return { store, target: remainder };
+}
+
+/** A wikilink's inner text split at its label separator. */
+export interface WikilinkLabelSplit {
+  /** The text before the separator: the target and any heading, as written. */
+  destination: string;
+  /** The text after the separator, or `undefined` when the link does not have a label. */
+  label?: string;
+}
+
+/**
+ * Splits a wikilink's inner text at its first `|`, the label separator. A `\` directly before that `|` belongs to the
+ * separator: It is the escape that a GFM table cell requires, as in `[[Target\|Label]]`.
+ */
+export function splitWikilinkLabel(inner: string): WikilinkLabelSplit {
+  const index = inner.indexOf('|');
+  if (index === -1) return { destination: inner };
+  const destinationEnd = index > 0 && inner[index - 1] === '\\' ? index - 1 : index;
+  return { destination: inner.slice(0, destinationEnd), label: inner.slice(index + 1) };
 }
 
 // region | Helpers

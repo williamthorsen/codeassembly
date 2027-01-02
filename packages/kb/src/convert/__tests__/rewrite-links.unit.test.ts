@@ -30,6 +30,8 @@ describe(rewriteRecordBody, () => {
     ['[[Other|see this]]', `[[${OTHER}|see this]]`],
     ['[[Other#Usage]]', `[[${OTHER}#Usage|Other > Usage]]`],
     ['[[Other#Usage|usage]]', `[[${OTHER}#Usage|usage]]`],
+    ['[[Other\\|see this]]', `[[${OTHER}|see this]]`],
+    ['[[Other#Usage\\|usage]]', `[[${OTHER}#Usage|usage]]`],
     ['[[sub/Other.md]]', `[[${OTHER}|Other]]`],
     ['![[Other]]', `![[${OTHER}|Other]]`],
     ['[the other](sub/Other.md)', `[[${OTHER}|the other]]`],
@@ -46,6 +48,7 @@ describe(rewriteRecordBody, () => {
   it.each([
     ['[[Idea]]', '[Idea](../_triage/Idea.md)'],
     ['[[Idea|an idea]]', '[an idea](../_triage/Idea.md)'],
+    ['[[Idea\\|an idea]]', '[an idea](../_triage/Idea.md)'],
     ['[[Idea#Next steps]]', '[Idea > Next steps](../_triage/Idea.md#next-steps)'],
   ])('rewrites the wikilink %s to a file that is not a record as a relative Markdown link', (link, expected) => {
     expect(rewrite(`See ${link}.`)).toStrictEqual({ body: `See ${expected}.`, refusals: [] });

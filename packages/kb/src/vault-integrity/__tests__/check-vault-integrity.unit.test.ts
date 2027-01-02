@@ -18,6 +18,12 @@ describe(checkVaultIntegrity, () => {
     expect(checkVaultIntegrity(notes)).toEqual([]);
   });
 
+  it('passes a table-escaped wikilink that resolves to a vault note', () => {
+    const body = ['| Tool | Notes |', '| --- | --- |', '| nvm | See [[Setting up nvm\\|the setup]]. |'].join('\n');
+    const notes = [note('a/Setting up nvm.md'), note('b/Guide.md', body)];
+    expect(checkVaultIntegrity(notes)).toEqual([]);
+  });
+
   it('flags an unresolved wikilink as an error', () => {
     const findings = checkVaultIntegrity([note('a/Guide.md', 'See [[Nonexistent]].')]);
     expect(findings).toHaveLength(1);

@@ -1,7 +1,13 @@
 import { posix } from 'node:path';
 
 import { buildVaultIndex, type VaultIndex } from '../vault-integrity/build-vault-index.ts';
-import { lookupKey, maskFencedCode, maskInlineCode, scanWikilinks } from '../vault-integrity/wikilink-parse.ts';
+import {
+  lookupKey,
+  maskFencedCode,
+  maskInlineCode,
+  scanWikilinks,
+  splitWikilinkLabel,
+} from '../vault-integrity/wikilink-parse.ts';
 import type { AssignedRecord, PathAssignment } from './assign-paths.ts';
 import type { StoreInventory } from './inventory.ts';
 import type { ConversionRefusal } from './types.ts';
@@ -220,9 +226,7 @@ function indexHeadings(body: string): Map<string, string> {
 
 /** Splits a wikilink's inner text into its destination, heading, and label. */
 function parseWikilink(inner: string): ParsedWikilink {
-  const separator = inner.indexOf('|');
-  const destination = separator === -1 ? inner : inner.slice(0, separator);
-  const label = separator === -1 ? undefined : inner.slice(separator + 1);
+  const { destination, label } = splitWikilinkLabel(inner);
   const hash = destination.indexOf('#');
   const heading = hash === -1 ? undefined : destination.slice(hash + 1).trim();
   return { destination, heading: heading === '' ? undefined : heading, label };
