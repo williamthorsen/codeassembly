@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import { findKbRoot } from '../discovery/find-kb-root.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import { requireLegacyLayout } from '../layout/detect-store-layout.ts';
+import { requireStoreWritable } from '../store/guard-store-write.ts';
 import { renderFrontmatterFields } from './yaml-fields.ts';
 
 const FENCE = '---';
@@ -26,12 +27,13 @@ const MEMEX_REMEDY =
 
 /**
  * Atomically writes a note to `path`. See {@link writeAtomic} for the guarantee and its failure behavior. Throws a
- * `KbLayoutError` when `path` is inside a store in the memex layout, whose records the record writers of `./store`
- * write.
+ * `KbWriteGuardError` when `path` is inside a store that refuses this release's writes, and a `KbLayoutError` when it
+ * is inside a store in the memex layout, whose records the record writers of `./store` write.
  */
 export async function writeNote(path: string, fields: Record<string, unknown>, body: string): Promise<void> {
   const root = await findKbRoot({ startDir: dirname(path) });
   if (root !== null) {
+    await requireStoreWritable({ root: root.path });
     await requireLegacyLayout(root.path, 'writeNote', MEMEX_REMEDY);
   }
   await writeAtomic(path, renderNote(fields, body));

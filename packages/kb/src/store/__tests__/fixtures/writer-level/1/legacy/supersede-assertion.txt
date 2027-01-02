@@ -1,0 +1,26 @@
+=== content/assertions/tooling/Prettier keeps list markers.md ===
+---
+recordType: assertion
+title: Prettier keeps list markers
+created: 2026-12-03
+updated: 2026-12-03
+tags: [formatting]
+supersedes: content/assertions/tooling/Prettier reflows Markdown tables.md
+diataxis: reference
+---
+
+Prettier keeps the marker that a list uses.
+
+=== content/assertions/tooling/Prettier reflows Markdown tables.md ===
+---
+recordType: assertion
+title: Prettier reflows Markdown tables
+created: 2026-11-01
+updated: 2026-12-01
+tags: [formatting]
+last-verified: 2026-12-01
+superseded-by: content/assertions/tooling/Prettier keeps list markers.md
+diataxis: explanation
+---
+
+Prettier aligns the columns of a Markdown table.

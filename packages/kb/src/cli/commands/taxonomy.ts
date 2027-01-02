@@ -6,6 +6,7 @@ import { loadKbConfig } from '../../config/load-config.ts';
 import { type KbGit, realGit } from '../../git/git.ts';
 import { detectStoreLayout } from '../../layout/detect-store-layout.ts';
 import { MEMEX_ASSERTIONS_DIR, resolveKbDir, TAXONOMY_FILE } from '../../layout/index.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import { openKbStore } from '../../store/open-kb-store.ts';
 import { deriveDomains } from '../../taxonomy/domain-paths.ts';
 import { loadTaxonomy } from '../../taxonomy/load-taxonomy.ts';
@@ -35,7 +36,8 @@ Options:
 Exit codes:
   0  the taxonomy was written, or already declared every derived domain
   2  usage error, unresolvable store, a store marked readonly in kb.yaml,
-     malformed config or taxonomy, or an existing taxonomy without --merge
+     malformed config or taxonomy, an existing taxonomy without --merge, or a
+     store whose min-writer-level is above this kb's writer level
 `;
 
 /**
@@ -85,7 +87,7 @@ export async function runTaxonomy(input: {
   try {
     return await initTaxonomy({ kbRoot, merge: options.merge, git: input.git ?? realGit });
   } catch (error) {
-    if (isKbLoaderError(error)) {
+    if (isKbLoaderError(error) || isKbWriteGuardError(error)) {
       return { exitCode: 2, stdout: '', stderr: `kb taxonomy: ${error.message}\n` };
     }
     throw error;

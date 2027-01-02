@@ -1,5 +1,6 @@
 import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
+import type { ReleaseLookup } from '../convert/check-latest-release.ts';
 import type { KbGit } from '../git/git.ts';
 import type { KbLefthook } from '../lefthook/lefthook.ts';
 import { type CommandOutput, runCheck } from './commands/check.ts';
@@ -58,6 +59,7 @@ export async function run(input: {
   home?: string;
   isTty?: boolean;
   lefthook?: KbLefthook;
+  lookupLatestRelease?: () => Promise<ReleaseLookup>;
   selectKb?: SelectKbPrompt;
 }): Promise<CommandOutput> {
   const resolved = resolveCliOutputStyle({ argv: input.argv, env: input.env ?? {}, isTty: input.isTty ?? false });
@@ -90,6 +92,7 @@ export async function run(input: {
       cwd: input.cwd,
       ...git,
       ...home,
+      ...(input.lookupLatestRelease !== undefined && { lookupLatestRelease: input.lookupLatestRelease }),
     });
   }
 

@@ -1,0 +1,15 @@
+=== content/sources/source-23f3f44bc128ee28865f9e94.md ===
+---
+recordType: source
+external-id: email:<writer-level@mail.example.com>
+date: 2026-12-01T10:00:00Z
+author: sender@example.com
+recipients: [one@example.com]
+title: Terms
+digest: sha256:9d3dde972b78a5f61a9821924056b620e980a1fcd437078cda0743c50fbf15b1
+---
+
+
+Dear all,
+
+The terms are [[not a link]].

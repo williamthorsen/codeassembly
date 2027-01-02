@@ -1,0 +1,18 @@
+=== records/observations/01M8RGR080DGXHVM439037BC3H.md ===
+---
+id: 01M8RGR080DGXHVM439037BC3H
+record-type: observation
+title: A changed title
+created-at: 2026-12-01T10:00:00Z
+session: session-1
+cwd: ~/repos/example
+tags:
+  - writing
+  - changed
+addressed-by:
+  - abc1234
+impact: high
+repo: example/repo
+---
+
+The table lost its alignment.

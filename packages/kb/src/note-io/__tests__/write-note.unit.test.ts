@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 import { pathExists } from '../../filesystem/exists.ts';
 import { isKbLayoutError } from '../../layout/kb-layout-error.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import { makeMemexStore, makeStore } from '../../test-utils/make-store.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import { readNoteContent } from '../read-note.ts';
 import { renderNote, writeNote } from '../write-note.ts';
 
@@ -68,6 +70,17 @@ describe(writeNote, () => {
 
     await expect(refusal).rejects.toSatisfy(isKbLayoutError);
     await expect(refusal).rejects.toThrow(/createObservation.*@williamthorsen\/kb\/store/);
+    expect(await pathExists(path)).toBe(false);
+  });
+});
+
+describe('writeNote, in a store that requires a higher writer level', () => {
+  it('throws a KbWriteGuardError and writes nothing', async () => {
+    const store = await makeStore({});
+    await requireHigherWriterLevel(store);
+    const path = join(store, 'content/assertions/Note.md');
+
+    await expect(writeNote(path, { recordType: 'assertion' }, 'Body.\n')).rejects.toSatisfy(isKbWriteGuardError);
     expect(await pathExists(path)).toBe(false);
   });
 });

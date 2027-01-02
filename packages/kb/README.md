@@ -49,11 +49,13 @@ The package exposes fifteen subpath entries plus a root barrel:
 | `./note-io`         | Type-blind note read/write as an ordered frontmatter field map                 |
 | `./records`         | The typed `assertion`/`event`/`source` record parsers and renderers            |
 | `./scaffold`        | The canonical set that a store contains, and the idempotent writer over it     |
-| `./store`           | `openKbStore` and the record writers: Read and write records in either layout  |
+| `./store`           | `openKbStore`, the record writers, and the guard that every writer consults    |
 | `./sources`         | `writeSource` and `findSource`: Store and look up verbatim external documents  |
 | `./tags`            | `.kb/tag-aliases.yaml` loading, tag canonicalization, and the standard tags    |
 | `./taxonomy`        | `.kb/taxonomy.yaml` loading, comment-preserving declaration, and path mapping  |
 | `./vault-integrity` | Type-blind `[[link]]` scanning, resolution, and basename-uniqueness checks     |
+
+The guard compares a store's `min-writer-level` with `WRITER_LEVEL`, from `./store`; the description of `WRITER_LEVEL` in [`src/store/writer-level.ts`](src/store/writer-level.ts) states when a change raises it.
 
 ## Documentation
 

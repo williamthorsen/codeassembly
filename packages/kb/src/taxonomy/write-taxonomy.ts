@@ -7,6 +7,7 @@ import { type Document, isMap, isPair, isScalar, type Pair, parseDocument } from
 import { KbLoaderError } from '../config/kb-loader-error.ts';
 import { writeAtomic } from '../filesystem/write-atomic.ts';
 import { TAXONOMY_FILE } from '../layout/index.ts';
+import { requireStoreWritable } from '../store/guard-store-write.ts';
 import { isEnoent, isRecord } from '../type-guards.ts';
 import type { KbRoot } from '../types.ts';
 import { describeKeyDefect } from './taxonomy-schema.ts';
@@ -37,8 +38,8 @@ export interface TaxonomyDeclaration {
  *
  * Throws a {@link KbLoaderError} on a malformed key, or on an existing file that cannot be safely appended to: one
  * that fails to parse, one whose top level is not a mapping, and one whose `domains` or `provisional` block contains
- * something other than a mapping. Other I/O errors propagate. The file is `kb`'s own configuration, which both store
- * layouts keep in `.kb/`.
+ * something other than a mapping. Throws a `KbWriteGuardError` when the store refuses this release's writes. Other
+ * I/O errors propagate. The file is `kb`'s own configuration, which both store layouts keep in `.kb/`.
  */
 export async function writeTaxonomy(input: {
   kbRoot: KbRoot;
@@ -54,6 +55,7 @@ export async function writeTaxonomy(input: {
     }
   }
 
+  await requireStoreWritable({ root: input.kbRoot.path });
   const document = await readDocument(path);
   const declared = readDeclaredPaths(document);
 

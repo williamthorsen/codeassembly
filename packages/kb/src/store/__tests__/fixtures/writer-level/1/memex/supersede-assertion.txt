@@ -1,0 +1,14 @@
+=== records/assertions/tooling/prettier-keeps-list-markers--{minted-id}.md ===
+---
+id: {minted-id}
+record-type: assertion
+title: Prettier keeps list markers
+created-at: 2026-12-03
+updated-at: 2026-12-03
+tags:
+  - formatting
+diataxis: reference
+supersedes: prettier-reflows-markdown-tables--01M6A6FT00X189XMNG7FX7ZBA5
+---
+
+Prettier keeps the marker that a list uses.

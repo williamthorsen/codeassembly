@@ -6,6 +6,8 @@ export type {
   KbStoredSource,
   MapRecordResult,
 } from './domain.ts';
+export { guardStoreWrite, requireStoreWritable, type StoreWriteGuard } from './guard-store-write.ts';
+export { isKbWriteGuardError, KbWriteGuardError } from './kb-write-guard-error.ts';
 export { type KbReadProblem, type KbReadResult, type KbStoreReader, openKbStore } from './open-kb-store.ts';
 export {
   type AssertionChanges,
@@ -22,3 +24,4 @@ export {
   updateObservation,
 } from './write-observation.ts';
 export type { KbWriteRefusal, KbWriteResult } from './write-result.ts';
+export { WRITER_LEVEL } from './writer-level.ts';

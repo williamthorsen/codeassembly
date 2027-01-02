@@ -1,6 +1,8 @@
 import { describeError } from '@williamthorsen/toolbelt.errors';
+import { resolveSelfVersion } from '@williamthorsen/toolbelt.packaging';
 
 import { applyConversion, type ApplyResult } from '../../convert/apply-conversion.ts';
+import { findReleaseRefusal, lookupLatestRelease, type ReleaseLookup } from '../../convert/check-latest-release.ts';
 import { type ConversionPlan, planConversion, planRegistryConversions } from '../../convert/plan-conversion.ts';
 import type { ConversionRefusal, StoreConversion } from '../../convert/types.ts';
 import { tryLoadKbRegistry } from '../../discovery/load-registry.ts';
@@ -28,13 +30,19 @@ description. Without writing anything, the command refuses a store that:
   - is on a branch without an upstream that can be fetched, whose upstream
     already has store.yaml, or whose HEAD differs from its upstream
   - contains a record or a link that the conversion cannot carry over
+It also refuses every store when this kb is older than the newest release of
+@williamthorsen/kb on the npm registry, or when the registry cannot be
+reached; "npx --yes @williamthorsen/kb@latest convert" runs the newest.
 
-Every run, --dry-run included, fetches the branch's upstream, which updates
-its remote-tracking ref; a dry run writes nothing to the store.
+Every run, --dry-run included, looks up the newest release and fetches the
+branch's upstream, which updates its remote-tracking ref; a dry run writes
+nothing to the store.
 
 Convert each store once, on one clone, after every machine's pending records
-are merged and every machine's kb writes the memex layout. See "Converting a
-store to the memex layout" in the kb package's docs/store-maintenance.md.
+are merged, which one clone cannot check. The conversion declares this kb's
+writer level as min-writer-level in .kb/config.yaml, so that an older writer
+refuses the store. See "Converting a store to the memex layout" in the kb
+package's docs/store-maintenance.md.
 
 Options:
   -n, --dry-run  Report the conversion and every refusal, and write nothing.
@@ -65,6 +73,7 @@ export async function runConvert(input: {
   cwd: string;
   git?: KbGit;
   home?: string;
+  lookupLatestRelease?: () => Promise<ReleaseLookup>;
   writer?: KbGitWriter;
 }): Promise<CommandOutput> {
   let options: ConvertOptions;
@@ -85,28 +94,25 @@ export async function runConvert(input: {
   const registry = loaded.config;
   const git = { git: input.git ?? realGit, writer: input.writer ?? realGitWriter };
 
-  let plans: ConversionPlan[];
-  if (options.all) {
-    plans = await planRegistryConversions({ registry, git });
-  } else {
+  let storePath: string | undefined;
+  if (!options.all) {
     const resolved = await resolveStore({ explicitKb: options.kb, cwd: input.cwd, ...home });
     if (!resolved.ok) return buildUsageError(`${resolved.message}\n`);
-    plans = [await planConversion({ storePath: resolved.store.path, registry, git })];
+    storePath = resolved.store.path;
   }
+  const release = await checkRelease(input.lookupLatestRelease ?? lookupLatestRelease);
+  const plans: ConversionPlan[] =
+    storePath === undefined
+      ? await planRegistryConversions({ registry, git, ...release })
+      : [await planConversion({ storePath, registry, git, ...release })];
 
   const reports = plans.map(buildStoreReport);
-  let stderr = '';
   const [only] = plans;
+  let stderr = '';
   if (!options.dryRun && only?.status === 'planned') {
-    const applied = await applyConversion({ storePath: only.path, conversion: only.conversion, writer: git.writer });
-    if (applied.ok) {
-      reports[0] = { ...buildStoreReport(only), status: 'converted', commits: applied.commits };
-    } else {
-      const { step, message, moveCommit } = applied;
-      const failure = { step, message, ...(moveCommit !== undefined && { moveCommit }) };
-      reports[0] = { ...buildStoreReport(only), status: 'failed', failure };
-      stderr = formatApplyFailure(applied);
-    }
+    const applied = await applyPlannedConversion(only, git.writer);
+    reports[0] = applied.report;
+    stderr = applied.stderr;
   }
 
   const stdout = options.json ? `${JSON.stringify({ stores: reports }, null, 2)}\n` : formatText(reports, options);
@@ -154,6 +160,19 @@ export function parseConvertArgs(argv: readonly string[]): ConvertOptions {
 
 // region | Helpers
 
+/** Applies a planned conversion and returns the store's report of it, with the failure to print on stderr, if any. */
+async function applyPlannedConversion(
+  plan: Extract<ConversionPlan, { status: 'planned' }>,
+  writer: KbGitWriter,
+): Promise<{ report: StoreReport; stderr: string }> {
+  const applied = await applyConversion({ storePath: plan.path, conversion: plan.conversion, writer });
+  if (applied.ok)
+    return { report: { ...buildStoreReport(plan), status: 'converted', commits: applied.commits }, stderr: '' };
+  const { step, message, moveCommit } = applied;
+  const failure = { step, message, ...(moveCommit !== undefined && { moveCommit }) };
+  return { report: { ...buildStoreReport(plan), status: 'failed', failure }, stderr: formatApplyFailure(applied) };
+}
+
 /** The boolean flags that `kb convert` accepts, by each spelling. */
 const FLAGS: Readonly<Record<string, 'all' | 'dryRun' | 'help' | 'json' | 'verbose'>> = {
   '--all': 'all',
@@ -197,6 +216,12 @@ function buildStoreReport(plan: ConversionPlan): StoreReport {
 /** Builds a usage-error output (exit 2). */
 function buildUsageError(message: string): CommandOutput {
   return { exitCode: 2, stdout: '', stderr: `kb convert: ${message}` };
+}
+
+/** Looks up the newest release and returns the refusal that it produces, as an object to spread into a plan's input. */
+async function checkRelease(lookup: () => Promise<ReleaseLookup>): Promise<{ releaseRefusal?: ConversionRefusal }> {
+  const releaseRefusal = findReleaseRefusal({ running: resolveSelfVersion(import.meta.url), latest: await lookup() });
+  return releaseRefusal === undefined ? {} : { releaseRefusal };
 }
 
 /** Counts the reports of one status. */

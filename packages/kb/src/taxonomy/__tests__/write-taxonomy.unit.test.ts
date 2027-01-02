@@ -4,9 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { KbLoaderError } from '../../config/kb-loader-error.ts';
+import { pathExists } from '../../filesystem/exists.ts';
 import { TAXONOMY_FILE } from '../../layout/index.ts';
+import { isKbWriteGuardError } from '../../store/kb-write-guard-error.ts';
 import { kbRootAt, makeKbRoot } from '../../test-utils/kb-root.ts';
 import { makeMemexStore } from '../../test-utils/make-store.ts';
+import { requireHigherWriterLevel } from '../../test-utils/require-higher-writer-level.ts';
 import type { KbRoot } from '../../types.ts';
 import { loadTaxonomy } from '../load-taxonomy.ts';
 import { writeTaxonomy } from '../write-taxonomy.ts';
@@ -271,6 +274,21 @@ describe(writeTaxonomy, () => {
     await expect(
       writeTaxonomy({ kbRoot, declarations: [{ path: 'engineering', provisional: false }] }),
     ).rejects.toThrow(/mapping/);
+  });
+});
+
+describe('writeTaxonomy, in a store that requires a higher writer level', () => {
+  it('throws a KbWriteGuardError and writes nothing', async () => {
+    const kbRoot = kbRootAt(await makeMemexStore());
+    await requireHigherWriterLevel(kbRoot.path);
+
+    await expect(
+      writeTaxonomy({
+        kbRoot,
+        declarations: [{ path: 'engineering', provisional: false }],
+      }),
+    ).rejects.toSatisfy(isKbWriteGuardError);
+    expect(await pathExists(join(kbRoot.path, TAXONOMY_FILE))).toBe(false);
   });
 });
 

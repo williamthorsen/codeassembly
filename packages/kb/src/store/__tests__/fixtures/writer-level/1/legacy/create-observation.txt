@@ -1,0 +1,14 @@
+=== content/events/01M8Z0000000000000000000AB.md ===
+---
+recordType: event
+id: 01M8Z0000000000000000000AB
+captured-at: 2026-12-03T09:30:00Z
+session: session-9
+cwd: ~/repos/example
+summary: A new observation
+tags: [writing]
+impact: medium
+repo: example/repo
+---
+
+What happened.
